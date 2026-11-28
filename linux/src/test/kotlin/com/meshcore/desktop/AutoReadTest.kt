@@ -162,3 +162,21 @@ class AutoReadTest {
         assertNull(DeviceSession.parseBatteryMv(byteArrayOf(0x0D, 1, 2)))
     }
 }
+
+class ReadProgressVisibilityTest {
+    @org.junit.Test fun barOnlyWhileReading() {
+        val running = AutoReadState(running = true, total = 36, done = 5)
+        org.junit.Assert.assertTrue(running.showProgressBar)
+        org.junit.Assert.assertNull(running.finishedNote)
+        val done = AutoReadState(running = false, total = 36, done = 36, finishedAtMs = 1L)
+        org.junit.Assert.assertFalse("nach Abschluss kein Balken", done.showProgressBar)
+        org.junit.Assert.assertNull("Erfolg: ganz ruhig, kein Text", done.finishedNote)
+        val cancelled = AutoReadState(running = false, cancelled = true, total = 36, done = 7)
+        org.junit.Assert.assertFalse(cancelled.showProgressBar)
+        org.junit.Assert.assertEquals(AutoReadState.FinishedNote.CANCELLED, cancelled.finishedNote)
+        val partial = AutoReadState(running = false, total = 36, done = 36, failed = 3, finishedAtMs = 1L)
+        org.junit.Assert.assertFalse(partial.showProgressBar)
+        org.junit.Assert.assertEquals(AutoReadState.FinishedNote.SOME_FAILED, partial.finishedNote)
+        org.junit.Assert.assertFalse("Ausgangszustand", AutoReadState().showProgressBar)
+    }
+}

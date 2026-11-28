@@ -90,6 +90,7 @@ class WriteGuard(
             return when {
                 !KEY_RE.matches(k) -> WriteRequest("set_repeater_param", summary, Risk.FORBIDDEN, "Ungültiger Variablenname „$key“.", remote)
                 k in FORBIDDEN_KEYS -> WriteRequest("set_repeater_param", "set $k •••", Risk.FORBIDDEN, "„$k“ darf über die KI-Brücke nie geändert werden.", remote)
+                k in com.meshcore.desktop.session.RepeaterValueRules.READ_ONLY -> WriteRequest("set_repeater_param", summary, Risk.FORBIDDEN, "„$k“ ist nur lesbar – dafür gibt es kein „set“.", remote)
                 v.isEmpty() || v.length > MAX_VALUE_LEN || v.any { it == '\n' || it == '\r' || it.code < 0x20 } ->
                     WriteRequest("set_repeater_param", summary, Risk.FORBIDDEN, "Ungültiger Wert (leer, zu lang oder Steuerzeichen).", remote)
                 k in CRITICAL_KEYS -> WriteRequest(

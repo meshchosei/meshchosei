@@ -41,4 +41,8 @@ interface Transport {
      * eine versehentlich als Text-CLI begonnene Sitzung (ZephyrCompanionUSB.cpp `on_dtr_change`). Standard: nichts.
      */
     fun resetSession() {}
+    /** Kurzinfo für das Protokoll (z. B. BLE-Write-Typ, Notify-Status), leer = nichts zu melden. */
+    val info: String get() = ""
+    /** Antwortet die Gegenseite nicht: robusteren Schreibmodus wählen. Rückgabe = Protokolltext, null = keine Änderung. */
+    fun fallbackWrites(): String? = null
 }

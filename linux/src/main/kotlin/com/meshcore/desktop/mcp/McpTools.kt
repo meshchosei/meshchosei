@@ -189,7 +189,8 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
             val req = WriteGuard.classifySetParam(a.optString("key"), a.optString("value"), remote = s.role == DeviceRole.COMPANION)
             guarded(req.copy(summary = "${req.summary}  →  ${s.repeaterName}")) {
                 val key = a.optString("key").trim().lowercase()
-                val r = backend.runCli("set $key ${a.optString("value").trim()}")
+                // gleiche Regel wie die Oberfläche: gps → "gps on|off", sonst "set <key> <wert>"
+                val r = backend.runCli(com.meshcore.desktop.session.RepeaterValueRules.setCommand(key, a.optString("value")))
                 if (r.ok) ToolResult(JSONObject().put("ok", true).put("reply", r.reply)) else ToolResult.error(r.error ?: "keine Antwort")
             }
         },

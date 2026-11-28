@@ -37,6 +37,16 @@ data class AutoReadState(
     val finishedAtMs: Long = 0L
 ) {
     val progress: Float get() = if (total == 0) 0f else done.toFloat() / total
+    /** Grüner Balken nur, solange Funkabfragen laufen – danach ist die Ansicht ruhig. */
+    val showProgressBar: Boolean get() = running
+    /** Kurzer Abschlusshinweis nur, wenn etwas zu melden ist (Abbruch, Werte ohne Antwort); sonst nichts. */
+    val finishedNote: FinishedNote? get() = when {
+        running -> null
+        cancelled -> FinishedNote.CANCELLED
+        finishedAtMs > 0 && failed > 0 -> FinishedNote.SOME_FAILED
+        else -> null
+    }
+    enum class FinishedNote { CANCELLED, SOME_FAILED }
 }
 
 /** Reine Regeln (ohne Coroutines) – Unit-getestet. */

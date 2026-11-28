@@ -5,6 +5,7 @@ import com.github.hypfvieh.bluetooth.wrapper.BluetoothDevice
 import com.github.hypfvieh.bluetooth.wrapper.BluetoothGattCharacteristic
 import org.freedesktop.dbus.handlers.AbstractPropertiesChangedHandler
 import org.freedesktop.dbus.interfaces.Properties
+import org.freedesktop.dbus.types.Variant
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -27,8 +28,26 @@ class BleTransport(private val address: String, private val displayName: String 
     private var tx: BluetoothGattCharacteristic? = null
     private var handler: AbstractPropertiesChangedHandler? = null
     private var writer: Thread? = null
-    private val writes = LinkedBlockingQueue<ByteArray>()
+    private val writes = LinkedBlockingQueue<Write>()
     private val lineBuffer = StringBuilder()
+    /** Write-Typ der RX-Charakteristik ("command" wie Android WRITE_TYPE_NO_RESPONSE, sonst "request"). */
+    @Volatile private var writeType = BleGattRules.REQUEST
+    private var rxFlags: List<String> = emptyList()
+    @Volatile private var notifyCount = 0
+    @Volatile private var notifying = false
+    /** Von BlueZ ausgehandelte ATT-MTU (Property `MTU` auf GattCharacteristic1), null = unbekannt. */
+    @Volatile private var mtu: Int? = null
+    private class Write(val data: ByteArray, val isFrame: Boolean)
+
+    override val info: String get() =
+        "BLE: MTU ${mtu ?: "unbekannt"} (max. ${BleGattRules.maxPayload(mtu)} B je Write, Frames ungeteilt), RX-Write \"$writeType\" (Flags ${rxFlags.joinToString(",").ifEmpty { "?" }}), TX-Notify ${if (notifying) "aktiv" else "aus"}, $notifyCount Notifications"
+
+    override fun fallbackWrites(): String? {
+        val next = BleGattRules.fallback(writeType, rxFlags)
+        if (next == writeType) return null
+        writeType = next
+        return "BLE: keine Antwort auf Write-Command – wechsle auf Write-Request (BlueZ hebt dabei die Sicherheit an)"
+    }
 
     override fun open(listener: TransportListener) {
         liveScan.stop()   // laufende Live-Suche beenden: Discovery stört den Verbindungsaufbau
@@ -85,6 +104,13 @@ class BleTransport(private val address: String, private val displayName: String 
         val rxC = svc.getGattCharacteristicByUuid(NUS_RX) ?: throw IOException("NUS-RX-Charakteristik fehlt")
         val txC = svc.getGattCharacteristicByUuid(NUS_TX) ?: throw IOException("NUS-TX-Charakteristik fehlt")
 
+        rxFlags = runCatching { rxC.flags.orEmpty() }.getOrDefault(emptyList())
+        writeType = BleGattRules.writeType(rxFlags)
+        mtu = readMtu(mgr, rxC.dbusPath)
+        notifyCount = 0; notifying = false
+
+        // Reihenfolge wichtig: Signal-Handler für PropertiesChanged ZUERST registrieren, erst danach StartNotify() –
+        // sonst kann das erste Antwortpaket (z. B. SELF_INFO) zwischen Abo und Handler verloren gehen.
         val txPath = txC.dbusPath
         val devPath = dev.dbusPath
         val h = object : AbstractPropertiesChangedHandler() {
@@ -92,7 +118,8 @@ class BleTransport(private val address: String, private val displayName: String 
                 if (!running) return
                 val props = s.propertiesChanged
                 when {
-                    s.path == txPath && props.containsKey("Value") -> (props["Value"]?.value as? ByteArray)?.let { onNotify(it, listener) }
+                    s.path == txPath && props.containsKey("Value") -> BleGattRules.toBytes(props["Value"]?.value)?.let { notifyCount++; onNotify(it, listener) }
+                    s.path == txPath && props.containsKey("Notifying") -> notifying = props["Notifying"]?.value == true
                     s.path == devPath && props["Connected"]?.value == false -> lost(listener, "BLE-Verbindung getrennt (Reichweite oder Node aus)")
                 }
             }
@@ -112,6 +139,7 @@ class BleTransport(private val address: String, private val displayName: String 
                 throw BleErrors.toException(e2) ?: BleConnectException(BleFailureKind.AUTH, BleErrors.errorName(e2) ?: e2.message, BleErrors.MSG_AUTH)
             }
         }
+        notifying = notifying || runCatching { txC.isNotifying == true }.getOrDefault(false)
         writes.clear()
         writer = Thread({ writeLoop(listener) }, "ble-write-$address").apply { isDaemon = true; start() }
     }
@@ -163,12 +191,32 @@ class BleTransport(private val address: String, private val displayName: String 
 
     private fun writeLoop(listener: TransportListener) {
         while (running) {
-            val data = try { writes.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { break } ?: continue
-            try { rx?.writeValue(data, emptyMap()) } catch (e: Exception) {
-                if (running) { lost(listener, "BLE-Schreibfehler (${e.message ?: e.javaClass.simpleName})"); break }
+            val w = try { writes.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { break } ?: continue
+            val parts = when {
+                !w.isFrame -> BleGattRules.textChunks(w.data, mtu)
+                BleGattRules.frameFits(w.data.size, mtu) -> listOf(w.data)
+                else -> {
+                    // wie Android: Frame nie zerteilen (Companion liest jeden Write als eigenes Frame), klar melden
+                    listener.onLine("[BLE] Frame 0x%02X mit %d B passt nicht in MTU %s (max. %d B) – nicht gesendet"
+                        .format(w.data[0].toInt() and 0xFF, w.data.size, mtu ?: "unbekannt", BleGattRules.maxPayload(mtu)))
+                    continue
+                }
+            }
+            for (chunk in parts) {
+                // direkt GattCharacteristic1.WriteValue mit ausdrücklichem Typ (wie Android WRITE_TYPE_NO_RESPONSE)
+                try { rx?.rawGattCharacteristic?.WriteValue(chunk, mapOf("type" to Variant(writeType))) } catch (e: Exception) {
+                    if (running) { lost(listener, "BLE-Schreibfehler (${e.message ?: e.javaClass.simpleName})"); return }
+                }
+                if (writeType == BleGattRules.COMMAND) Thread.sleep(BleGattRules.GAP_BETWEEN_WRITES_MS)
             }
         }
     }
+
+    /** `MTU`-Property der Charakteristik (BlueZ ≥ 5.62) über org.freedesktop.DBus.Properties lesen. */
+    private fun readMtu(mgr: DeviceManager, charPath: String): Int? = runCatching {
+        val props = mgr.dbusConnection.getRemoteObject("org.bluez", charPath, Properties::class.java, false)
+        (props.Get<Any>("org.bluez.GattCharacteristic1", "MTU") as? Number)?.toInt()
+    }.getOrNull()
 
     private fun lost(listener: TransportListener, reason: String) {
         if (!running) return
@@ -176,8 +224,8 @@ class BleTransport(private val address: String, private val displayName: String 
         listener.onLinkLost(reason)
     }
 
-    override fun sendFrame(payload: ByteArray) { if (running) writes.offer(payload) }
-    override fun sendLine(text: String) { if (running) writes.offer((if (text.endsWith("\n")) text else "$text\r\n").toByteArray(Charsets.UTF_8)) }
+    override fun sendFrame(payload: ByteArray) { if (running) writes.offer(Write(payload, isFrame = true)) }
+    override fun sendLine(text: String) { if (running) writes.offer(Write((if (text.endsWith("\n")) text else "$text\r\n").toByteArray(Charsets.UTF_8), isFrame = false)) }
 
     override fun close() = cleanup()
 
@@ -216,6 +264,20 @@ class BleTransport(private val address: String, private val displayName: String 
 
         /** Ist ein BlueZ-Adapter erreichbar? (für die Statusanzeige) */
         fun isAvailable(): Boolean = try { manager().adapter != null } catch (_: Throwable) { false }
+
+        /**
+         * Gespeicherte Kopplung (und damit BlueZ' GATT-Cache) eines Geräts entfernen. Hilft, wenn nach einem
+         * Firmware-Update veraltete Handles im Cache liegen und Abo/Writes ins Leere gehen. Beim nächsten Verbinden
+         * fragt die App die PIN neu ab. true = entfernt.
+         */
+        fun removeBond(address: String): Boolean {
+            return try {
+                val dev = manager().getDevices(true).firstOrNull { it.address.equals(address, true) } ?: return false
+                runCatching { dev.disconnect() }
+                dev.adapter.removeDevice(dev.rawDevice)
+                true
+            } catch (_: Exception) { false }
+        }
 
         /** Live-Suche (Signale InterfacesAdded/PropertiesChanged) – Oberfläche und KI-Brücke teilen sich diese Instanz. */
         val liveScan: BleLiveScanner by lazy { BleLiveScanner(::manager) }

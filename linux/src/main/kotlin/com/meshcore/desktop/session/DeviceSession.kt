@@ -109,6 +109,7 @@ class DeviceSession(
         synchronized(lock) { transport = t; directReplySeen = false; deviceQuerySent = false }
         _state.update { it.copy(connecting = true, connected = true) }
         log(LogEntry.Direction.SYSTEM, "Verbunden: ${t.label}")
+        t.info.takeIf { it.isNotEmpty() }?.let { log(LogEntry.Direction.SYSTEM, it) }
         detectRole(kind)
         _state.update { it.copy(connecting = false) }
         return _state.value
@@ -173,7 +174,10 @@ class DeviceSession(
             framesSinceHandshake = 0; selfInfoSeen = false
             for (attempt in 1..HANDSHAKE_ATTEMPTS) {
                 if (!_state.value.connected) return@launch
-                if (attempt > 1) log(LogEntry.Direction.SYSTEM, "Companion-Handshake: Versuch $attempt")
+                if (attempt > 1) {
+                    log(LogEntry.Direction.SYSTEM, "Companion-Handshake: Versuch $attempt/$HANDSHAKE_ATTEMPTS")
+                    transport?.fallbackWrites()?.let { log(LogEntry.Direction.SYSTEM, it) }
+                }
                 sendFrame(RepeaterProtocol.buildDeviceQueryFrame())
                 delay(150)
                 sendFrame(RepeaterProtocol.buildAppStartFrame())
@@ -195,7 +199,9 @@ class DeviceSession(
             }
             else -> {
                 log(LogEntry.Direction.SYSTEM, "Companion antwortet nicht im Binär-Modus")
-                _state.update { it.copy(loginStatus = "Companion antwortet nicht", lastError = "Companion antwortet nicht (Binär-Modus) – Kabel neu stecken oder Node neu starten.") }
+                transport?.info?.takeIf { it.isNotEmpty() }?.let { log(LogEntry.Direction.SYSTEM, it) }
+                val msg = if (_state.value.transport == TransportKind.BLE) MSG_BLE_NO_REPLY else MSG_USB_NO_REPLY
+                _state.update { it.copy(loginStatus = "Companion antwortet nicht", lastError = msg) }
             }
         }
     }
@@ -271,11 +277,15 @@ class DeviceSession(
             RepeaterProtocol.PACKET_SENT -> if (_state.value.loggingIn && data.size >= 10) {
                 val est = RepeaterProtocol.getLe32(data, 6)
                 loginTimeoutMs = (est + 4000L).coerceIn(LOGIN_DEFAULT_MS, LOGIN_MAX_MS)
+                log(LogEntry.Direction.IN, "[Login] vom Companion gesendet (${if (data[1].toInt() != 0) "Flood" else "Direct"}), geschätzt $est ms – warte bis ${loginTimeoutMs / 1000} s auf Antwort")
                 _state.update { it.copy(loginStatus = "Login unterwegs…") }
             }
-            RepeaterProtocol.PUSH_LOGIN_SUCCESS -> if (isForTarget(data)) loginResult?.complete(true)
-            RepeaterProtocol.PUSH_LOGIN_FAIL -> if (isForTarget(data)) loginResult?.complete(false)
-            RepeaterProtocol.PUSH_MSG_WAITING -> requestNextMessage(true)
+            RepeaterProtocol.PUSH_LOGIN_SUCCESS, RepeaterProtocol.PUSH_LOGIN_FAIL -> {
+                val forTarget = isForTarget(data)
+                log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data, ::contactNameFor)!! + if (forTarget) "" else " – nicht vom gewählten Repeater, ignoriert")
+                if (forTarget) loginResult?.complete(data[0] == RepeaterProtocol.PUSH_LOGIN_SUCCESS)
+            }
+            RepeaterProtocol.PUSH_MSG_WAITING -> { log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data)!!); requestNextMessage(true) }
             RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> syncInFlightSinceMs = 0L
             RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, _) -> onRemoteText(p, txt) }; requestNextMessage(false) }
             RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> onRemoteText(p, txt) }; requestNextMessage(false) }
@@ -291,8 +301,23 @@ class DeviceSession(
                 log(LogEntry.Direction.IN, "[Fehler] Code=$code (${CompanionProtocol.errorName(code)}) auf ${CompanionProtocol.commandName(lastCompanionCmd)}")
                 if (_state.value.loggingIn && CompanionProtocol.errorBelongsToLogin(lastCompanionCmd)) loginResult?.complete(false)
             }
-            else -> log(LogEntry.Direction.IN, "[Companion] unbekanntes Paket 0x%02X: %s".format(data[0].toInt() and 0xFF, rawHex(data)))
+            NEW_ADVERT -> {
+                log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data, ::contactNameFor)!!)
+                // Kontakt-Frame mit anderem Code: wie PACKET_CONTACT auswerten und in die Liste übernehmen
+                RepeaterProtocol.parseContactFrame(data.copyOf().also { it[0] = RepeaterProtocol.PACKET_CONTACT })?.let { c ->
+                    _state.update { st -> st.copy(contacts = (st.contacts.filterNot { it.pubKeyHex == c.pubKeyHex } + c).sortedWith(contactOrder)) }
+                }
+            }
+            else -> CompanionPushDecoder.describe(data, ::contactNameFor)?.let { log(LogEntry.Direction.IN, it) }
+                ?: log(LogEntry.Direction.IN, "[Companion] unbekanntes Paket 0x%02X: %s".format(data[0].toInt() and 0xFF, rawHex(data)))
         }
+    }
+
+    /** Kontaktname zu einem Public-Key-Präfix (hex) für die Push-Dekodierung. */
+    private fun contactNameFor(prefixHex: String): String? {
+        val p = prefixHex.take(12).lowercase()
+        if (p.length < 6) return null
+        return _state.value.contacts.firstOrNull { it.pubKeyHex.lowercase().startsWith(p) }?.name
     }
 
     private fun isForTarget(data: ByteArray): Boolean {
@@ -457,8 +482,9 @@ class DeviceSession(
         val result = CompletableDeferred<Boolean>()
         synchronized(lock) { loginResult = result; loginTimeoutMs = LOGIN_DEFAULT_MS }
         _state.update { it.copy(loggingIn = true, loginStatus = "Login gesendet…", lastError = null) }
-        log(LogEntry.Direction.OUT, "[Login → ${c.name}]")
-        sendFrame(RepeaterProtocol.buildLoginFrame(c.pubKey, pw))
+        val loginFrame = RepeaterProtocol.buildLoginFrame(c.pubKey, pw)
+        log(LogEntry.Direction.OUT, "[Login → ${c.name}] CMD_SEND_LOGIN gesendet (${loginFrame.size} B, ungeteilt, über ${if (_state.value.transport == TransportKind.BLE) "BLE" else "USB"})")
+        sendFrame(loginFrame)
         val start = System.currentTimeMillis()
         var ok: Boolean? = null
         while (ok == null && System.currentTimeMillis() - start < loginTimeoutMs) {
@@ -472,8 +498,14 @@ class DeviceSession(
                 scope.launch { runCli("ver").takeIf { it.ok }?.let { r -> _state.update { it.copy(firmware = r.reply!!) } } }
                 _state.value
             }
-            false -> { _state.update { it.copy(loggingIn = false, loginStatus = "Login abgelehnt", lastError = "Login abgelehnt (Passwort?)") }; _state.value }
-            null -> { _state.update { it.copy(loggingIn = false, loginStatus = "Login-Timeout", lastError = "Keine Login-Antwort (Reichweite/Pfad?)") }; _state.value }
+            false -> {
+                log(LogEntry.Direction.SYSTEM, "Login abgelehnt: ${c.name} (Passwort falsch oder Fehler des Companions)")
+                _state.update { it.copy(loggingIn = false, loginStatus = "Login abgelehnt", lastError = "Login abgelehnt (Passwort?)") }; _state.value
+            }
+            null -> {
+                log(LogEntry.Direction.SYSTEM, "Login-Timeout nach ${loginTimeoutMs / 1000} s: keine Antwort von ${c.name}")
+                _state.update { it.copy(loggingIn = false, loginStatus = "Login-Timeout", lastError = "Keine Login-Antwort (Reichweite/Pfad?)") }; _state.value
+            }
         }
     }
 
@@ -532,6 +564,10 @@ class DeviceSession(
             return mv.takeIf { it > 0 }
         }
 
+        /** PUSH_CODE_NEW_ADVERT (MeshCore/ZephCore): neuer Kontakt im Kontakt-Frame-Format. */
+        const val NEW_ADVERT: Byte = 0x8A.toByte()
+        const val MSG_USB_NO_REPLY = "Companion antwortet nicht (Binär-Modus) – Kabel neu stecken oder Node neu starten."
+        const val MSG_BLE_NO_REPLY = "Companion antwortet nicht über BLE – evtl. veraltete Kopplung (z. B. nach Firmware-Update): Kopplung zurücksetzen und neu verbinden."
         const val HANDSHAKE_ATTEMPTS = 3
         const val HANDSHAKE_WAIT_MS = 2500L
 

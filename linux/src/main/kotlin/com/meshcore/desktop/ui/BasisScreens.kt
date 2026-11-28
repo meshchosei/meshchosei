@@ -58,6 +58,7 @@ import com.meshcore.desktop.AppVersion
 import com.meshcore.desktop.mcp.ToolAccess
 import com.meshcore.desktop.mcp.WritePolicy
 import com.meshcore.desktop.session.DeviceRole
+import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.LogEntry
 import com.meshcore.desktop.transport.BleTransport
 import com.meshcore.desktop.transport.PortInfo
@@ -164,6 +165,15 @@ fun ConnectionScreen(app: AppController) {
                 BoardDatabase.match(board)?.let { KeyValueRow(tr("Hardware"), "${it.displayName} · ${it.mcu} · ${it.transceiver} · max ${it.maxTxDbm.toInt()} dBm") }
                 if (s.role == DeviceRole.COMPANION) KeyValueRow(tr("Remote-Repeater"), s.target?.let { "${it.name} · ${s.loginStatus}" })
                 s.lastError?.let { Gap(8); HintText(tr(it), bc.signalRed) }
+                // BLE ohne Antwort: gespeicherte Kopplung/GATT-Cache zurücksetzen (PIN wird beim nächsten Verbinden neu abgefragt)
+                val bleMac = s.portLabel?.let { Regex("([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})").find(it)?.value }
+                if (s.transport == TransportKind.BLE && s.lastError == DeviceSession.MSG_BLE_NO_REPLY && bleMac != null) {
+                    Gap(8)
+                    OutlinedButton(onClick = {
+                        app.session.disconnect()
+                        scope.launch(Dispatchers.IO) { BleTransport.removeBond(bleMac) }
+                    }, shape = BauhausCornerShape) { Text(tr("Kopplung zurücksetzen"), color = bc.signalRed) }
+                }
                 if (s.connected) {
                     Gap()
                     OutlinedButton(onClick = { app.session.disconnect() }, shape = BauhausCornerShape) { Text(tr("Trennen")) }

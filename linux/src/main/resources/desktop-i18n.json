@@ -54,11 +54,6 @@
   "Alles inlezen",
   "Tout lire"
  ],
- "Alles eingelesen.": [
-  "Everything read.",
-  "Alles ingelezen.",
-  "Tout est lu."
- ],
  "Anderer Repeater als das Ziel – wird als Vorlage eingespielt.": [
   "Different repeater than the target – restored as a template.",
   "Andere repeater dan het doel – wordt als sjabloon teruggezet.",
@@ -179,6 +174,11 @@
   "Commando naar {0}",
   "Commande vers {0}"
  ],
+ "Befehl: {0}": [
+  "Command: {0}",
+  "Commando: {0}",
+  "Commande : {0}"
+ ],
  "Befehle direkt senden": [
   "Send commands directly",
   "Commando's direct sturen",
@@ -239,6 +239,11 @@
   "Bootloader",
   "Bootloader"
  ],
+ "Bootloader-Version": [
+  "Bootloader version",
+  "Bootloaderversie",
+  "Version du bootloader"
+ ],
  "Build-Datum": [
   "Build date",
   "Builddatum",
@@ -258,6 +263,16 @@
   "Claude Desktop starts meshchōsei with --mcp-stdio as an adapter to the running app; the app must be open and the bridge switched on.",
   "Claude Desktop start meshchōsei met --mcp-stdio als adapter naar de draaiende app; de app moet open zijn en de brug ingeschakeld.",
   "Claude Desktop lance meshchōsei avec --mcp-stdio comme adaptateur vers l’app en cours ; l’app doit être ouverte et le pont activé."
+ ],
+ "Companion antwortet nicht (Binär-Modus) – Kabel neu stecken oder Node neu starten.": [
+  "Companion not responding (binary mode) – re-plug the cable or restart the node.",
+  "Companion reageert niet (binaire modus) – kabel opnieuw insteken of node herstarten.",
+  "Le companion ne répond pas (mode binaire) – rebranchez le câble ou redémarrez le nœud."
+ ],
+ "Companion antwortet nicht über BLE – evtl. veraltete Kopplung (z. B. nach Firmware-Update): Kopplung zurücksetzen und neu verbinden.": [
+  "Companion not responding over BLE – possibly a stale pairing (e.g. after a firmware update): reset the pairing and reconnect.",
+  "Companion reageert niet via BLE – mogelijk een verouderde koppeling (bijv. na een firmware-update): koppeling resetten en opnieuw verbinden.",
+  "Le companion ne répond pas en BLE – appairage peut-être obsolète (p. ex. après une mise à jour) : réinitialisez l’appairage et reconnectez."
  ],
  "Companion verbunden": [
   "Companion connected",
@@ -409,6 +424,11 @@
   "Firmware",
   "Firmware"
  ],
+ "Firmware-Version": [
+  "Firmware version",
+  "Firmwareversie",
+  "Version du firmware"
+ ],
  "Flood": [
   "Flood",
   "Flood",
@@ -468,6 +488,11 @@
   "Note",
   "Opmerking",
   "Remarque"
+ ],
+ "Identität des Repeaters": [
+  "Repeater identity",
+  "Identiteit van de repeater",
+  "Identité du répéteur"
  ],
  "Immer gesperrt: privater Schlüssel (prv.key) und Admin-Passwort. Höchstens 20 Schreibaktionen pro Minute.": [
   "Always blocked: private key (prv.key) and admin password. At most 20 write actions per minute.",
@@ -578,6 +603,11 @@
   "Copied",
   "Gekopieerd",
   "Copié"
+ ],
+ "Kopplung zurücksetzen": [
+  "Reset pairing",
+  "Koppeling resetten",
+  "Réinitialiser l’appairage"
  ],
  "Kritischer Parameter.": [
   "Critical parameter.",
@@ -749,6 +779,11 @@
   "Normale acties lopen zonder vraag. Kritieke (radioparameters, zendvermogen, doorsturen, herstart) hebben altijd jouw OK nodig.",
   "Les actions normales s’exécutent sans confirmation. Les critiques (paramètres radio, puissance, relais, redémarrage) exigent toujours ton accord."
  ],
+ "Nur lesbar ({0}) – dafür gibt es kein „set“.": [
+  "Read-only ({0}) – there is no “set” for it.",
+  "Alleen-lezen ({0}) – hiervoor bestaat geen „set”.",
+  "Lecture seule ({0}) – aucun « set » possible."
+ ],
  "Nur lesen": [
   "Read only",
   "Alleen lezen",
@@ -879,6 +914,11 @@
   "Stand: {0}",
   "État : {0}"
  ],
+ "Statistik": [
+  "Statistics",
+  "Statistiek",
+  "Statistiques"
+ ],
  "Status": [
   "Status",
   "Status",
@@ -914,6 +954,11 @@
   "Systeem",
   "Système"
  ],
+ "Telemetrie": [
+  "Telemetry",
+  "Telemetrie",
+  "Télémétrie"
+ ],
  "Test mit curl (JSON-RPC)": [
   "Test with curl (JSON-RPC)",
   "Test met curl (JSON-RPC)",
@@ -948,6 +993,11 @@
   "Clock",
   "Tijd",
   "Heure"
+ ],
+ "Uhrzeit (per „clock sync“ stellen)": [
+  "Clock (set with “clock sync”)",
+  "Tijd (instellen met „clock sync”)",
+  "Heure (régler avec « clock sync »)"
  ],
  "Variable": [
   "Variable",
@@ -1099,10 +1149,20 @@
   "geen BlueZ-adapter",
   "aucun adaptateur BlueZ"
  ],
+ "kein GPS-Modul": [
+  "no GPS module",
+  "geen GPS-module",
+  "pas de module GPS"
+ ],
  "lesen": [
   "read",
   "lezen",
   "lecture"
+ ],
+ "nur lesbar": [
+  "read-only",
+  "alleen-lezen",
+  "lecture seule"
  ],
  "steuern · geschützt": [
   "control · protected",

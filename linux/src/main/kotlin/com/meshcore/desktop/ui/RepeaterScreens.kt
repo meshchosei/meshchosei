@@ -52,6 +52,9 @@ import com.meshcore.desktop.session.DeviceRole
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.LogEntry
 import com.meshcore.desktop.session.RepeaterBackup
+import com.meshcore.repeater.ui.components.SegmentButton
+import com.meshcore.repeater.ui.components.BauhausSwitch
+import com.meshcore.desktop.session.RepeaterValueRules
 import com.meshcore.repeater.i18n.tr
 import com.meshcore.repeater.service.MeshCoreBackup
 import com.meshcore.repeater.ui.components.BusyButton
@@ -81,14 +84,16 @@ fun RepeaterConfigScreen(app: AppController) {
     val entries = s.repeaterConfig.entries.toList()
     var selected by remember { mutableStateOf(-1) }
     val valueFocus = remember { FocusRequester() }
-    fun take(i: Int) { entries.getOrNull(i)?.let { (k, v) -> key = k; value = v } }
+    // Gelesene Werte normalisiert übernehmen (gps-Statuszeile → on/off, "10.0% (auto)" → 10.0 …)
+    fun take(i: Int) { entries.getOrNull(i)?.let { (k, v) -> key = k; value = RepeaterValueRules.normalizeEditableValue(k, v) } }
+    val spec = remember(key, value) { RepeaterValueRules.spec(key, value) }
 
     fun sendSet() {
         val req = WriteGuard.classifySetParam(key, value, remote)
         val run = {
             sending = true
             scope.launch {
-                val r = app.session.runCli("set ${key.trim().lowercase()} ${value.trim()}")
+                val r = app.session.runCli(RepeaterValueRules.setCommand(key, value))
                 lastReply = r.reply ?: r.error
                 if (r.ok) app.session.readRepeaterConfig(listOf(key.trim().lowercase()))
                 sending = false
@@ -114,13 +119,14 @@ fun RepeaterConfigScreen(app: AppController) {
             KeyboardList(
                 items = entries, selectedIndex = selected, key = { it.key },
                 onSelect = { selected = it; take(it) },
-                onEnter = { take(it); valueFocus.requestFocus() },
+                onEnter = { take(it); runCatching { valueFocus.requestFocus() } },
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) { (k, v), sel, select ->
                 Row(Modifier.fillMaxWidth().background(if (sel) bc.successGreen.copy(alpha = 0.16f) else Color.Transparent)
                     .clickable { select() }.padding(vertical = 4.dp, horizontal = 4.dp)) {
                     Text(k, fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = if (sel) bc.successGreen else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(190.dp))
-                    Text(v, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                    Text(v, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    if (RepeaterValueRules.isReadOnly(k, v)) Text(tr("nur lesbar"), fontSize = 11.sp, color = bc.ochre)
                 }
             }
             if (s.configReadAtMs > 0) HintText(tr("Stand: {0}", SimpleDateFormat("HH:mm:ss").format(Date(s.configReadAtMs))))
@@ -130,9 +136,28 @@ fun RepeaterConfigScreen(app: AppController) {
             BauhausCard(title = tr("Wert setzen"), edge = bc.signalRed) {
                 OutlinedTextField(key, { key = it.trim() }, label = { Text(tr("Variable (z. B. advert.interval)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
                 Gap(8)
-                OutlinedTextField(value, { value = it }, label = { Text(tr("Neuer Wert")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth().focusRequester(valueFocus))
+                when (spec.kind) {
+                    RepeaterValueRules.Kind.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Neuer Wert"), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text(value, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(12.dp))
+                        BauhausSwitch(checked = value == spec.onValue, onCheckedChange = { value = if (it) spec.onValue else spec.offValue },
+                            modifier = Modifier.focusRequester(valueFocus))
+                    }
+                    RepeaterValueRules.Kind.CHOICE -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.focusRequester(valueFocus)) {
+                        spec.options.forEach { opt -> SegmentButton(opt, value == opt, { value = opt }, Modifier.weight(1f)) }
+                    }
+                    RepeaterValueRules.Kind.READ_ONLY ->
+                        HintText(tr("Nur lesbar ({0}) – dafür gibt es kein „set“.", tr(spec.readOnlyReason ?: "")), bc.ochre)
+                    RepeaterValueRules.Kind.TEXT ->
+                        OutlinedTextField(value, { value = it }, label = { Text(tr("Neuer Wert")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth().focusRequester(valueFocus))
+                }
+                if (key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY) {
+                    Gap(6); HintText(tr("Befehl: {0}", RepeaterValueRules.setCommand(key, value)))
+                }
                 Gap(10)
-                BusyButton(busy = sending, onClick = { sendSet() }, containerColor = bc.signalRed, enabled = key.isNotBlank() && value.isNotBlank(),
+                BusyButton(busy = sending, onClick = { sendSet() }, containerColor = bc.signalRed,
+                    enabled = key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY,
                     modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
                 lastReply?.let { Gap(8); HintText(tr("Antwort: {0}", it)) }
                 Gap(6)
@@ -161,23 +186,27 @@ fun RepeaterConfigScreen(app: AppController) {
     }
 }
 
-/** Fortschritt des (automatischen) Einlesens: Bauhaus-Balken in Grün, aktueller Befehl, Zähler. */
+/**
+ * Fortschritt des (automatischen) Einlesens: grüner Bauhaus-Balken mit aktuellem Befehl **nur, solange gelesen wird**.
+ * Danach verschwindet er; nur ein Abbruch oder Werte ohne Antwort hinterlassen eine kurze Textzeile.
+ */
 @Composable
 fun ReadProgress(a: com.meshcore.desktop.AutoReadState) {
     val bc = LocalBauhausColors.current
-    if (!a.running && !a.cancelled && a.finishedAtMs == 0L) return
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(if (a.running) a.progress.coerceIn(0.02f, 1f) else 1f).height(6.dp)
-                .background(if (a.cancelled) bc.ochre else bc.successGreen))
+    if (a.showProgressBar) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                Box(Modifier.fillMaxWidth(a.progress.coerceIn(0.02f, 1f)).height(6.dp).background(bc.successGreen))
+            }
+            Gap(4)
+            HintText(tr("Lese {0} ({1}/{2})", a.currentLabel, a.done + 1, a.total))
         }
-        Gap(4)
-        HintText(when {
-            a.running -> tr("Lese {0} ({1}/{2})", a.currentLabel, a.done + 1, a.total)
-            a.cancelled -> tr("Einlesen abgebrochen ({0}/{1}).", a.done, a.total)
-            a.failed > 0 -> tr("Eingelesen – {0} Werte ohne Antwort.", a.failed)
-            else -> tr("Alles eingelesen.")
-        })
+        return
+    }
+    when (a.finishedNote) {
+        com.meshcore.desktop.AutoReadState.FinishedNote.CANCELLED -> HintText(tr("Einlesen abgebrochen ({0}/{1}).", a.done, a.total), bc.ochre)
+        com.meshcore.desktop.AutoReadState.FinishedNote.SOME_FAILED -> HintText(tr("Eingelesen – {0} Werte ohne Antwort.", a.failed))
+        null -> Unit
     }
 }
 

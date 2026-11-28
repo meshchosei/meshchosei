@@ -1,0 +1,80 @@
+package com.meshcore.desktop
+
+import com.meshcore.desktop.mcp.ConfirmationPrompt
+import com.meshcore.desktop.mcp.McpTools
+import com.meshcore.desktop.mcp.Risk
+import com.meshcore.desktop.mcp.WriteGuard
+import com.meshcore.desktop.mcp.WritePolicy
+import com.meshcore.desktop.session.RepeaterValueRules
+import com.meshcore.desktop.session.RepeaterValueRules.Kind
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Gelesene `get`-Antworten (ZephCore/MeshCore CommonCLI) → bearbeitbarer Wert, Eingabeart und `set`-Befehl. */
+class RepeaterValueRulesTest {
+    private fun norm(k: String, v: String) = RepeaterValueRules.normalizeEditableValue(k, v)
+
+    @Test fun gpsStatusLineBecomesOnOffSwitch() {
+        assertEquals("on", norm("gps", "on state=standby sats=7 fix=3d"))
+        assertEquals("on", norm("gps", "> standby fix 12s lat=52.52 lon=13.40"))   // ZephCore: Zustand statt "on"
+        assertEquals("off", norm("gps", "> off"))
+        val s = RepeaterValueRules.spec("gps", "acquiring")
+        assertEquals(Kind.SWITCH, s.kind); assertEquals("on", s.value)
+        assertEquals(Kind.READ_ONLY, RepeaterValueRules.spec("gps", "> not found").kind)
+        // gps wird mit "gps on|off" geschaltet, nicht mit "set gps"
+        assertEquals("gps on", RepeaterValueRules.setCommand("gps", "on"))
+        assertEquals("gps off", RepeaterValueRules.setCommand("gps", "off"))
+    }
+
+    @Test fun booleansKeepTheReadFormat() {
+        for (k in listOf("repeat", "cad", "radio.rxgain", "radio.fem.rxgain", "allow.read.only", "leds", "public.rx")) {
+            val on = RepeaterValueRules.spec(k, "on")
+            assertEquals(k, Kind.SWITCH, on.kind)
+            assertEquals("on" to "off", on.onValue to on.offValue)
+            assertEquals("off", norm(k, "> off"))
+        }
+        assertEquals("on", norm("repeat", "on (flood only)"))
+        // rxduty / multi.acks lesen 0/1 → Schalter mit 1/0
+        val rx = RepeaterValueRules.spec("rxduty", "> 1")
+        assertEquals(Kind.SWITCH, rx.kind); assertEquals("1", rx.value); assertEquals("1" to "0", rx.onValue to rx.offValue)
+        assertEquals("0", norm("multi.acks", "0"))
+        assertEquals("set rxduty 0", RepeaterValueRules.setCommand("rxduty", "0"))
+    }
+
+    @Test fun choicesOfferOnlyValidOptions() {
+        val ld = RepeaterValueRules.spec("loop.detect", "> moderate")
+        assertEquals(Kind.CHOICE, ld.kind); assertEquals("moderate", ld.value)
+        assertEquals(listOf("off", "minimal", "moderate", "strict"), ld.options)
+        val ph = RepeaterValueRules.spec("path.hash.mode", "1")
+        assertEquals(listOf("0", "1", "2"), ph.options)                 // Firmware: "must be 0, 1, 2"
+        assertEquals("1", ph.value)
+    }
+
+    @Test fun textValuesAreCleaned() {
+        assertEquals("10.0", norm("dutycycle", "10.0% (auto)"))
+        assertEquals("10.0", norm("dutycycle", "> 10.0%"))
+        assertEquals("Funkturm-Nord", norm("name", "  -> > Funkturm-Nord"))
+        assertEquals("869.618,62.5,8,8", norm("radio", "869.618,62.5,8,8"))
+        assertEquals(Kind.TEXT, RepeaterValueRules.spec("dutycycle", "10.0%").kind)   // setzbar: set dutycycle 10–100
+        assertEquals("set dutycycle 10.0", RepeaterValueRules.setCommand("dutycycle", norm("dutycycle", "10.0% (auto)")))
+    }
+
+    @Test fun telemetryAndIdentityAreReadOnly() {
+        for (k in listOf("public.key", "ver", "board", "batt", "power", "uptime", "noise.floor", "stats", "stats-core", "clock", "bootloader.ver")) {
+            assertTrue(k, RepeaterValueRules.isReadOnly(k))
+        }
+        assertEquals(Kind.TEXT, RepeaterValueRules.spec("advert.interval", "240").kind)
+    }
+
+    @Test fun aiBridgeUsesSameRules() = runBlocking {
+        assertEquals(Risk.FORBIDDEN, WriteGuard.classifySetParam("public.key", "ab".repeat(32), remote = true).risk)
+        val b = FakeBackend.directRepeater()
+        val tools = McpTools(b, WriteGuard({ WritePolicy.ALLOW }, ConfirmationPrompt { true }))
+        assertTrue(tools.call("set_repeater_param", JSONObject().put("key", "ver").put("value", "1")).isError)
+        tools.call("set_repeater_param", JSONObject().put("key", "gps").put("value", "off"))
+        assertEquals(listOf("gps off"), b.sentCommands)
+    }
+}
