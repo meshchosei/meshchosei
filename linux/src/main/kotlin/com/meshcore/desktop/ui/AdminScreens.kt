@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -285,23 +286,40 @@ private fun snrColorOf(snr: Double): Color = when {
 
 private val CLOCK_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm 'UTC'").withZone(ZoneOffset.UTC)
 
+/**
+ * Knöpfe im Uhrzeit-Screen: Spinner nur am ausgelösten Knopf; „Jetzt synchronisieren“ nur mit aktivem Repeater und
+ * solange weder gelesen noch synchronisiert wird (sonst ausgegraut). „Lesen“ ist während der Synchronisation gesperrt.
+ */
+data class ClockButtons(val readBusy: Boolean, val readEnabled: Boolean, val syncBusy: Boolean, val syncEnabled: Boolean) {
+    companion object {
+        fun of(repeaterActive: Boolean, reading: Boolean, syncing: Boolean) = ClockButtons(
+            readBusy = reading, readEnabled = repeaterActive && !syncing,
+            syncBusy = syncing, syncEnabled = repeaterActive && !reading && !syncing
+        )
+    }
+}
+
 @Composable
 fun RepeaterClockScreen(app: AppController) {
     val s by app.session.state.collectAsState()
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
+    // Getrennte Arbeitszustände: nur der ausgelöste Knopf zeigt den Spinner, der andere ist solange gesperrt
+    var reading by remember { mutableStateOf(false) }
+    var syncing by remember { mutableStateOf(false) }
+    val buttons = ClockButtons.of(s.repeaterActive, reading, syncing)
     var reply by remember { mutableStateOf<String?>(null) }
     var repeaterSecs by remember { mutableStateOf<Long?>(null) }
     var readAt by remember { mutableStateOf(0L) }
     var now by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() / 1000 } }
 
-    fun read() { busy = true; scope.launch {
-        val r = app.session.runCli("clock")
-        repeaterSecs = RepeaterAdminRules.parseClock(r.reply); readAt = System.currentTimeMillis() / 1000
-        if (repeaterSecs == null) reply = r.reply ?: r.error
-        busy = false
+    fun read() { if (reading) return; reading = true; scope.launch {
+        try {
+            val r = app.session.runCli("clock")
+            repeaterSecs = RepeaterAdminRules.parseClock(r.reply); readAt = System.currentTimeMillis() / 1000
+            if (repeaterSecs == null) reply = r.reply ?: r.error
+        } finally { reading = false }
     } }
     LaunchedEffect(s.repeaterName) { if (s.repeaterActive) read() }
 
@@ -311,7 +329,8 @@ fun RepeaterClockScreen(app: AppController) {
     Row(horizontalArrangement = CardSpacing) {
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
             BauhausCard(title = tr("Uhrzeit von {0}", s.repeaterName), edge = bc.successGreen, trailing = {
-                BusyButton(busy = busy, onClick = { read() }, containerColor = bc.cobalt, busyText = tr("Lese…")) { Text(tr("Lesen")) }
+                BusyButton(busy = buttons.readBusy, onClick = { read() }, containerColor = bc.cobalt, busyText = tr("Lese…"),
+                    enabled = buttons.readEnabled, modifier = Modifier.testTag("clock-read")) { Text(tr("Lesen")) }
             }) {
                 KeyValueRow(tr("Repeater"), repNow?.let { CLOCK_FMT.format(Instant.ofEpochSecond(it)) })
                 KeyValueRow(tr("Dieser PC"), CLOCK_FMT.format(Instant.ofEpochSecond(now)))
@@ -321,19 +340,18 @@ fun RepeaterClockScreen(app: AppController) {
             BauhausCard(title = tr("Uhrzeit vom PC synchronisieren"), edge = bc.signalRed) {
                 HintText(tr("Sendet „time <Unix-Zeit>“ mit der Uhrzeit dieses PCs (funktioniert per USB und über LoRa). Wichtig für Adverts, Logins und Statistiken."))
                 Gap()
-                BusyButton(busy = busy, onClick = {
-                    busy = true; reply = null
+                BusyButton(busy = buttons.syncBusy, onClick = {
+                    syncing = true; reply = null
                     scope.launch {
-                        val r = app.session.syncRepeaterClock()
+                        val r = try { app.session.syncRepeaterClock() } finally { syncing = false }
                         reply = when {
                             RepeaterAdminRules.backwardsRefused(r.reply) -> tr("Abgelehnt: Die Repeater-Uhr geht bereits vor (Firmware stellt nur vorwärts).")
                             else -> r.reply ?: r.error
                         }
-                        busy = false
                         if (r.ok) read()
                     }
-                }, containerColor = bc.signalRed, busyText = tr("Sende…"), enabled = s.repeaterActive,
-                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Jetzt synchronisieren"), fontWeight = FontWeight.Bold) }
+                }, containerColor = bc.signalRed, busyText = tr("Sende…"), enabled = buttons.syncEnabled,
+                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT).testTag("clock-sync")) { Text(tr("Jetzt synchronisieren"), fontWeight = FontWeight.Bold) }
                 reply?.let { Gap(8); HintText(tr("Antwort: {0}", it)) }
             }
         }
