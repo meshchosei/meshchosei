@@ -86,7 +86,10 @@ fun RepeaterConfigScreen(app: AppController) {
     val valueFocus = remember { FocusRequester() }
     // Gelesene Werte normalisiert übernehmen (gps-Statuszeile → on/off, "10.0% (auto)" → 10.0 …)
     fun take(i: Int) { entries.getOrNull(i)?.let { (k, v) -> key = k; value = RepeaterValueRules.normalizeEditableValue(k, v) } }
-    val spec = remember(key, value) { RepeaterValueRules.spec(key, value) }
+    // Typ/Optionen/Hilfe hängen am gelesenen Wert (z. B. „adaptive (rxdelay deprecated)“), nicht an der Eingabe
+    val readRaw = s.repeaterConfig[key.trim().lowercase()] ?: value
+    val spec = remember(key, readRaw) { RepeaterValueRules.spec(key, readRaw) }
+    val problem = remember(key, value, readRaw) { if (key.isBlank() || value.isBlank()) null else RepeaterValueRules.check(key, value) }
 
     fun sendSet() {
         val req = WriteGuard.classifySetParam(key, value, remote)
@@ -136,28 +139,61 @@ fun RepeaterConfigScreen(app: AppController) {
             BauhausCard(title = tr("Wert setzen"), edge = bc.signalRed) {
                 OutlinedTextField(key, { key = it.trim() }, label = { Text(tr("Variable (z. B. advert.interval)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
                 Gap(8)
+                // Hilfe aus der CLI-Referenz (Android CliHelpData) – übersetzt über i18n.json
+                spec.help?.let { HintText(tr(it)) }
+                spec.param?.setSyntax?.let { HintText(tr("Syntax: {0}", it)) }
+                spec.rangeText?.takeIf { spec.kind != RepeaterValueRules.Kind.READ_ONLY }?.let { HintText(tr("Bereich: {0}", trRange(it)), bc.cobalt) }
+                spec.note?.let { HintText(tr(it), bc.ochre) }
+                if (spec.help != null || spec.rangeText != null || spec.note != null) Gap(8)
+                // Vollständiger ausgelesener Rohwert als Info außerhalb des Felds; ins Feld kommt nur der editierbare Wert
+                s.repeaterConfig[key.trim().lowercase()]?.let { raw ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(tr("Ausgelesen:"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(6.dp))
+                        SelectionContainer { Text(raw, fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface) }
+                    }
+                    Gap(8)
+                }
                 when (spec.kind) {
                     RepeaterValueRules.Kind.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Neuer Wert"), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        Text(value, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(12.dp))
-                        BauhausSwitch(checked = value == spec.onValue, onCheckedChange = { value = if (it) spec.onValue else spec.offValue },
-                            modifier = Modifier.focusRequester(valueFocus))
+                        // Bauhaus-Umschalter: direkt on/off (bzw. 1/0) – nie die gelesene Statuszeile
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.focusRequester(valueFocus)) {
+                            SegmentButton(spec.onValue, value == spec.onValue, { value = spec.onValue }, Modifier.width(72.dp))
+                            SegmentButton(spec.offValue, value == spec.offValue, { value = spec.offValue }, Modifier.width(72.dp))
+                        }
                     }
-                    RepeaterValueRules.Kind.CHOICE -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.focusRequester(valueFocus)) {
-                        spec.options.forEach { opt -> SegmentButton(opt, value == opt, { value = opt }, Modifier.weight(1f)) }
+                    RepeaterValueRules.Kind.CHOICE -> Column(Modifier.focusRequester(valueFocus)) {
+                        // Bauhaus-Auswahl: alle gültigen Werte als Knöpfe, bei vielen Optionen in Reihen zu 4
+                        spec.options.chunked(4).forEach { rowOpts ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                                rowOpts.forEach { opt -> SegmentButton(opt, value.equals(opt, true), { value = opt }, Modifier.weight(1f)) }
+                                repeat(4 - rowOpts.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
                     }
-                    RepeaterValueRules.Kind.READ_ONLY ->
-                        HintText(tr("Nur lesbar ({0}) – dafür gibt es kein „set“.", tr(spec.readOnlyReason ?: "")), bc.ochre)
-                    RepeaterValueRules.Kind.TEXT ->
-                        OutlinedTextField(value, { value = it }, label = { Text(tr("Neuer Wert")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth().focusRequester(valueFocus))
+                    RepeaterValueRules.Kind.READ_ONLY -> {
+                        // Gesperrtes Feld: zeigt den Wert, „Senden“ bleibt aus
+                        OutlinedTextField(spec.value, {}, enabled = false, label = { Text(tr("Nur lesbar")) }, singleLine = true,
+                            shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth(),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                        Gap(4)
+                        HintText(
+                            if (spec.deprecated) tr("Veraltet: Die Firmware ignoriert „set {0}“.", spec.key)
+                            else tr("Nur lesbar ({0}) – dafür gibt es kein „set“.", tr(spec.readOnlyReason ?: "")), bc.ochre)
+                    }
+                    RepeaterValueRules.Kind.NUMBER, RepeaterValueRules.Kind.TEXT ->
+                        OutlinedTextField(value, { value = it }, label = { Text(tr("Neuer Wert") + (spec.param?.unit?.let { " ($it)" } ?: "")) }, singleLine = true,
+                            isError = problem != null, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth().focusRequester(valueFocus),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
                 }
+                problem?.takeIf { spec.kind != RepeaterValueRules.Kind.READ_ONLY }?.let { (why, arg) -> Gap(4); HintText(tr(why, trRange(arg)), bc.signalRed) }
                 if (key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY) {
                     Gap(6); HintText(tr("Befehl: {0}", RepeaterValueRules.setCommand(key, value)))
                 }
                 Gap(10)
                 BusyButton(busy = sending, onClick = { sendSet() }, containerColor = bc.signalRed,
-                    enabled = key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY,
+                    enabled = key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY && problem == null,
                     modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
                 lastReply?.let { Gap(8); HintText(tr("Antwort: {0}", it)) }
                 Gap(6)
@@ -185,6 +221,9 @@ fun RepeaterConfigScreen(app: AppController) {
         )
     }
 }
+
+/** Bereichstext der CLI-Referenz („60–240 min · auch: 0 · max. 15 Zeichen“) übersetzen. */
+fun trRange(t: String): String = t.replace("auch:", tr("auch:")).replace(Regex("""max\. (\d+) Zeichen""")) { tr("max. {0} Zeichen", it.groupValues[1]) }
 
 /**
  * Fortschritt des (automatischen) Einlesens: grüner Bauhaus-Balken mit aktuellem Befehl **nur, solange gelesen wird**.
@@ -275,52 +314,6 @@ fun formatAgo(secs: Long): String = when {
     secs < 7200 -> tr("vor {0} min", secs / 60)
     secs < 172800 -> tr("vor {0} h", secs / 3600)
     else -> tr("vor {0} Tagen", secs / 86400)
-}
-
-// ============================================================================ CLI
-
-@Composable
-fun CliScreen(app: AppController) {
-    val s by app.session.state.collectAsState()
-    val bc = LocalBauhausColors.current
-    val scope = rememberCoroutineScope()
-    var input by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    val history = remember { mutableListOf<String>() }
-    var histIdx by remember { mutableStateOf(-1) }
-
-    fun send() {
-        val cmd = input.trim(); if (cmd.isEmpty() || busy) return
-        history.remove(cmd); history.add(cmd); histIdx = -1
-        input = ""; busy = true
-        scope.launch { app.session.runCli(cmd); busy = false }
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        LogScreen(app, filter = { it.direction != LogEntry.Direction.SYSTEM }, modifier = Modifier.fillMaxWidth().weight(1f))
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                input, { input = it }, singleLine = true, shape = BauhausCornerShape,
-                label = { Text(tr("Befehl an {0}", s.repeaterName)) },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-                keyboardActions = KeyboardActions(onDone = { send() }),
-                modifier = Modifier.weight(1f).onPreviewKeyEvent { e ->
-                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    when (e.key) {
-                        Key.Enter -> { send(); true }
-                        Key.DirectionUp -> { if (history.isNotEmpty()) { histIdx = if (histIdx < 0) history.lastIndex else (histIdx - 1).coerceAtLeast(0); input = history[histIdx] }; true }
-                        Key.DirectionDown -> { if (histIdx >= 0) { histIdx++; input = if (histIdx > history.lastIndex) { histIdx = -1; "" } else history[histIdx] }; true }
-                        else -> false
-                    }
-                }
-            )
-            Spacer(Modifier.width(12.dp))
-            BusyButton(busy = busy, onClick = { send() }, containerColor = bc.signalRed, busyText = null, modifier = Modifier.height(56.dp)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
-        }
-        Gap(6)
-        HintText(tr("Streng sequentiell: Der nächste Befehl startet erst nach Antwort oder Timeout. ↑/↓ blättert im Verlauf."))
-    }
 }
 
 // ============================================================================ Backup

@@ -27,11 +27,15 @@ val sharedSources = listOf(
     "com/meshcore/repeater/service/FilterLists.kt",
     "com/meshcore/repeater/service/ManualCliRetry.kt",
     "com/meshcore/repeater/service/MeshCoreBackup.kt",
+    // CLI-Referenz (firmware-geprüfte Befehlshilfe) und daraus abgeleitete Parameter-Typen/Bereiche für „Wert setzen“
+    "com/meshcore/repeater/ui/screens/CliHelpData.kt",
+    "com/meshcore/repeater/service/CliParamReference.kt",
     "com/meshcore/repeater/ui/theme/Color.kt",
     "com/meshcore/repeater/ui/theme/Type.kt",
     "com/meshcore/repeater/ui/theme/BauhausTheme.kt",
     "com/meshcore/repeater/ui/components/BauhausControls.kt",
     "com/meshcore/repeater/ui/components/BusyButton.kt",
+    "com/meshcore/repeater/ui/components/MeshchoseiLogo.kt",
 )
 
 val syncSharedSources by tasks.registering(Sync::class) {

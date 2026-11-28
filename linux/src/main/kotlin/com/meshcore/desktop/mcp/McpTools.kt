@@ -119,7 +119,7 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
         ) { a ->
             val list = backend.logs(a.optInt("limit", 100).coerceIn(1, 500))
             ToolResult(JSONObject().put("logs", JSONArray(list.map {
-                JSONObject().put("t", java.time.Instant.ofEpochMilli(it.timeMs).toString()).put("dir", it.direction.name.lowercase()).put("text", it.text)
+                JSONObject().put("t", java.time.Instant.ofEpochMilli(it.timeMs).toString()).put("dir", it.direction.name.lowercase()).put("category", it.category.name.lowercase()).put("text", it.text)
             })))
         },
         McpTool(

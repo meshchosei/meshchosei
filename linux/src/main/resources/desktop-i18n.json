@@ -814,6 +814,16 @@
   "Wachtwoord op deze computer onthouden",
   "Mémoriser le mot de passe sur cet ordinateur"
  ],
+ "Pfad-Hash-Modus": [
+  "Path hash mode",
+  "Pad-hashmodus",
+  "Mode de hachage du chemin"
+ ],
+ "Pfad-Hash-Modus auf {0} setzen?": [
+  "Set path hash mode to {0}?",
+  "Pad-hashmodus op {0} zetten?",
+  "Régler le mode de hachage sur {0} ?"
+ ],
  "Port": [
   "Port",
   "Poort",
@@ -988,6 +998,11 @@
   "USB serial & Bluetooth LE",
   "USB-serieel & Bluetooth LE",
   "Série USB & Bluetooth LE"
+ ],
+ "Uhr": [
+  "Clock",
+  "Klok",
+  "Horloge"
  ],
  "Uhrzeit": [
   "Clock",
@@ -1169,6 +1184,11 @@
   "sturen · beveiligd",
   "commande · protégé"
  ],
+ "synchron": [
+  "in sync",
+  "synchroon",
+  "synchronisée"
+ ],
  "verbunden": [
   "connected",
   "verbonden",
@@ -1198,6 +1218,11 @@
   "detecting …",
   "wordt herkend …",
   "détection …"
+ ],
+ "{0} ({1}-Byte-Hashes)": [
+  "{0} ({1}-byte hashes)",
+  "{0} ({1}-byte-hashes)",
+  "{0} (hachages de {1} octet(s))"
  ],
  "{0} Anfragen": [
   "{0} requests",
@@ -1234,10 +1259,20 @@
   "{0} teruggezet, {1} mislukt: {2}",
   "{0} restaurées, {1} en échec : {2}"
  ],
+ "{0} s Abweichung": [
+  "{0} s offset",
+  "{0} s afwijking",
+  "écart de {0} s"
+ ],
  "{0} weitere Anfragen warten.": [
   "{0} more requests waiting.",
   "Nog {0} verzoeken wachten.",
   "{0} autres requêtes en attente."
+ ],
+ "Ändert eine Einstellung des Companion-Nodes (wird dort gespeichert): Größe der Pfad-Hashes in gefluteten Paketen (0 = 1 Byte, 1 = 2 Byte, 2 = 3 Byte).": [
+  "Changes a setting of the companion node (stored on the device): size of path hashes in flooded packets (0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes).",
+  "Wijzigt een instelling van de companion-node (daar opgeslagen): grootte van pad-hashes in floodpakketten (0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes).",
+  "Modifie un réglage du nœud companion (enregistré sur l’appareil) : taille des hachages de chemin des paquets flood (0 = 1 octet, 1 = 2 octets, 2 = 3 octets)."
  ],
  "Änderungen am Repeater": [
   "Changes to the repeater",
@@ -1258,5 +1293,725 @@
   "Apply",
   "Toepassen",
   "Appliquer"
+ ],
+ "Syntax: {0}": [
+  "Syntax: {0}",
+  "Syntaxis: {0}",
+  "Syntaxe : {0}"
+ ],
+ "Bereich: {0}": [
+  "Range: {0}",
+  "Bereik: {0}",
+  "Plage : {0}"
+ ],
+ "auch:": [
+  "also:",
+  "ook:",
+  "aussi :"
+ ],
+ "max. {0} Zeichen": [
+  "max. {0} characters",
+  "max. {0} tekens",
+  "max. {0} caractères"
+ ],
+ "Lizenz, Quellcode und Versionshinweise: Menü „Über & Lizenz“.": [
+  "License, source code and version notes: menu “About & License”.",
+  "Licentie, broncode en versie-informatie: menu „Over & licentie”.",
+  "Licence, code source et notes de version : menu « À propos & licence »."
+ ],
+ "meshchōsei für Linux": [
+  "meshchōsei for Linux",
+  "meshchōsei voor Linux",
+  "meshchōsei pour Linux"
+ ],
+ "Lizenz": [
+  "License",
+  "Licentie",
+  "Licence"
+ ],
+ "Freie, quelloffene Software unter der GNU GPLv3: Jeder darf sie nutzen, untersuchen, verändern und weitergeben – zu den Bedingungen der GPLv3. Ohne jede Gewähr („wie besehen“).": [
+  "Free and open source software under the GNU GPLv3: anyone may use, study, modify and redistribute it under the terms of the GPLv3. Without any warranty (“as is”).",
+  "Vrije, open-source software onder de GNU GPLv3: iedereen mag haar gebruiken, bestuderen, wijzigen en verspreiden onder de voorwaarden van de GPLv3. Zonder enige garantie („zoals ze is”).",
+  "Logiciel libre et open source sous GNU GPLv3 : chacun peut l’utiliser, l’étudier, le modifier et le redistribuer selon les termes de la GPLv3. Sans aucune garantie (« en l’état »)."
+ ],
+ "Keine Gewähr – Änderungen an Funkparametern nur im Rahmen der geltenden Vorschriften.": [
+  "No warranty – change radio parameters only within the applicable regulations.",
+  "Geen garantie – wijzig radioparameters alleen binnen de geldende regelgeving.",
+  "Aucune garantie – ne modifiez les paramètres radio que dans le respect de la réglementation en vigueur."
+ ],
+ "Quellcode": [
+  "Source code",
+  "Broncode",
+  "Code source"
+ ],
+ "GitHub öffnen": [
+  "Open GitHub",
+  "GitHub openen",
+  "Ouvrir GitHub"
+ ],
+ "Open-Source-Komponenten": [
+  "Open source components",
+  "Open-sourcecomponenten",
+  "Composants open source"
+ ],
+ "Repeater in der Nähe ({0})": [
+  "Nearby repeaters ({0})",
+  "Repeaters in de buurt ({0})",
+  "Répéteurs à proximité ({0})"
+ ],
+ "Suchen": [
+  "Search",
+  "Zoeken",
+  "Rechercher"
+ ],
+ "Noch kein Repeater gehört – „Suchen“ drücken oder auf Adverts warten.": [
+  "No repeater heard yet – press “Search” or wait for adverts.",
+  "Nog geen repeater gehoord – druk op „Zoeken” of wacht op adverts.",
+  "Aucun répéteur entendu – appuyez sur « Rechercher » ou attendez des adverts."
+ ],
+ "gewählt": [
+  "selected",
+  "gekozen",
+  "sélectionné"
+ ],
+ "Uhrzeit von {0}": [
+  "Clock of {0}",
+  "Klok van {0}",
+  "Horloge de {0}"
+ ],
+ "Lesen": [
+  "Read",
+  "Lezen",
+  "Lire"
+ ],
+ "Dieser PC": [
+  "This PC",
+  "Deze pc",
+  "Ce PC"
+ ],
+ "Abweichung": [
+  "Offset",
+  "Afwijking",
+  "Écart"
+ ],
+ "synchron (±1 min)": [
+  "in sync (±1 min)",
+  "synchroon (±1 min)",
+  "synchronisé (±1 min)"
+ ],
+ "{0} min": [
+  "{0} min",
+  "{0} min",
+  "{0} min"
+ ],
+ "Die Repeater-Uhr geht vor. Die Firmware stellt die Uhr nur vorwärts – zurückstellen geht nur über einen Neustart (Uhr beginnt dann bei 1970) und anschließendes Stellen.": [
+  "The repeater clock is ahead. The firmware only sets the clock forward – going back requires a reboot (clock then starts at 1970) followed by setting it.",
+  "De klok van de repeater loopt voor. De firmware zet de klok alleen vooruit – terugzetten kan alleen via een herstart (klok begint dan bij 1970) en daarna instellen.",
+  "L’horloge du répéteur avance. Le firmware ne règle l’horloge qu’en avant – pour reculer, il faut redémarrer (l’horloge repart de 1970) puis la régler."
+ ],
+ "Uhrzeit vom PC synchronisieren": [
+  "Sync clock from PC",
+  "Klok synchroniseren met pc",
+  "Synchroniser l’horloge avec le PC"
+ ],
+ "Sendet „time <Unix-Zeit>“ mit der Uhrzeit dieses PCs (funktioniert per USB und über LoRa). Wichtig für Adverts, Logins und Statistiken.": [
+  "Sends “time <Unix time>” with this PC’s time (works via USB and over LoRa). Important for adverts, logins and statistics.",
+  "Stuurt „time <Unix-tijd>” met de tijd van deze pc (werkt via USB en via LoRa). Belangrijk voor adverts, logins en statistieken.",
+  "Envoie « time <heure Unix> » avec l’heure de ce PC (fonctionne en USB et par LoRa). Important pour les adverts, connexions et statistiques."
+ ],
+ "Abgelehnt: Die Repeater-Uhr geht bereits vor (Firmware stellt nur vorwärts).": [
+  "Refused: the repeater clock is already ahead (firmware only sets forward).",
+  "Geweigerd: de klok van de repeater loopt al voor (firmware zet alleen vooruit).",
+  "Refusé : l’horloge du répéteur avance déjà (le firmware ne règle qu’en avant)."
+ ],
+ "Jetzt synchronisieren": [
+  "Sync now",
+  "Nu synchroniseren",
+  "Synchroniser maintenant"
+ ],
+ "„clock“ liefert die Repeater-Zeit minutengenau; Abweichungen unter 90 s gelten als synchron.": [
+  "“clock” returns the repeater time to the minute; offsets below 90 s count as in sync.",
+  "„clock” geeft de repeatertijd op de minuut; afwijkingen onder 90 s gelden als synchroon.",
+  "« clock » renvoie l’heure du répéteur à la minute près ; un écart inférieur à 90 s est considéré comme synchronisé."
+ ],
+ "Über LoRa kommt der Befehl mit Laufzeit an – die Zeit wird beim Senden gesetzt.": [
+  "Over LoRa the command arrives with some delay – the time is taken when sending.",
+  "Via LoRa komt het commando met vertraging aan – de tijd wordt bij het verzenden bepaald.",
+  "Par LoRa, la commande arrive avec un délai – l’heure est prise à l’envoi."
+ ],
+ "Admin-Passwort von {0}": [
+  "Admin password of {0}",
+  "Beheerderswachtwoord van {0}",
+  "Mot de passe admin de {0}"
+ ],
+ "Ändert das Passwort für den Admin-Zugang (Remote-Login). Höchstens 15 Zeichen.": [
+  "Changes the password for admin access (remote login). At most 15 characters.",
+  "Wijzigt het wachtwoord voor beheerderstoegang (remote-login). Maximaal 15 tekens.",
+  "Modifie le mot de passe de l’accès admin (connexion à distance). 15 caractères au maximum."
+ ],
+ "Neues Admin-Passwort": [
+  "New admin password",
+  "Nieuw beheerderswachtwoord",
+  "Nouveau mot de passe admin"
+ ],
+ "Wiederholen": [
+  "Repeat",
+  "Herhalen",
+  "Répéter"
+ ],
+ "Admin-Passwort ändern": [
+  "Change admin password",
+  "Beheerderswachtwoord wijzigen",
+  "Changer le mot de passe admin"
+ ],
+ "Gast-Passwort": [
+  "Guest password",
+  "Gastwachtwoord",
+  "Mot de passe invité"
+ ],
+ "Lese-/Gastzugang für Statusabfragen. Leer lassen und „Gastzugang aus“ wählen, um ihn abzuschalten.": [
+  "Read/guest access for status queries. Leave empty and choose “Guest access off” to disable it.",
+  "Lees-/gasttoegang voor statusopvragingen. Leeg laten en „Gasttoegang uit” kiezen om hem uit te schakelen.",
+  "Accès lecture/invité pour les requêtes d’état. Laissez vide et choisissez « Accès invité désactivé » pour le couper."
+ ],
+ "Neues Gast-Passwort": [
+  "New guest password",
+  "Nieuw gastwachtwoord",
+  "Nouveau mot de passe invité"
+ ],
+ "Gastzugang aus (Passwort löschen)": [
+  "Guest access off (clear password)",
+  "Gasttoegang uit (wachtwoord wissen)",
+  "Accès invité désactivé (effacer le mot de passe)"
+ ],
+ "Gast-Passwort setzen": [
+  "Set guest password",
+  "Gastwachtwoord instellen",
+  "Définir le mot de passe invité"
+ ],
+ "Passwörter erscheinen nie im Protokoll und sind über die KI-Brücke nicht änderbar.": [
+  "Passwords never appear in the log and cannot be changed through the AI bridge.",
+  "Wachtwoorden verschijnen nooit in het logboek en kunnen niet via de AI-brug worden gewijzigd.",
+  "Les mots de passe n’apparaissent jamais dans le journal et ne peuvent pas être modifiés via la passerelle IA."
+ ],
+ "Remote-Login: Ein auf diesem Rechner gespeichertes Passwort für diesen Repeater wird nach der Änderung automatisch aktualisiert. Die laufende Sitzung bleibt eingeloggt.": [
+  "Remote login: a password saved on this computer for this repeater is updated automatically after the change. The current session stays logged in.",
+  "Remote-login: een op deze computer opgeslagen wachtwoord voor deze repeater wordt na de wijziging automatisch bijgewerkt. De lopende sessie blijft ingelogd.",
+  "Connexion à distance : un mot de passe enregistré sur cet ordinateur pour ce répéteur est mis à jour automatiquement. La session en cours reste connectée."
+ ],
+ "USB direkt: Die Änderung gilt für künftige Remote-Logins über LoRa.": [
+  "USB direct: the change applies to future remote logins over LoRa.",
+  "USB direct: de wijziging geldt voor toekomstige remote-logins via LoRa.",
+  "USB direct : la modification s’applique aux futures connexions à distance par LoRa."
+ ],
+ "Admin-Passwort ändern?": [
+  "Change admin password?",
+  "Beheerderswachtwoord wijzigen?",
+  "Changer le mot de passe admin ?"
+ ],
+ "Gast-Passwort ändern?": [
+  "Change guest password?",
+  "Gastwachtwoord wijzigen?",
+  "Changer le mot de passe invité ?"
+ ],
+ "Ab sofort gilt das neue Passwort für den Admin-Login an „{0}“. Bitte gut merken – ohne Passwort ist der Repeater nur noch per USB erreichbar.": [
+  "From now on the new password applies to the admin login on “{0}”. Keep it safe – without it the repeater can only be reached via USB.",
+  "Vanaf nu geldt het nieuwe wachtwoord voor de beheerderslogin op „{0}”. Goed onthouden – zonder wachtwoord is de repeater alleen nog via USB bereikbaar.",
+  "Désormais, le nouveau mot de passe s’applique à la connexion admin sur « {0} ». Conservez-le bien – sans lui, le répéteur n’est plus accessible qu’en USB."
+ ],
+ "Der Gastzugang von „{0}“ wird abgeschaltet.": [
+  "Guest access on “{0}” will be disabled.",
+  "De gasttoegang van „{0}” wordt uitgeschakeld.",
+  "L’accès invité de « {0} » sera désactivé."
+ ],
+ "Das Gast-Passwort von „{0}“ wird geändert.": [
+  "The guest password of “{0}” will be changed.",
+  "Het gastwachtwoord van „{0}” wordt gewijzigd.",
+  "Le mot de passe invité de « {0} » sera modifié."
+ ],
+ "Geändert.": [
+  "Changed.",
+  "Gewijzigd.",
+  "Modifié."
+ ],
+ "Fehlgeschlagen: {0}": [
+  "Failed: {0}",
+  "Mislukt: {0}",
+  "Échec : {0}"
+ ],
+ "Ändern": [
+  "Change",
+  "Wijzigen",
+  "Modifier"
+ ],
+ "Firmware wählen (.uf2)": [
+  "Choose firmware (.uf2)",
+  "Firmware kiezen (.uf2)",
+  "Choisir le firmware (.uf2)"
+ ],
+ "Remote über Companion": [
+  "Remote via companion",
+  "Remote via companion",
+  "À distance via compagnon"
+ ],
+ "Firmware per USB (UF2)": [
+  "Firmware via USB (UF2)",
+  "Firmware via USB (UF2)",
+  "Firmware par USB (UF2)"
+ ],
+ "nRF52-Repeater mit UF2-Bootloader: Der Repeater meldet sich als USB-Laufwerk, die .uf2-Datei wird darauf kopiert. Danach startet er mit der neuen Firmware neu; Einstellungen bleiben erhalten.": [
+  "nRF52 repeaters with UF2 bootloader: the repeater shows up as a USB drive and the .uf2 file is copied onto it. It then reboots with the new firmware; settings are kept.",
+  "nRF52-repeaters met UF2-bootloader: de repeater verschijnt als USB-schijf en het .uf2-bestand wordt erop gekopieerd. Daarna herstart hij met de nieuwe firmware; instellingen blijven behouden.",
+  "Répéteurs nRF52 avec bootloader UF2 : le répéteur apparaît comme lecteur USB et le fichier .uf2 y est copié. Il redémarre ensuite avec le nouveau firmware ; les réglages sont conservés."
+ ],
+ "Dieses Board ist kein nRF52 – UF2 wird nicht unterstützt.": [
+  "This board is not an nRF52 – UF2 is not supported.",
+  "Dit board is geen nRF52 – UF2 wordt niet ondersteund.",
+  "Cette carte n’est pas un nRF52 – UF2 n’est pas pris en charge."
+ ],
+ "1. Firmware-Datei wählen (.uf2)": [
+  "1. Choose firmware file (.uf2)",
+  "1. Firmwarebestand kiezen (.uf2)",
+  "1. Choisir le fichier firmware (.uf2)"
+ ],
+ "{0} Blöcke · {1} kB · {2}": [
+  "{0} blocks · {1} kB · {2}",
+  "{0} blokken · {1} kB · {2}",
+  "{0} blocs · {1} ko · {2}"
+ ],
+ "Familie unbekannt": [
+  "family unknown",
+  "familie onbekend",
+  "famille inconnue"
+ ],
+ "Die Datei passt nicht zum Chip des Repeaters ({0}).": [
+  "The file does not match the repeater’s chip ({0}).",
+  "Het bestand past niet bij de chip van de repeater ({0}).",
+  "Le fichier ne correspond pas à la puce du répéteur ({0})."
+ ],
+ "Warte auf Laufwerk…": [
+  "Waiting for drive…",
+  "Wacht op schijf…",
+  "Attente du lecteur…"
+ ],
+ "2. Bootloader starten („start dfu“)": [
+  "2. Start bootloader (“start dfu”)",
+  "2. Bootloader starten („start dfu”)",
+  "2. Lancer le bootloader (« start dfu »)"
+ ],
+ "2. Bootloader starten: Reset-Taste des Repeaters zweimal schnell drücken (MeshCore) bzw. „start dfu“ per USB (ZephCore). Das Laufwerk erscheint dann hier.": [
+  "2. Start the bootloader: double-press the repeater’s reset button (MeshCore) or “start dfu” via USB (ZephCore). The drive will then appear here.",
+  "2. Bootloader starten: de resetknop van de repeater twee keer snel indrukken (MeshCore) of „start dfu” via USB (ZephCore). De schijf verschijnt dan hier.",
+  "2. Lancer le bootloader : appuyez deux fois rapidement sur le bouton reset du répéteur (MeshCore) ou « start dfu » en USB (ZephCore). Le lecteur apparaît alors ici."
+ ],
+ "Kein UF2-Laufwerk eingehängt. Erscheint es nicht automatisch, im Dateimanager einhängen.": [
+  "No UF2 drive mounted. If it does not appear automatically, mount it in the file manager.",
+  "Geen UF2-schijf gekoppeld. Verschijnt hij niet automatisch, koppel hem dan in de bestandsbeheerder.",
+  "Aucun lecteur UF2 monté. S’il n’apparaît pas automatiquement, montez-le dans le gestionnaire de fichiers."
+ ],
+ "UF2-Laufwerk: {0}": [
+  "UF2 drive: {0}",
+  "UF2-schijf: {0}",
+  "Lecteur UF2 : {0}"
+ ],
+ "Kopiere…": [
+  "Copying…",
+  "Kopiëren…",
+  "Copie…"
+ ],
+ "3. Firmware aufspielen": [
+  "3. Flash firmware",
+  "3. Firmware installeren",
+  "3. Installer le firmware"
+ ],
+ "BLE-OTA (Nordic DFU)": [
+  "BLE OTA (Nordic DFU)",
+  "BLE-OTA (Nordic DFU)",
+  "OTA BLE (Nordic DFU)"
+ ],
+ "„start ota“ versetzt einen nRF52-Repeater in den Bluetooth-Update-Modus (geht auch remote). Das Hochladen per BLE übernimmt die meshchōsei-Android-App (Menü „OTA-Update“) oder nRF Connect – unter Linux bietet meshchōsei dafür UF2 per USB.": [
+  "“start ota” puts an nRF52 repeater into Bluetooth update mode (also works remotely). The BLE upload is done by the meshchōsei Android app (menu “OTA update”) or nRF Connect – on Linux, meshchōsei offers UF2 via USB instead.",
+  "„start ota” zet een nRF52-repeater in de Bluetooth-updatemodus (werkt ook op afstand). Het uploaden via BLE doet de meshchōsei-Android-app (menu „OTA-update”) of nRF Connect – onder Linux biedt meshchōsei daarvoor UF2 via USB.",
+  "« start ota » met un répéteur nRF52 en mode mise à jour Bluetooth (fonctionne aussi à distance). L’envoi par BLE se fait avec l’app Android meshchōsei (menu « Mise à jour OTA ») ou nRF Connect – sous Linux, meshchōsei propose l’UF2 par USB."
+ ],
+ "OTA-Modus starten („start ota“)": [
+  "Start OTA mode (“start ota”)",
+  "OTA-modus starten („start ota”)",
+  "Lancer le mode OTA (« start ota »)"
+ ],
+ "Diese Firmware unterstützt kein BLE-OTA.": [
+  "This firmware does not support BLE OTA.",
+  "Deze firmware ondersteunt geen BLE-OTA.",
+  "Ce firmware ne prend pas en charge l’OTA BLE."
+ ],
+ "ESP32: Update über WLAN/Browser bzw. MCUmgr – siehe Antwort.": [
+  "ESP32: update via Wi-Fi/browser or MCUmgr – see reply.",
+  "ESP32: update via wifi/browser of MCUmgr – zie antwoord.",
+  "ESP32 : mise à jour via Wi-Fi/navigateur ou MCUmgr – voir la réponse."
+ ],
+ "OTA-Modus aktiv{0}. Jetzt mit der Android-App oder nRF Connect in Bluetooth-Reichweite aktualisieren.": [
+  "OTA mode active{0}. Now update with the Android app or nRF Connect within Bluetooth range.",
+  "OTA-modus actief{0}. Werk nu bij met de Android-app of nRF Connect binnen Bluetooth-bereik.",
+  "Mode OTA actif{0}. Mettez maintenant à jour avec l’app Android ou nRF Connect à portée Bluetooth."
+ ],
+ "Vor einem Update ein Backup erstellen (Menü „Backup“). Während des Kopierens das Kabel nicht trennen. Bricht ein Update ab, bleibt der Bootloader erhalten – einfach erneut aufspielen.": [
+  "Create a backup before updating (menu “Backup”). Do not unplug the cable while copying. If an update fails, the bootloader remains – simply flash again.",
+  "Maak vóór een update een back-up (menu „Back-up”). Koppel de kabel niet los tijdens het kopiëren. Mislukt een update, dan blijft de bootloader behouden – gewoon opnieuw installeren.",
+  "Faites une sauvegarde avant la mise à jour (menu « Sauvegarde »). Ne débranchez pas le câble pendant la copie. Si une mise à jour échoue, le bootloader reste intact – il suffit de recommencer."
+ ],
+ "Bootloader starten?": [
+  "Start bootloader?",
+  "Bootloader starten?",
+  "Lancer le bootloader ?"
+ ],
+ "Firmware aufspielen?": [
+  "Flash firmware?",
+  "Firmware installeren?",
+  "Installer le firmware ?"
+ ],
+ "OTA-Modus starten?": [
+  "Start OTA mode?",
+  "OTA-modus starten?",
+  "Lancer le mode OTA ?"
+ ],
+ "„{0}“ startet im UF2-Bootloader neu und ist bis zum Aufspielen nicht erreichbar.": [
+  "“{0}” reboots into the UF2 bootloader and is unreachable until flashed.",
+  "„{0}” herstart in de UF2-bootloader en is tot de installatie niet bereikbaar.",
+  "« {0} » redémarre dans le bootloader UF2 et reste injoignable jusqu’à l’installation."
+ ],
+ "„{0}“ wird auf das Laufwerk {1} kopiert. Der Repeater startet danach neu.": [
+  "“{0}” will be copied to drive {1}. The repeater then reboots.",
+  "„{0}” wordt naar schijf {1} gekopieerd. Daarna herstart de repeater.",
+  "« {0} » sera copié sur le lecteur {1}. Le répéteur redémarre ensuite."
+ ],
+ "„{0}“ wechselt in den Bluetooth-Update-Modus (ZephCore startet dafür neu) und ist bis zum Update bzw. Neustart nicht normal erreichbar.": [
+  "“{0}” switches to Bluetooth update mode (ZephCore reboots for this) and is not normally reachable until the update or a restart.",
+  "„{0}” schakelt over naar de Bluetooth-updatemodus (ZephCore herstart hiervoor) en is tot de update of herstart niet normaal bereikbaar.",
+  "« {0} » passe en mode mise à jour Bluetooth (ZephCore redémarre pour cela) et n’est plus joignable normalement jusqu’à la mise à jour ou un redémarrage."
+ ],
+ "Abgelehnt: {0}": [
+  "Refused: {0}",
+  "Geweigerd: {0}",
+  "Refusé : {0}"
+ ],
+ "Kein UF2-Laufwerk erschienen – ggf. im Dateimanager einhängen.": [
+  "No UF2 drive appeared – mount it in the file manager if needed.",
+  "Geen UF2-schijf verschenen – koppel hem zo nodig in de bestandsbeheerder.",
+  "Aucun lecteur UF2 n’est apparu – montez-le si besoin dans le gestionnaire de fichiers."
+ ],
+ "Kopiert – der Repeater startet mit der neuen Firmware neu. Danach neu verbinden.": [
+  "Copied – the repeater reboots with the new firmware. Reconnect afterwards.",
+  "Gekopieerd – de repeater herstart met de nieuwe firmware. Daarna opnieuw verbinden.",
+  "Copié – le répéteur redémarre avec le nouveau firmware. Reconnectez-vous ensuite."
+ ],
+ "Laufwerk verschwunden – der Repeater startet vermutlich bereits neu. Danach neu verbinden und Version prüfen.": [
+  "Drive disappeared – the repeater is probably already rebooting. Reconnect afterwards and check the version.",
+  "Schijf verdwenen – de repeater herstart waarschijnlijk al. Daarna opnieuw verbinden en versie controleren.",
+  "Lecteur disparu – le répéteur redémarre probablement déjà. Reconnectez-vous ensuite et vérifiez la version."
+ ],
+ "Kopieren fehlgeschlagen: {0}": [
+  "Copy failed: {0}",
+  "Kopiëren mislukt: {0}",
+  "Échec de la copie : {0}"
+ ],
+ "(keine Antwort – ZephCore startet dabei sofort neu)": [
+  "(no reply – ZephCore reboots immediately)",
+  "(geen antwoord – ZephCore herstart direct)",
+  "(pas de réponse – ZephCore redémarre immédiatement)"
+ ],
+ "Wert fehlt": [
+  "Value missing",
+  "Waarde ontbreekt",
+  "Valeur manquante"
+ ],
+ "erlaubt: {0}": [
+  "allowed: {0}",
+  "toegestaan: {0}",
+  "autorisé : {0}"
+ ],
+ "keine Zahl": [
+  "not a number",
+  "geen getal",
+  "pas un nombre"
+ ],
+ "Dezimalpunkt statt Komma verwenden": [
+  "Use a decimal point, not a comma",
+  "Gebruik een decimale punt in plaats van een komma",
+  "Utilisez un point décimal, pas une virgule"
+ ],
+ "ganze Zahl erwartet": [
+  "whole number expected",
+  "geheel getal verwacht",
+  "nombre entier attendu"
+ ],
+ "außerhalb {0}": [
+  "outside {0}",
+  "buiten {0}",
+  "hors de {0}"
+ ],
+ "Maximum des Boards beachten (Hardware-Diagnose).": [
+  "Mind the board’s maximum (hardware diagnostics).",
+  "Let op het maximum van het board (hardwarediagnose).",
+  "Respectez le maximum de la carte (diagnostic matériel)."
+ ],
+ "0 = aus.": [
+  "0 = off.",
+  "0 = uit.",
+  "0 = désactivé."
+ ],
+ "ZephCore: adaptiv, der Wert wird ignoriert.": [
+  "ZephCore: adaptive, the value is ignored.",
+  "ZephCore: adaptief, de waarde wordt genegeerd.",
+  "ZephCore : adaptatif, la valeur est ignorée."
+ ],
+ "MeshCore 1–100 oder auto, ZephCore 10–100.": [
+  "MeshCore 1–100 or auto, ZephCore 10–100.",
+  "MeshCore 1–100 of auto, ZephCore 10–100.",
+  "MeshCore 1–100 ou auto, ZephCore 10–100."
+ ],
+ "Format: Frequenz,Bandbreite,SF,CR – z. B. 869.618,62.5,8,8.": [
+  "Format: frequency,bandwidth,SF,CR – e.g. 869.618,62.5,8,8.",
+  "Formaat: frequentie,bandbreedte,SF,CR – bijv. 869.618,62.5,8,8.",
+  "Format : fréquence,bande passante,SF,CR – p. ex. 869.618,62.5,8,8."
+ ],
+ "veraltet – die Firmware ignoriert den Wert": [
+  "deprecated – the firmware ignores the value",
+  "verouderd – de firmware negeert de waarde",
+  "obsolète – le firmware ignore la valeur"
+ ],
+ "kein „set“ in der CLI-Referenz": [
+  "no “set” in the CLI reference",
+  "geen „set” in de CLI-referentie",
+  "pas de « set » dans la référence CLI"
+ ],
+ "Passwörter stimmen nicht überein": [
+  "Passwords do not match",
+  "Wachtwoorden komen niet overeen",
+  "Les mots de passe ne correspondent pas"
+ ],
+ "Höchstens 15 Zeichen": [
+  "At most 15 characters",
+  "Maximaal 15 tekens",
+  "15 caractères au maximum"
+ ],
+ "Passwort fehlt": [
+  "Password missing",
+  "Wachtwoord ontbreekt",
+  "Mot de passe manquant"
+ ],
+ "Keine Leerzeichen am Anfang oder Ende": [
+  "No spaces at the start or end",
+  "Geen spaties aan het begin of einde",
+  "Pas d’espace au début ni à la fin"
+ ],
+ "Keine Steuerzeichen": [
+  "No control characters",
+  "Geen besturingstekens",
+  "Pas de caractères de contrôle"
+ ],
+ "Keine UF2-Datei (Größe kein Vielfaches von 512 Byte)": [
+  "Not a UF2 file (size is not a multiple of 512 bytes)",
+  "Geen UF2-bestand (grootte geen veelvoud van 512 byte)",
+  "Pas un fichier UF2 (taille non multiple de 512 octets)"
+ ],
+ "Keine gültige UF2-Datei (beschädigter Block)": [
+  "Not a valid UF2 file (damaged block)",
+  "Geen geldig UF2-bestand (beschadigd blok)",
+  "Fichier UF2 invalide (bloc endommagé)"
+ ],
+ "Lesefehler": [
+  "Read error",
+  "Leesfout",
+  "Erreur de lecture"
+ ],
+ "In der Nähe": [
+  "Nearby",
+  "In de buurt",
+  "À proximité"
+ ],
+ "Repeater live in Reichweite": [
+  "Repeaters live in range",
+  "Repeaters live binnen bereik",
+  "Répéteurs à portée en direct"
+ ],
+ "Über & Lizenz": [
+  "About & License",
+  "Over & licentie",
+  "À propos & licence"
+ ],
+ "Version, GPL-3.0, Quellcode": [
+  "Version, GPL-3.0, source code",
+  "Versie, GPL-3.0, broncode",
+  "Version, GPL-3.0, code source"
+ ],
+ "Sprache & Design": [
+  "Language & theme",
+  "Taal & thema",
+  "Langue & thème"
+ ],
+ "Vom PC synchronisieren": [
+  "Sync from PC",
+  "Synchroniseren met pc",
+  "Synchroniser avec le PC"
+ ],
+ "Passwörter": [
+  "Passwords",
+  "Wachtwoorden",
+  "Mots de passe"
+ ],
+ "Admin & Gast ändern": [
+  "Change admin & guest",
+  "Beheerder & gast wijzigen",
+  "Modifier admin & invité"
+ ],
+ "Firmware / OTA": [
+  "Firmware / OTA",
+  "Firmware / OTA",
+  "Firmware / OTA"
+ ],
+ "UF2 per USB, BLE-OTA": [
+  "UF2 via USB, BLE OTA",
+  "UF2 via USB, BLE-OTA",
+  "UF2 par USB, OTA BLE"
+ ],
+ "CLI-Konsole · {0}": [
+  "CLI console · {0}",
+  "CLI-console · {0}",
+  "Console CLI · {0}"
+ ],
+ "App-/KI-Abfragen zeigen": [
+  "Show app/AI queries",
+  "App-/AI-opvragingen tonen",
+  "Afficher les requêtes app/IA"
+ ],
+ "Enter sendet · ↑/↓ Verlauf · Tab übernimmt den ersten Vorschlag · Esc leert. Streng sequentiell: der nächste Befehl startet erst nach Antwort oder Timeout.": [
+  "Enter sends · ↑/↓ history · Tab takes the first suggestion · Esc clears. Strictly sequential: the next command starts only after a reply or timeout.",
+  "Enter verstuurt · ↑/↓ geschiedenis · Tab neemt de eerste suggestie over · Esc wist. Strikt sequentieel: het volgende commando start pas na antwoord of time-out.",
+  "Entrée envoie · ↑/↓ historique · Tab reprend la première suggestion · Échap efface. Strictement séquentiel : la commande suivante ne part qu’après réponse ou délai dépassé."
+ ],
+ "Befehls-Hilfe": [
+  "Command help",
+  "Commandohulp",
+  "Aide des commandes"
+ ],
+ "System & Funk daneben": [
+  "System & radio alongside",
+  "Systeem & radio ernaast",
+  "Système & radio à côté"
+ ],
+ "„{0}“ an „{1}“ senden? Der Befehl startet neu, setzt zurück oder ändert die Firmware/Identität.": [
+  "Send “{0}” to “{1}”? The command reboots, resets or changes the firmware/identity.",
+  "„{0}” naar „{1}” sturen? Het commando herstart, reset of wijzigt de firmware/identiteit.",
+  "Envoyer « {0} » à « {1} » ? La commande redémarre, réinitialise ou modifie le firmware/l’identité."
+ ],
+ "Noch keine Befehle – unten eingeben oder rechts aus der Hilfe übernehmen.": [
+  "No commands yet – type below or pick one from the help on the right.",
+  "Nog geen commando’s – hieronder invoeren of rechts uit de hulp overnemen.",
+  "Aucune commande – saisissez-en une ci-dessous ou reprenez-la de l’aide à droite."
+ ],
+ "App/KI": [
+  "App/AI",
+  "App/AI",
+  "App/IA"
+ ],
+ "Befehl oder Stichwort suchen": [
+  "Search command or keyword",
+  "Commando of trefwoord zoeken",
+  "Rechercher une commande ou un mot-clé"
+ ],
+ "Kein passender Befehl.": [
+  "No matching command.",
+  "Geen passend commando.",
+  "Aucune commande correspondante."
+ ],
+ "System & Funk": [
+  "System & radio",
+  "Systeem & radio",
+  "Système & radio"
+ ],
+ "LoRa-Funk": [
+  "LoRa radio",
+  "LoRa-radio",
+  "Radio LoRa"
+ ],
+ "Alles inkl. CLI": [
+  "All incl. CLI",
+  "Alles incl. CLI",
+  "Tout, CLI incluse"
+ ],
+ "System-Protokoll": [
+  "System log",
+  "Systeemlogboek",
+  "Journal système"
+ ],
+ "Verbindung, Handshake & LoRa-Funk": [
+  "Connection, handshake & LoRa radio",
+  "Verbinding, handshake & LoRa-radio",
+  "Connexion, handshake & radio LoRa"
+ ],
+ "Befehle, Antworten & Hilfe": [
+  "Commands, replies & help",
+  "Commando’s, antwoorden & hulp",
+  "Commandes, réponses & aide"
+ ],
+ "Liest eine Variable des Repeaters aus.": [
+  "Reads a repeater variable.",
+  "Leest een variabele van de repeater uit.",
+  "Lit une variable du répéteur."
+ ],
+ "Setzt eine Variable des Repeaters.": [
+  "Sets a repeater variable.",
+  "Stelt een variabele van de repeater in.",
+  "Définit une variable du répéteur."
+ ],
+ "Konfigurator für MeshCore- und ZephCore-Repeater: direkt per USB oder als Remote-Admin über LoRa (USB / Bluetooth LE). Mit lokaler KI-Brücke (MCP) und Schreibschutz.": [
+  "Configurator for MeshCore and ZephCore repeaters: directly via USB or as remote admin over LoRa (USB / Bluetooth LE). With a local AI bridge (MCP) and write protection.",
+  "Configurator voor MeshCore- en ZephCore-repeaters: direct via USB of als remote-beheerder via LoRa (USB / Bluetooth LE). Met lokale AI-brug (MCP) en schrijfbeveiliging.",
+  "Configurateur pour répéteurs MeshCore et ZephCore : directement en USB ou en administration à distance par LoRa (USB / Bluetooth LE). Avec passerelle IA locale (MCP) et protection en écriture."
+ ],
+ "Direkt (0 Hops) gehörte Repeater: Antworten auf „Suchen“ und Zero-Hop-Adverts in Echtzeit. SNR/RSSI = Empfang am Companion, ⇄ = wie der Repeater uns hört.": [
+  "Repeaters heard directly (0 hops): replies to “Search” and zero-hop adverts in real time. SNR/RSSI = reception at the companion, ⇄ = how the repeater hears us.",
+  "Direct (0 hops) gehoorde repeaters: antwoorden op „Zoeken” en zero-hop-adverts in realtime. SNR/RSSI = ontvangst bij de companion, ⇄ = hoe de repeater ons hoort.",
+  "Répéteurs entendus directement (0 saut) : réponses à « Rechercher » et adverts zero-hop en temps réel. SNR/RSSI = réception au compagnon, ⇄ = comment le répéteur nous entend."
+ ],
+ "Doppelklick auf ein Gerät verbindet direkt. Bei geschützten Nodes wird die PIN beim Verbinden abgefragt.": [
+  "Double-click a device to connect directly. For protected nodes the PIN is requested when connecting.",
+  "Dubbelklik op een apparaat verbindt direct. Bij beveiligde nodes wordt de pincode bij het verbinden gevraagd.",
+  "Double-cliquez sur un appareil pour vous connecter directement. Pour les nœuds protégés, le code PIN est demandé à la connexion."
+ ],
+ "Stopp": [
+  "Stop",
+  "Stop",
+  "Arrêter"
+ ],
+ "Node OK": [
+  "Node OK",
+  "Node OK",
+  "Nœud OK"
+ ],
+ "Repeater OK": [
+  "Repeater OK",
+  "Repeater OK",
+  "Répéteur OK"
+ ],
+ "Veraltet: Die Firmware ignoriert „set {0}“.": [
+  "Deprecated: the firmware ignores “set {0}”.",
+  "Verouderd: de firmware negeert „set {0}”.",
+  "Obsolète : le firmware ignore « set {0} »."
+ ],
+ "Ausgelesen:": [
+  "Read:",
+  "Uitgelezen:",
+  "Lu :"
+ ],
+ "Nur lesbar": [
+  "Read-only",
+  "Alleen-lezen",
+  "Lecture seule"
+ ],
+ "Suchen in beiden Listen (Name oder Key)": [
+  "Search both lists (name or key)",
+  "Zoeken in beide lijsten (naam of key)",
+  "Rechercher dans les deux listes (nom ou clé)"
  ]
 }

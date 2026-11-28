@@ -98,7 +98,7 @@ fun bauhausScrollbarStyle(): ScrollbarStyle = ScrollbarStyle(
     hoverColor = LocalBauhausColors.current.cobalt
 )
 
-/** Fokusrahmen: dezente Kobalt-Linie, solange die Liste die Tastatur hat. */
+/** Fokusrahmen: dezente Kobalt-Linie, solange eine Auswahlliste ([KeyboardList]) die Tastatur hat – nicht bei Layout-Spalten. */
 private fun Modifier.focusFrame(focused: Boolean, color: Color): Modifier =
     if (focused) border(1.dp, color.copy(alpha = 0.7f), BauhausCornerShape) else this
 
@@ -115,11 +115,11 @@ fun ScrollColumn(
 ) {
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
-    Box(modifier.focusFrame(focused, LocalBauhausColors.current.cobalt)) {
+    // Layout-Spalte (Seitenmenü, Screen-Spalten): bleibt fokussierbar für die Tasten, aber ohne sichtbaren Fokusrahmen
+    Box(modifier) {
         Column(
             Modifier.fillMaxSize()
-                .focusRequester(fr).onFocusChanged { focused = it.isFocused }.focusable()
+                .focusRequester(fr).focusable()
                 .onKeyEvent { e ->
                     val k = ListKeyNav.keyOf(e) ?: return@onKeyEvent false
                     scope.launch { state.animateScrollTo(ListKeyNav.nextScroll(k, state.value, state.maxValue, state.viewportSize)) }
@@ -144,12 +144,12 @@ fun ScrollLazyList(
 ) {
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
-    Box(modifier.focusFrame(focused, LocalBauhausColors.current.cobalt)) {
+    // Protokoll/Transkript: fokussierbar für die Tasten, ohne sichtbaren Fokusrahmen
+    Box(modifier) {
         LazyColumn(
             state = state,
             modifier = Modifier.fillMaxSize()
-                .focusRequester(fr).onFocusChanged { focused = it.isFocused }.focusable()
+                .focusRequester(fr).focusable()
                 .onKeyEvent { e ->
                     val k = ListKeyNav.keyOf(e) ?: return@onKeyEvent false
                     val n = state.layoutInfo.totalItemsCount

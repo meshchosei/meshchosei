@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -43,16 +47,38 @@ fun BrailleSpinner(color: Color, fontSize: TextUnit = 16.sp) {
     Text(BrailleSpinnerFrames[frame], color = color, fontSize = fontSize, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
 }
 
-/** Button-Inhalt: im Arbeitszustand Spinner + "Speichere…", sonst [idle]. */
+/**
+ * Button-Inhalt mit Arbeitszustand – die Größe des Buttons ändert sich dabei NIE (STYLE_GUIDE §2.2): Der normale
+ * Inhalt [idle] bleibt unsichtbar (`alpha(0f)`) stehen und reserviert Breite und Höhe; Braille-Spinner und
+ * optionaler Kurzstatus ([busyText], z. B. „Speichere…“) liegen zentriert darüber und werden bei Platzmangel gekürzt.
+ */
 @Composable
 fun RowScope.BusyContent(busy: Boolean, color: Color, busyText: String? = tr("Speichere…"), fontSize: TextUnit = 14.sp, idle: @Composable RowScope.() -> Unit) {
-    if (busy) {
-        BrailleSpinner(color, fontSize = (fontSize.value + 2f).sp)
-        if (!busyText.isNullOrEmpty()) {
-            Spacer(Modifier.width(8.dp))
-            Text(busyText, color = color, fontWeight = FontWeight.Bold, fontSize = fontSize, maxLines = 1)
+    Box(contentAlignment = Alignment.Center) {
+        Row(Modifier.alpha(if (busy) 0f else 1f), verticalAlignment = Alignment.CenterVertically, content = idle)
+        if (busy) {
+            // Spinner + Kurzstatus nur, wenn beides in die reservierte Breite passt – sonst nur der Spinner (nie „Su…“)
+            androidx.compose.ui.layout.Layout(
+                content = {
+                    BrailleSpinner(color, fontSize = fontSize)
+                    if (!busyText.isNullOrEmpty()) Text(busyText, color = color, fontWeight = FontWeight.Bold, fontSize = fontSize, maxLines = 1, softWrap = false)
+                },
+                modifier = Modifier.matchParentSize()
+            ) { measurables, c ->
+                val loose = androidx.compose.ui.unit.Constraints()
+                val spinner = measurables[0].measure(loose)
+                val text = measurables.getOrNull(1)?.measure(loose)
+                val gap = 6.dp.roundToPx()
+                val showText = text != null && spinner.width + gap + text.width <= c.maxWidth
+                val total = if (showText) spinner.width + gap + text!!.width else spinner.width
+                layout(c.maxWidth, c.maxHeight) {
+                    val x0 = (c.maxWidth - total) / 2
+                    spinner.place(x0, (c.maxHeight - spinner.height) / 2)
+                    if (showText) text!!.place(x0 + spinner.width + gap, (c.maxHeight - text.height) / 2)
+                }
+            }
         }
-    } else idle()
+    }
 }
 
 /** Deckkraft des Speichern-Buttons ohne ungespeicherte Änderungen (STYLE_GUIDE §2.2 "Geändert vs. unverändert"). */

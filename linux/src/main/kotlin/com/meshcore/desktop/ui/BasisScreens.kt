@@ -2,6 +2,7 @@ package com.meshcore.desktop.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -150,7 +151,7 @@ fun ConnectionScreen(app: AppController) {
             }
 
             // ---- Bluetooth LE: Live-Suche
-            BleLiveCard(app, enabled = !s.connecting)
+            BleLiveCard(app, enabled = !s.connecting, autoScan = !s.connected && !s.connecting)
         }
 
         // ---- Status
@@ -205,8 +206,27 @@ private fun SectionLegend(section: MenuSection, active: Boolean, text: String) {
  * sich laufend (PropertiesChanged). Während der Suche ruhiger Braille-Spinner + „Stop“; Klick auf ein Gerät stoppt
  * die Suche und verbindet.
  */
+/** Feste Breite des BLE-Scan-/Stopp-Knopfs (beide Zustände passen hinein). */
+val BLE_SCAN_BUTTON_WIDTH = 132.dp
+
+/** Kobalt „BLE-Scan“ ↔ Bauhaus-Rot „Stopp“ mit Braille-Spinner im Knopf – feste Breite und Höhe. */
 @Composable
-private fun BleLiveCard(app: AppController, enabled: Boolean) {
+fun BleScanButton(scanning: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bc = LocalBauhausColors.current
+    Button(
+        onClick = onClick, enabled = enabled || scanning, shape = BauhausCornerShape,
+        modifier = modifier.size(width = BLE_SCAN_BUTTON_WIDTH, height = 40.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = if (scanning) bc.signalRed else bc.cobalt, contentColor = Color.White)
+    ) {
+        if (scanning) { BrailleSpinner(Color.White, fontSize = 14.sp); Spacer(Modifier.width(8.dp)); Text(tr("Stopp"), maxLines = 1, softWrap = false) }
+        else { Icon(Icons.Default.Bluetooth, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("BLE-Scan"), maxLines = 1, softWrap = false) }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun BleLiveCard(app: AppController, enabled: Boolean, autoScan: Boolean) {
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
     val scanner = BleTransport.liveScan
@@ -216,23 +236,20 @@ private fun BleLiveCard(app: AppController, enabled: Boolean) {
     var showAll by remember { mutableStateOf(false) }
     val list = remember(all, showAll) { scanner.model.snapshot(showAll) }
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
+    var picked by remember { mutableStateOf<String?>(null) }
+    // Stiller Auto-Scan beim Öffnen der Verbindungsansicht: ohne Adapter/Treffer keine Meldung
+    LaunchedEffect(autoScan) { if (autoScan && !scanner.scanning.value) withContext(Dispatchers.IO) { scanner.start(silent = true) } }
+    fun connect(addr: String, name: String) {
+        scanner.stop()
+        scope.launch { app.session.connect(TransportKind.BLE, addr, displayName = name) }
+    }
 
     BauhausCard(title = tr("Bluetooth LE (BlueZ)"), edge = bc.ochre) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (scanning) {
-                OutlinedButton(onClick = { scanner.stop() }, shape = BauhausCornerShape) { Text(tr("Stop")) }
-                Spacer(Modifier.width(12.dp))
-                BrailleSpinner(bc.cobalt)
-                Spacer(Modifier.width(8.dp))
-                HintText(tr("Live-Suche läuft – {0} Nodes", list.size))
-            } else {
-                Button(onClick = { scope.launch(Dispatchers.IO) { scanner.start() } }, enabled = enabled, shape = BauhausCornerShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = bc.cobalt, contentColor = Color.White)) {
-                    Icon(Icons.Default.Bluetooth, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("BLE-Scan"))
-                }
-                Spacer(Modifier.width(12.dp))
-                HintText(tr("{0} Geräte", list.size))
-            }
+            // Ein Knopf fester Größe: Kobalt „BLE-Scan“ ↔ Rot „Stopp“ mit Braille-Spinner im Knopf (kein Größenwechsel)
+            BleScanButton(scanning, enabled) { if (scanning) scanner.stop() else scope.launch(Dispatchers.IO) { scanner.start(silent = false) } }
+            Spacer(Modifier.width(12.dp))
+            HintText(if (scanning) tr("Live-Suche läuft – {0} Nodes", list.size) else tr("{0} Geräte", list.size))
             Spacer(Modifier.weight(1f))
             Checkbox(showAll, { showAll = it }, colors = CheckboxDefaults.colors(checkedColor = bc.cobalt))
             Text(tr("Alle"), fontSize = 12.sp)
@@ -242,11 +259,15 @@ private fun BleLiveCard(app: AppController, enabled: Boolean) {
         Column(Modifier.fillMaxWidth()) {
             list.take(15).forEach { d ->
                 val fresh = now - d.lastSeenMs < 10_000L
+                val isPicked = picked == d.address
+                // Einfachklick = auswählen, Doppelklick = sofort verbinden
                 Row(
-                    Modifier.fillMaxWidth().clickable(enabled = enabled) {
-                        scanner.stop()
-                        scope.launch { app.session.connect(TransportKind.BLE, d.address, displayName = d.name ?: d.address) }
-                    }.padding(vertical = 6.dp, horizontal = 4.dp),
+                    Modifier.fillMaxWidth()
+                        .background(if (isPicked) bc.cobalt.copy(alpha = 0.16f) else Color.Transparent, BauhausCornerShape)
+                        .border(1.dp, if (isPicked) bc.cobalt.copy(alpha = 0.6f) else Color.Transparent, BauhausCornerShape)
+                        .combinedClickable(enabled = enabled, onClick = { picked = d.address },
+                            onDoubleClick = { picked = d.address; connect(d.address, d.name ?: d.address) })
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(8.dp).background(if (d.meshNode) bc.cobalt else MaterialTheme.colorScheme.outline))
@@ -262,16 +283,32 @@ private fun BleLiveCard(app: AppController, enabled: Boolean) {
             if (list.isEmpty() && scanning) HintText(tr("Noch keine MeshCore-Nodes gefunden …"))
         }
         Gap(4)
-        HintText(tr("Bei geschützten Nodes wird die PIN direkt beim Verbinden abgefragt."))
+        HintText(tr("Doppelklick auf ein Gerät verbindet direkt. Bei geschützten Nodes wird die PIN beim Verbinden abgefragt."))
     }
 }
 
 // ============================================================================ Protokoll
 
+/** Ansichten des System-Protokolls. */
+enum class LogView(val label: String) {
+    SYSTEM_AND_RADIO("System & Funk"), SYSTEM("System"), RADIO("LoRa-Funk"), ALL("Alles inkl. CLI");
+
+    fun accepts(e: LogEntry): Boolean = when (this) {
+        SYSTEM_AND_RADIO -> e.category != LogEntry.Category.CLI
+        SYSTEM -> e.category == LogEntry.Category.SYSTEM
+        RADIO -> e.category == LogEntry.Category.LORA
+        ALL -> true
+    }
+}
+
 @Composable
-fun LogScreen(app: AppController, filter: ((LogEntry) -> Boolean)? = null, modifier: Modifier = Modifier.fillMaxSize()) {
+fun LogScreen(app: AppController, filter: ((LogEntry) -> Boolean)? = null, modifier: Modifier = Modifier.fillMaxSize(), showCategoryFilter: Boolean = true) {
     val version by app.session.logVersion.collectAsState()
-    val entries = remember(version) { app.session.logs(2000).let { l -> if (filter != null) l.filter(filter) else l } }
+    // System-Protokoll: standardmäßig System + LoRa-Funk; die CLI-Befehle stehen in der CLI-Konsole
+    var view by remember { mutableStateOf(LogView.SYSTEM_AND_RADIO) }
+    val entries = remember(version, view) {
+        app.session.logs(2000).filter { (filter == null || filter(it)) && (!showCategoryFilter || view.accepts(it)) }
+    }
     val listState = rememberLazyListState()
     val bc = LocalBauhausColors.current
     val fmt = remember { SimpleDateFormat("HH:mm:ss.SSS") }
@@ -284,7 +321,13 @@ fun LogScreen(app: AppController, filter: ((LogEntry) -> Boolean)? = null, modif
     }
     Column(modifier.background(MaterialTheme.colorScheme.surface, BauhausCornerShape).border(1.dp, MaterialTheme.colorScheme.outline, BauhausCornerShape)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("{0} Einträge", entries.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            if (showCategoryFilter) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    LogView.values().forEach { v -> SegmentButton(tr(v.label), view == v, { view = v }, Modifier.width(150.dp)) }
+                }
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(tr("{0} Einträge", entries.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = if (showCategoryFilter) Modifier else Modifier.weight(1f))
             TextButton(onClick = { app.session.clearLogs() }, shape = BauhausCornerShape) { Text(tr("Leeren")) }
         }
         SelectionContainer {
@@ -472,13 +515,12 @@ fun SettingsScreen(app: AppController, themeMode: String, onThemeChange: (String
             }
         }
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
-            BauhausCard(title = tr("Über meshchōsei")) {
+            BauhausCard(title = tr("System")) {
                 KeyValueRow(tr("Version"), "${AppVersion.NAME} (Linux-Desktop)")
-                KeyValueRow(tr("Android-App"), "1.28")
                 KeyValueRow("Java", System.getProperty("java.version"))
                 KeyValueRow(tr("Bluetooth"), if (remember { BleTransport.isAvailable() }) tr("BlueZ erreichbar") else tr("kein BlueZ-Adapter"))
                 Gap(8)
-                HintText(tr("Konfigurator für MeshCore-/ZephCore-Repeater. Lizenz: GPL-3.0. Keine Gewähr – Änderungen an Funkparametern nur im Rahmen der geltenden Vorschriften."))
+                HintText(tr("Lizenz, Quellcode und Versionshinweise: Menü „Über & Lizenz“."))
             }
         }
     }

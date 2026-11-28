@@ -8,6 +8,9 @@ import com.meshcore.desktop.transport.Transport
 import com.meshcore.desktop.transport.TransportKind
 import com.meshcore.desktop.transport.TransportListener
 import com.meshcore.repeater.model.CompanionNodeInfo
+import com.meshcore.repeater.model.LiveRepeater
+import com.meshcore.repeater.model.LiveScanRules
+import com.meshcore.repeater.model.LiveScanState
 import com.meshcore.repeater.model.MeshContact
 import com.meshcore.repeater.service.CliReplyTag
 import com.meshcore.repeater.service.CompanionProtocol
@@ -41,6 +44,8 @@ import java.nio.charset.StandardCharsets
 class DeviceSession(
     private val settings: DesktopSettings,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    /** Mindest-Wartezeit auf eine Login-Antwort (Tests verkürzen sie). */
+    private val loginMinTimeoutMs: Long = LOGIN_DEFAULT_MS,
     /** Wartezeit je Handshake-Versuch (Tests verkürzen sie). */
     private val handshakeWaitMs: Long = HANDSHAKE_WAIT_MS,
     /** Erzeugt den physischen Transport (austauschbar für Tests). */
@@ -196,6 +201,7 @@ class DeviceSession(
                 if (!selfInfoSeen) log(LogEntry.Direction.SYSTEM, "Companion antwortet ohne SELF_INFO ($framesSinceHandshake Pakete) – Handshake trotzdem abgeschlossen")
                 _state.update { it.copy(loginStatus = if (fw != null) "Verbunden ($fw)" else "Companion verbunden", lastError = null) }
                 if (_state.value.contacts.isEmpty() && !_state.value.contactsLoading) requestContacts()
+                scope.launch { delay(500); syncCompanionClock() }
             }
             else -> {
                 log(LogEntry.Direction.SYSTEM, "Companion antwortet nicht im Binär-Modus")
@@ -213,6 +219,7 @@ class DeviceSession(
         loginResult?.complete(false)
         log(LogEntry.Direction.SYSTEM, "Getrennt")
         _state.value = SessionState()
+        _liveScan.value = LiveScanState()
     }
 
     private val listener = object : TransportListener {
@@ -224,6 +231,7 @@ class DeviceSession(
             loginResult?.complete(false)
             log(LogEntry.Direction.SYSTEM, "Verbindung verloren: $reason")
             _state.value = SessionState(lastError = reason)
+            _liveScan.value = LiveScanState()
         }
     }
 
@@ -260,6 +268,7 @@ class DeviceSession(
                 log(LogEntry.Direction.IN, "[Companion] DEVICE_INFO ${ci?.model ?: ""} ${ci?.firmwareVersion ?: ""}".trimEnd())
                 sendFrame(byteArrayOf(CMD_GET_BATT_AND_STORAGE))
             }
+            CompanionProtocol.RESP_CURR_TIME -> CompanionProtocol.parseCurrTime(data)?.let { secs -> clockReply?.complete(secs) }
             RESP_BATT_AND_STORAGE -> parseBatteryMv(data)?.let { mv ->
                 _state.update { it.copy(companionBatteryMv = mv) }
                 log(LogEntry.Direction.IN, "[Companion] Akku $mv mV")
@@ -276,7 +285,7 @@ class DeviceSession(
             }
             RepeaterProtocol.PACKET_SENT -> if (_state.value.loggingIn && data.size >= 10) {
                 val est = RepeaterProtocol.getLe32(data, 6)
-                loginTimeoutMs = (est + 4000L).coerceIn(LOGIN_DEFAULT_MS, LOGIN_MAX_MS)
+                loginTimeoutMs = (est + 4000L).coerceIn(loginMinTimeoutMs, maxOf(loginMinTimeoutMs, LOGIN_MAX_MS))
                 log(LogEntry.Direction.IN, "[Login] vom Companion gesendet (${if (data[1].toInt() != 0) "Flood" else "Direct"}), geschätzt $est ms – warte bis ${loginTimeoutMs / 1000} s auf Antwort")
                 _state.update { it.copy(loginStatus = "Login unterwegs…") }
             }
@@ -292,7 +301,7 @@ class DeviceSession(
             0x08.toByte(), 0x11.toByte(), 0x1B.toByte() -> requestNextMessage(false)
             RepeaterProtocol.PACKET_CLI_REPLY -> {
                 val r = String(data, 1, data.size - 1, StandardCharsets.UTF_8).trimEnd('\u0000', '\r', '\n')
-                log(LogEntry.Direction.IN, "[Companion] $r")
+                log(LogEntry.Direction.IN, "[Companion] $r", LogEntry.Category.CLI)
                 deliver(r)
             }
             RepeaterProtocol.PACKET_OK -> Unit
@@ -300,6 +309,15 @@ class DeviceSession(
                 val code = if (data.size > 1) data[1].toInt() and 0xFF else -1
                 log(LogEntry.Direction.IN, "[Fehler] Code=$code (${CompanionProtocol.errorName(code)}) auf ${CompanionProtocol.commandName(lastCompanionCmd)}")
                 if (_state.value.loggingIn && CompanionProtocol.errorBelongsToLogin(lastCompanionCmd)) loginResult?.complete(false)
+            }
+            CompanionProtocol.PUSH_CODE_CONTROL_DATA -> {
+                log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data, ::contactNameFor)!!)
+                val st = _liveScan.value
+                if (st.tag != 0L) CompanionProtocol.parseDiscoverResponse(data, st.tag)?.let { r -> onNearby(r, "Suchantwort") }
+            }
+            NearbyRepeaters.PUSH_LOG_RX_DATA -> {
+                CompanionPushDecoder.describe(data, ::contactNameFor)?.let { log(LogEntry.Direction.IN, it) }
+                NearbyRepeaters.fromRxLog(data)?.let { onNearby(it, null) }
             }
             NEW_ADVERT -> {
                 log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data, ::contactNameFor)!!)
@@ -337,18 +355,19 @@ class DeviceSession(
         val t = _state.value.target
         val fromTarget = t == null || t.pubKey.size < 6 || t.pubKey.copyOfRange(0, 6).contentEquals(prefix)
         val (tag, body) = CliReplyTag.split(txt)
-        log(LogEntry.Direction.IN, "[${RepeaterProtocol.bytesToHex(prefix, 4)}${tag?.let { " #$it" } ?: ""}] $body")
+        log(LogEntry.Direction.IN, "[${RepeaterProtocol.bytesToHex(prefix, 4)}${tag?.let { " #$it" } ?: ""}] $body", LogEntry.Category.CLI)
         if (!fromTarget) return
         val p = pending ?: return
         when (CliReplyTag.classify(txt, p.tag)) {
             CliReplyTag.Match.CURRENT -> deliver(body)
             CliReplyTag.Match.UNTAGGED -> if (p.tag == null) deliver(txt)
-            CliReplyTag.Match.STALE -> log(LogEntry.Direction.SYSTEM, "verspätete Antwort #$tag verworfen")
+            CliReplyTag.Match.STALE -> log(LogEntry.Direction.SYSTEM, "verspätete Antwort #$tag verworfen", LogEntry.Category.CLI)
         }
     }
 
     private fun handleLine(line: String) {
-        log(LogEntry.Direction.IN, line)
+        // USB direkt: Zeilen sind CLI-Echo/-Antworten; vor der Rollen-Erkennung (Banner, Handshake) System
+        log(LogEntry.Direction.IN, line, if (_state.value.role == DeviceRole.DIRECT_REPEATER || pending != null) LogEntry.Category.CLI else LogEntry.Category.SYSTEM)
         if (_state.value.role != DeviceRole.COMPANION && line.contains("Companion")) {
             // Klartext-Banner eines Companions über USB (ZephCore: "=== ZephCore Companion ===") – die Sitzung ist
             // damit als Text-CLI gestartet und liefert keine Binärantworten → DTR-Reset, dann Binär-Handshake.
@@ -382,20 +401,53 @@ class DeviceSession(
             QuerySpec.isErrorReply(first) -> p.result.complete(CliResult(p.command, first, "Fehlerantwort: $first"))
             p.multiLine -> { p.lines += parts; p.lastLineMs = System.currentTimeMillis() }
             p.validator(first) -> p.result.complete(CliResult(p.command, first))
-            else -> log(LogEntry.Direction.SYSTEM, "ignoriert (passt nicht zu \"${p.command}\"): $first")
+            else -> log(LogEntry.Direction.SYSTEM, "ignoriert (passt nicht zu \"${p.command}\"): $first", LogEntry.Category.CLI)
         }
     }
 
     // ------------------------------------------------------------------ CLI-Abfragen
 
-    override suspend fun runCli(command: String, timeoutMs: Long?): CliResult {
-        val cmd = command.trim()
-        require(cmd.isNotEmpty() && '\n' !in cmd && '\r' !in cmd) { "Ungültiger Befehl" }
-        if (!_state.value.repeaterActive && !(_state.value.companionActive && _state.value.target == null)) {
-            return CliResult(cmd, null, "Kein Repeater aktiv (USB direkt verbinden oder über Companion einloggen)")
-        }
-        return queryMutex.withLock { query(cmd, timeoutMs) }
+    override suspend fun runCli(command: String, timeoutMs: Long?): CliResult = runCliFrom(command, timeoutMs, CliSource.APP)
+
+    /** Befehl aus der CLI-Konsole (im Transkript als „Konsole“ markiert). */
+    suspend fun runConsoleCommand(command: String, timeoutMs: Long? = null): CliResult {
+        val c = command.trim()
+        if (c.isEmpty() || '\n' in c || '\r' in c) return CliResult(c, null, "Ungültiger Befehl")
+        return runCliFrom(c, timeoutMs, CliSource.CONSOLE)
     }
+
+    private suspend fun runCliFrom(command: String, timeoutMs: Long?, source: CliSource): CliResult {
+        // `set guest.password ` (mit Leerzeichen) = Gast-Passwort löschen – das Leerzeichen gehört zum Befehl
+        val cmd = command.trim().let { if (it == "set guest.password") "$it " else it }
+        require(cmd.isNotEmpty() && '\n' !in cmd && '\r' !in cmd) { "Ungültiger Befehl" }
+        val ex = recordCli(cmd, source)
+        val r = if (!_state.value.repeaterActive && !(_state.value.companionActive && _state.value.target == null)) {
+            CliResult(cmd, null, "Kein Repeater aktiv (USB direkt verbinden oder über Companion einloggen)")
+        } else queryMutex.withLock { query(cmd, timeoutMs) }
+        finishCli(ex, r)
+        return r
+    }
+
+    // ------------------------------------------------------------------ CLI-Konsole (Transkript)
+
+    private val _cliTranscript = MutableStateFlow<List<CliExchange>>(emptyList())
+    /** Befehle und Antworten der CLI – getrennt vom System-/Funkprotokoll, Passwörter geschwärzt. */
+    val cliTranscript: StateFlow<List<CliExchange>> = _cliTranscript
+    private val cliIds = java.util.concurrent.atomic.AtomicLong(1)
+
+    private fun recordCli(cmd: String, source: CliSource): CliExchange {
+        val e = CliExchange(cliIds.getAndIncrement(), System.currentTimeMillis(), RepeaterAdminRules.redact(cmd), source, _state.value.repeaterName)
+        _cliTranscript.update { (it + e).takeLast(CLI_TRANSCRIPT_MAX) }
+        return e
+    }
+
+    private fun finishCli(e: CliExchange, r: CliResult) {
+        val done = e.copy(reply = r.reply?.let(RepeaterAdminRules::redact), error = r.error?.let(RepeaterAdminRules::redact), done = true,
+            durationMs = System.currentTimeMillis() - e.timeMs)
+        _cliTranscript.update { l -> l.map { if (it.id == e.id) done else it } }
+    }
+
+    fun clearCliTranscript() { _cliTranscript.value = emptyList() }
 
     /** Muss unter [queryMutex] laufen. */
     private suspend fun query(cmd: String, timeoutMs: Long? = null, direct: Boolean = false): CliResult {
@@ -408,13 +460,13 @@ class DeviceSession(
         val timeout = timeoutMs ?: if (remote) REMOTE_TIMEOUT_MS else LOCAL_TIMEOUT_MS
         try {
             when {
-                direct || s.role == DeviceRole.DIRECT_REPEATER -> { log(LogEntry.Direction.OUT, cmd); transport?.sendLine(cmd) }
+                direct || s.role == DeviceRole.DIRECT_REPEATER -> { log(LogEntry.Direction.OUT, cmd, LogEntry.Category.CLI); transport?.sendLine(cmd) }
                 remote -> {
                     val t = s.target!!
-                    log(LogEntry.Direction.OUT, "[→ ${t.name}${p.tag?.let { " #$it" } ?: ""}] $cmd")
+                    log(LogEntry.Direction.OUT, "[→ ${t.name}${p.tag?.let { " #$it" } ?: ""}] $cmd", LogEntry.Category.CLI)
                     sendFrame(RepeaterProtocol.buildRemoteCliFrame(t.pubKey.copyOfRange(0, minOf(6, t.pubKey.size)), wire ?: cmd))
                 }
-                else -> { log(LogEntry.Direction.OUT, "[Companion] $cmd"); sendFrame(RepeaterProtocol.buildLocalCliFrame(cmd)) }
+                else -> { log(LogEntry.Direction.OUT, "[Companion] $cmd", LogEntry.Category.CLI); sendFrame(RepeaterProtocol.buildLocalCliFrame(cmd)) }
             }
             val deadline = System.currentTimeMillis() + timeout
             while (System.currentTimeMillis() < deadline) {
@@ -426,7 +478,7 @@ class DeviceSession(
                 delay(40)
             }
             if (p.multiLine && p.lines.isNotEmpty()) return CliResult(cmd, p.lines.joinToString("\n"))
-            log(LogEntry.Direction.SYSTEM, "Timeout: \"$cmd\" (${timeout / 1000} s)")
+            log(LogEntry.Direction.SYSTEM, "Timeout: \"$cmd\" (${timeout / 1000} s)", LogEntry.Category.CLI)
             return CliResult(cmd, null, "Timeout nach ${timeout / 1000} s")
         } finally {
             synchronized(lock) { if (pending === p) pending = null }
@@ -456,6 +508,57 @@ class DeviceSession(
         sendFrame(byteArrayOf(CMD_GET_BATT_AND_STORAGE))
     }
 
+    @Volatile private var clockReply: CompletableDeferred<Long>? = null
+
+    /**
+     * Uhr des Companions lesen und – wenn sie nachgeht – auf die echte Zeit stellen (CMD_GET/SET_DEVICE_TIME, wie die
+     * offizielle App beim Verbinden). Grund: Remote-Logins tragen die Companion-Zeit; der Repeater ignoriert Logins mit
+     * einem Zeitstempel ≤ dem zuletzt gespeicherten (Replay-Schutz) – ohne Antwort. true = Uhr stimmt (jetzt).
+     */
+    suspend fun syncCompanionClock(nowSecs: () -> Long = { System.currentTimeMillis() / 1000 }): Boolean {
+        if (!_state.value.companionActive) return false
+        val reply = CompletableDeferred<Long>()
+        clockReply = reply
+        sendFrame(CompanionProtocol.buildGetDeviceTimeFrame())
+        val before = withTimeoutOrNull(1500L) { reply.await() }
+        clockReply = null
+        val now = nowSecs()
+        if (!CompanionProtocol.clockNeedsSync(before, now)) {
+            _state.update { it.copy(companionClockSkewSecs = before!! - now) }
+            return true
+        }
+        sendFrame(CompanionProtocol.buildSetDeviceTimeFrame(now))
+        delay(200)
+        val check = CompletableDeferred<Long>()
+        clockReply = check
+        sendFrame(CompanionProtocol.buildGetDeviceTimeFrame())
+        val after = withTimeoutOrNull(1500L) { check.await() }
+        clockReply = null
+        val ok = after != null && !CompanionProtocol.clockNeedsSync(after, nowSecs())
+        _state.update { it.copy(companionClockSkewSecs = after?.let { a -> a - nowSecs() }) }
+        log(LogEntry.Direction.SYSTEM, "Uhr des Companions ${if (ok) "gestellt" else "nicht bestätigt"}: " +
+            "${before?.let { java.time.Instant.ofEpochSecond(it) } ?: "unbekannt"} → ${after?.let { java.time.Instant.ofEpochSecond(it) } ?: "?"}")
+        return ok
+    }
+
+    /**
+     * Pfad-Hash-Modus des Companions setzen (`[0x3D][0x00][Modus]`, MeshCore/ZephCore gleich) und per DEVICE_INFO
+     * bestätigen. true = Companion meldet den neuen Modus.
+     */
+    suspend fun setCompanionPathHashMode(mode: Int): Boolean {
+        if (!_state.value.companionActive) return false
+        log(LogEntry.Direction.OUT, "[Companion] Pfad-Hash-Modus → $mode")
+        sendFrame(CompanionProtocol.buildSetPathHashModeFrame(mode))
+        delay(300)
+        sendFrame(RepeaterProtocol.buildDeviceQueryFrame())
+        val ok = withTimeoutOrNull(4000L) {
+            while (_state.value.companion?.pathHashMode != mode) delay(50)
+            true
+        } ?: false
+        log(LogEntry.Direction.SYSTEM, if (ok) "Pfad-Hash-Modus des Companions ist jetzt $mode" else "Pfad-Hash-Modus nicht bestätigt (Firmware ohne Unterstützung?)")
+        return ok
+    }
+
     fun findContact(nameOrKey: String): MeshContact? {
         val q = nameOrKey.trim().lowercase()
         if (q.isEmpty()) return null
@@ -469,6 +572,84 @@ class DeviceSession(
         _state.update { it.copy(target = contact, loggedIn = false, loggingIn = false, loginStatus = if (contact == null) "Companion verbunden" else "Repeater gewählt", repeaterConfig = emptyMap(), neighbors = emptyList()) }
     }
 
+    // ------------------------------------------------------------------ Repeater in der Nähe (Live-Suche)
+
+    private val _liveScan = MutableStateFlow(LiveScanState())
+    /** Direkt (0 Hops) gehörte Repeater: Suchantworten und Zero-Hop-Adverts in Echtzeit, stärkstes Signal zuerst. */
+    val liveScan: StateFlow<LiveScanState> = _liveScan
+    private val liveRng = java.security.SecureRandom()
+
+    /** Neue Live-Suche (Zero-Hop-Discover über den Companion). false = kein Companion verbunden. */
+    fun startLiveScan(): Boolean {
+        if (!_state.value.companionActive) return false
+        var tag = 0L
+        while (tag == 0L) tag = liveRng.nextInt().toLong() and 0xFFFFFFFFL
+        // Bisherige Treffer bleiben sichtbar (Echtzeit-Liste); die neue Suche aktualisiert sie
+        _liveScan.update { it.copy(scanning = true, tag = tag, startedAtMs = System.currentTimeMillis()) }
+        log(LogEntry.Direction.SYSTEM, "[Mesh] Live-Suche nach Repeatern in Reichweite (Zero-Hop)…")
+        sendFrame(CompanionProtocol.buildDiscoverRepeatersFrame(tag))
+        scope.launch {
+            delay(LiveScanRules.SCAN_WINDOW_MS)
+            if (_liveScan.value.tag == tag) _liveScan.update { it.copy(scanning = false) }
+        }
+        return true
+    }
+
+    /** Liste leeren; spätere Antworten der alten Suche werden verworfen. */
+    fun clearLiveScan() { _liveScan.value = LiveScanState() }
+
+    private fun onNearby(r: LiveRepeater, source: String?) {
+        val known = LiveScanRules.findKnown(r, _state.value.contacts)
+        val isNew = _liveScan.value.results.none { LiveScanRules.sameKey(it.pubKeyHex, r.pubKeyHex) }
+        _liveScan.update { it.copy(results = NearbyRepeaters.merge(it.results, r)) }
+        if (isNew) log(LogEntry.Direction.SYSTEM, "[Mesh] Repeater in Reichweite: ${LiveScanRules.displayName(r, known)} (${r.pubKeyHex.take(8)}) · " +
+            LiveScanRules.formatSnr(r.snr, decimalComma = false) + " · RSSI ${r.rssi} dBm" + (source?.let { " · $it" } ?: " · Advert"))
+    }
+
+    /**
+     * Live-Treffer in den Repeater-Login übernehmen. Ein unbekannter Repeater wird zuerst im Companion angelegt
+     * (CMD_ADD_UPDATE_CONTACT, Pfad unbekannt → Flood) – sonst lehnt der Companion CMD_SEND_LOGIN ab (wie Android).
+     */
+    fun selectLiveRepeater(r: LiveRepeater): MeshContact {
+        val known = LiveScanRules.findKnown(r, _state.value.contacts)
+        val contact = LiveScanRules.toContact(r, known)
+        if (known == null) {
+            sendFrame(CompanionProtocol.buildAddRepeaterContactFrame(r.pubKey, contact.name))
+            _state.update { st -> st.copy(contacts = (st.contacts + contact).sortedWith(contactOrder)) }
+            log(LogEntry.Direction.SYSTEM, "[Mesh] Repeater ${contact.name} als Kontakt im Companion angelegt")
+        }
+        selectTarget(contact)
+        return contact
+    }
+
+    // ------------------------------------------------------------------ Repeater: Uhrzeit & Passwörter
+
+    /** Repeater-Uhr auf PC-Zeit stellen (`time <epoch>`, nur vorwärts). */
+    suspend fun syncRepeaterClock(nowSecs: Long = System.currentTimeMillis() / 1000): CliResult =
+        runCli(RepeaterAdminRules.timeCommand(nowSecs))
+
+    /**
+     * Admin-Passwort ändern (`password <neu>`). Ist für den eingeloggten Remote-Repeater ein Passwort gespeichert,
+     * wird es mitgeändert – sonst schlüge der nächste Login fehl.
+     */
+    suspend fun changeAdminPassword(newPassword: String): CliResult {
+        RepeaterAdminRules.checkPassword(newPassword)?.let { return CliResult("password", null, it) }
+        val r = runCli(RepeaterAdminRules.adminPasswordCommand(newPassword))
+        if (r.ok && RepeaterAdminRules.passwordChanged(r.reply)) {
+            _state.value.target?.takeIf { _state.value.role == DeviceRole.COMPANION && hasSavedPassword(it) }?.let {
+                settings.setPassword(it.pubKeyHex, newPassword)
+                log(LogEntry.Direction.SYSTEM, "Gespeichertes Passwort für ${it.name} aktualisiert")
+            }
+        }
+        return r
+    }
+
+    /** Gast-Passwort setzen; leer = Gastzugang aus. */
+    suspend fun changeGuestPassword(newPassword: String): CliResult {
+        RepeaterAdminRules.checkPassword(newPassword, allowEmpty = true)?.let { return CliResult("set guest.password", null, it) }
+        return runCli(RepeaterAdminRules.guestPasswordCommand(newPassword))
+    }
+
     fun hasSavedPassword(contact: MeshContact) = settings.password(contact.pubKeyHex) != null
 
     override suspend fun loginRepeater(nameOrKey: String, password: String?, remember: Boolean): SessionState {
@@ -480,8 +661,10 @@ class DeviceSession(
         if (remember && password != null) settings.setPassword(c.pubKeyHex, password)
         selectTarget(c)
         val result = CompletableDeferred<Boolean>()
-        synchronized(lock) { loginResult = result; loginTimeoutMs = LOGIN_DEFAULT_MS }
+        synchronized(lock) { loginResult = result; loginTimeoutMs = loginMinTimeoutMs }
         _state.update { it.copy(loggingIn = true, loginStatus = "Login gesendet…", lastError = null) }
+        // Uhr des Companions zuerst stellen: der Repeater verwirft Logins mit altem Zeitstempel still (Replay-Schutz)
+        syncCompanionClock()
         val loginFrame = RepeaterProtocol.buildLoginFrame(c.pubKey, pw)
         log(LogEntry.Direction.OUT, "[Login → ${c.name}] CMD_SEND_LOGIN gesendet (${loginFrame.size} B, ungeteilt, über ${if (_state.value.transport == TransportKind.BLE) "BLE" else "USB"})")
         sendFrame(loginFrame)
@@ -535,9 +718,9 @@ class DeviceSession(
 
     // ------------------------------------------------------------------ Protokoll
 
-    private fun log(dir: LogEntry.Direction, text: String) {
+    private fun log(dir: LogEntry.Direction, text: String, category: LogEntry.Category = LogEntry.categoryOf(text)) {
         synchronized(logBuffer) {
-            logBuffer.addLast(LogEntry(System.currentTimeMillis(), dir, text))
+            logBuffer.addLast(LogEntry(System.currentTimeMillis(), dir, RepeaterAdminRules.redact(text), category))
             while (logBuffer.size > 2000) logBuffer.removeFirst()
         }
         _logVersion.value++
@@ -581,6 +764,7 @@ class DeviceSession(
             b.take(max).joinToString(" ") { "%02x".format(it) } + if (b.size > max) " … (${b.size} Byte)" else " (${b.size} Byte)"
 
         const val LOCAL_TIMEOUT_MS = 4000L
+        const val CLI_TRANSCRIPT_MAX = 500
         const val REMOTE_TIMEOUT_MS = 15_000L
         const val LOGIN_DEFAULT_MS = 12_000L
         const val LOGIN_MAX_MS = 45_000L

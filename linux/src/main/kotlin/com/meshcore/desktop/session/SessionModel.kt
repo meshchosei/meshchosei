@@ -9,9 +9,33 @@ import kotlinx.coroutines.flow.StateFlow
 /** Was hängt am anderen Ende der Verbindung? */
 enum class DeviceRole { UNKNOWN, DIRECT_REPEATER, COMPANION }
 
-data class LogEntry(val timeMs: Long, val direction: Direction, val text: String) {
+data class LogEntry(val timeMs: Long, val direction: Direction, val text: String, val category: Category = Category.SYSTEM) {
     enum class Direction { OUT, IN, SYSTEM }
+    /** Wohin gehört der Eintrag? System-Protokoll (Basis) zeigt SYSTEM + LORA, die CLI-Konsole ihre eigenen Befehle. */
+    enum class Category { SYSTEM, LORA, CLI }
+
+    companion object {
+        /** Funkverkehr aus Push-Paketen (`[LoRa RX]`, `[Push]`, `[Mesh]`), sonst System. */
+        fun categoryOf(text: String): Category =
+            if (text.startsWith("[LoRa RX]") || text.startsWith("[Push]") || text.startsWith("[Mesh]")) Category.LORA else Category.SYSTEM
+    }
 }
+
+/** Wer hat einen CLI-Befehl ausgelöst? Die Konsole zeigt standardmäßig nur ihre eigenen. */
+enum class CliSource { CONSOLE, APP }
+
+/** Ein Befehl der CLI-Konsole mit seiner Antwort (Transkript, getrennt vom Funkverkehr). */
+data class CliExchange(
+    val id: Long,
+    val timeMs: Long,
+    val command: String,
+    val source: CliSource,
+    val target: String,
+    val reply: String? = null,
+    val error: String? = null,
+    val done: Boolean = false,
+    val durationMs: Long = 0L
+)
 
 data class SessionState(
     val connecting: Boolean = false,
@@ -22,6 +46,8 @@ data class SessionState(
     val companion: CompanionNodeInfo? = null,
     /** Firmware-Familie des Companions ("ZephCore"/"MeshCore"), null = unbekannt. */
     val companionFirmware: String? = null,
+    /** Uhr des Companions minus echte Zeit in Sekunden (nach dem letzten Abgleich), null = unbekannt. */
+    val companionClockSkewSecs: Long? = null,
     /** Akkuspannung des Companions (RESP_CODE_BATT_AND_STORAGE), null = unbekannt. */
     val companionBatteryMv: Int? = null,
     val contacts: List<MeshContact> = emptyList(),

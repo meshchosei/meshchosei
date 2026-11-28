@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -102,8 +103,11 @@ fun RefreshButton(
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color, disabledContentColor = if (busy) color else color.copy(alpha = 0.4f))
     ) {
-        if (busy) BrailleSpinner(color, fontSize = 14.sp)
-        else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+        // Feste 16-dp-Fläche: Spinner und Icon tauschen ohne Größenänderung
+        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            if (busy) BrailleSpinner(color, fontSize = 12.sp)
+            else Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
         Spacer(Modifier.width(6.dp))
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
@@ -169,12 +173,13 @@ fun SegmentButton(
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (busy) BrailleSpinner(color, fontSize = 14.sp)
-        else Text(
+        // Text bleibt unsichtbar stehen (reserviert die Größe), der Spinner liegt zentriert darüber
+        Text(
             text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().alpha(if (busy) 0f else 1f)
         )
+        if (busy) BrailleSpinner(color, fontSize = 12.sp)
     }
 }

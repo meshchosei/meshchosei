@@ -133,6 +133,8 @@ object CompanionProtocol {
         if (f.size >= 20) c = c.copy(buildDate = cString(f, 8, 12))
         if (f.size >= 60) c = c.copy(model = cString(f, 20, 40))
         if (f.size >= 80) c = c.copy(firmwareVersion = cString(f, 60, 20))
+        // Byte 80: MeshCore "repeat", ZephCore "offgrid" (v9+); Byte 81: path_hash_mode (v10+, beide Firmwares)
+        if (f.size >= 82) c = c.copy(pathHashMode = f[81].toInt() and 0xFF)
         return c
     }
 
@@ -144,6 +146,44 @@ object CompanionProtocol {
         while (z < end && f[z] != 0.toByte()) z++
         return String(f, off, z - off, StandardCharsets.UTF_8).trim()
     }
+
+    // ---- Uhr des Companions (v1.29 Android / v2.0 Linux) ----
+    /**
+     * Ein Remote-Login trägt die Uhrzeit des Companions als Zeitstempel. Der Repeater verwirft ihn **ohne Antwort**,
+     * wenn er nicht neuer ist als der für diese Companion-Identität gespeicherte (MeshCore simple_repeater /
+     * ZephCore RepeaterMesh `handleLoginReq`: `sender_timestamp <= client->last_timestamp` → "replay attack").
+     * Companions ohne GPS (z. B. ThinkNode M1/ZephCore, real gemessen: 1970-01-01 nach Neustart) kennen die Zeit nur,
+     * wenn die App sie setzt – die offizielle MeshCore-App tut das beim Verbinden. CMD_SET_DEVICE_TIME stellt die Uhr
+     * nur vorwärts; mit GPS-Zeit ignoriert ZephCore den Wert (antwortet trotzdem OK).
+     */
+    const val CMD_GET_DEVICE_TIME = 0x05.toByte()
+    const val CMD_SET_DEVICE_TIME = 0x06.toByte()
+    const val RESP_CURR_TIME = 0x09.toByte()
+
+    fun buildGetDeviceTimeFrame(): ByteArray = byteArrayOf(CMD_GET_DEVICE_TIME)
+
+    /** `[0x06][epoch seconds uint32 LE]` */
+    fun buildSetDeviceTimeFrame(epochSecs: Long): ByteArray = ByteArray(5).also {
+        it[0] = CMD_SET_DEVICE_TIME
+        RepeaterProtocol.putLe32(it, 1, epochSecs)
+    }
+
+    /** `RESP_CODE_CURR_TIME [0x09][epoch seconds uint32 LE]` → Sekunden, sonst null. */
+    fun parseCurrTime(f: ByteArray): Long? = if (f.size >= 5 && f[0] == RESP_CURR_TIME) RepeaterProtocol.getLe32(f, 1) else null
+
+    /** Uhr des Companions nachstellen? (mehr als [toleranceSecs] hinter der echten Zeit; vorstellen geht nicht) */
+    fun clockNeedsSync(companionSecs: Long?, nowSecs: Long, toleranceSecs: Long = 30): Boolean =
+        companionSecs == null || companionSecs < nowSecs - toleranceSecs
+
+    // ---- Pfad-Hash-Modus (Companion-Einstellung, v1.29 Android / v2.0 Linux) ----
+    /** CMD_SET_PATH_HASH_MODE (61): `[0x3D][0x00][Modus 0..2]` – MeshCore MyMesh.cpp und ZephCore CompanionMesh.cpp gleich. */
+    const val CMD_SET_PATH_HASH_MODE = 0x3D.toByte()
+
+    fun buildSetPathHashModeFrame(mode: Int): ByteArray {
+        require(mode in 0..2) { "Pfad-Hash-Modus muss 0, 1 oder 2 sein" }
+        return byteArrayOf(CMD_SET_PATH_HASH_MODE, 0, mode.toByte())
+    }
+
 
     // ---- Fehlercodes von RESP_ERR (0x01), wörtlich MeshCore companion_radio/MyMesh.cpp ----
     const val CMD_SEND_LOGIN = 0x1A.toByte()
@@ -170,6 +210,9 @@ object CompanionProtocol {
         0x16.toByte() -> "DEVICE_QUERY"
         CMD_SEND_LOGIN -> "SEND_LOGIN"
         CMD_SEND_CONTROL_DATA -> "SEND_CONTROL_DATA"
+        CMD_SET_PATH_HASH_MODE -> "SET_PATH_HASH_MODE"
+        CMD_GET_DEVICE_TIME -> "GET_DEVICE_TIME"
+        CMD_SET_DEVICE_TIME -> "SET_DEVICE_TIME"
         0x42.toByte() -> "RUN_CLI_COMMAND"
         else -> "0x%02X".format(cmd.toInt() and 0xFF)
     }

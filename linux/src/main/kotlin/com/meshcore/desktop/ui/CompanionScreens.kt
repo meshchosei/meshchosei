@@ -3,6 +3,7 @@ package com.meshcore.desktop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +43,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meshcore.desktop.AppController
+import com.meshcore.desktop.session.NearbyFilter
 import com.meshcore.repeater.i18n.tr
 import com.meshcore.repeater.ui.components.BusyButton
 import com.meshcore.repeater.ui.components.InlineRefreshIcon
@@ -63,6 +67,8 @@ fun CompanionInfoScreen(app: AppController) {
                 KeyValueRow(tr("Hardware"), "${it.displayName} · ${it.mcu} · ${it.transceiver}")
             }
             KeyValueRow(tr("Akku"), s.companionBatteryMv?.let { String.format(Locale.US, "%.2f V (%d mV)", it / 1000.0, it) })
+            KeyValueRow(tr("Uhr"), s.companionClockSkewSecs?.let { if (kotlin.math.abs(it) <= 30) tr("synchron") else tr("{0} s Abweichung", it) })
+            PathHashModeRow(app, c?.pathHashMode)
             KeyValueRow(tr("Build-Datum"), c?.buildDate)
             KeyValueRow(tr("Protokoll"), c?.protocolVersion?.toString())
             KeyValueRow(tr("Verbindung"), s.portLabel, mono = true)
@@ -78,6 +84,7 @@ fun CompanionInfoScreen(app: AppController) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RemoteLoginScreen(app: AppController) {
     val s by app.session.state.collectAsState()
@@ -87,14 +94,30 @@ fun RemoteLoginScreen(app: AppController) {
     var password by remember { mutableStateOf("") }
     var remember by remember { mutableStateOf(false) }
     val passwordFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val repeaters = s.contacts.filter { it.isRepeater && (filter.isBlank() || it.name.contains(filter, true) || it.pubKeyHex.startsWith(filter, true)) }
+    fun focusPassword() { runCatching { passwordFocus.requestFocus() } }
+    /**
+     * Doppelklick: sofort einloggen – mit eingegebenem oder gespeichertem Passwort. Ohne beides kein Versuch mit leerem
+     * Passwort (kostet Sendezeit und scheitert beim Admin-Zugang), stattdessen Cursor ins Passwortfeld.
+     */
+    fun loginNow() {
+        val t = app.session.state.value.target ?: return
+        if (app.session.state.value.loggingIn) return
+        if (password.isEmpty() && !app.session.hasSavedPassword(t)) { focusPassword(); return }
+        scope.launch { app.session.loginRepeater(t.pubKeyHex, password.ifEmpty { null }, remember) }
+    }
+    val repeaters = s.contacts.filter { it.isRepeater && NearbyFilter.matches(filter, it.name, it.pubKeyHex) }
+    // Live-Suche in der Nähe beim Öffnen sofort starten (Zero-Hop, kein Flooding)
+    LaunchedEffect(s.companionActive) { if (s.companionActive && !app.session.liveScan.value.scanning) app.session.startLiveScan() }
 
     Row(horizontalArrangement = CardSpacing) {
-        BauhausCard(Modifier.weight(1.2f).fillMaxHeight(), title = tr("Repeater im Companion ({0})", repeaters.size), edge = bc.cobalt, trailing = {
+      Column(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = CardSpacing) {
+        // 50/50: oben live gehörte Repeater, unten die Kontakte des Companions, dazwischen ein gemeinsames Suchfeld
+        NearbyRepeatersCard(app, Modifier.fillMaxWidth().weight(1f), filter = filter, onPick = { dbl -> if (dbl) loginNow() else focusPassword() })
+        OutlinedTextField(filter, { filter = it }, label = { Text(tr("Suchen in beiden Listen (Name oder Key)")) }, singleLine = true,
+            shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
+        BauhausCard(Modifier.fillMaxWidth().weight(1f), title = tr("Repeater im Companion ({0})", repeaters.size), edge = bc.cobalt, trailing = {
             InlineRefreshIcon(onClick = { scope.launch { app.session.refreshContacts() } }, busy = s.contactsLoading)
         }) {
-            OutlinedTextField(filter, { filter = it }, label = { Text(tr("Suchen (Name oder Key)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
-            Gap(8)
             KeyboardList(
                 items = repeaters,
                 selectedIndex = repeaters.indexOfFirst { it.pubKeyHex == s.target?.pubKeyHex },
@@ -103,9 +126,12 @@ fun RemoteLoginScreen(app: AppController) {
                 onEnter = { runCatching { passwordFocus.requestFocus() } },
                 modifier = Modifier.fillMaxWidth().weight(1f)
             ) { r, sel, select ->
+                    // Einfachklick = auswählen + Passwortfeld, Doppelklick = sofort einloggen
                     Row(
-                        Modifier.fillMaxWidth().background(if (sel) bc.cobalt.copy(alpha = 0.16f) else Color.Transparent)
-                            .clickable { select() }.padding(horizontal = 8.dp, vertical = 7.dp),
+                        Modifier.fillMaxWidth().background(if (sel) bc.cobalt.copy(alpha = 0.16f) else Color.Transparent, BauhausCornerShape)
+                            .border(1.dp, if (sel) bc.cobalt.copy(alpha = 0.7f) else Color.Transparent, BauhausCornerShape)
+                            .combinedClickable(onClick = { select(); focusPassword() }, onDoubleClick = { select(); loginNow() })
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(width = 3.dp, height = 30.dp).background(if (sel) bc.cobalt else Color.Transparent))
@@ -120,6 +146,7 @@ fun RemoteLoginScreen(app: AppController) {
                     }
             }
         }
+      }
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
             val loginEdge = when { s.loggedIn -> bc.successGreen; s.target != null -> bc.cobalt; else -> MaterialTheme.colorScheme.outline }
             BauhausCard(title = tr("Admin-Login"), edge = loginEdge) {
@@ -168,3 +195,30 @@ fun EmptyBox(text: String) {
     }
 }
 
+
+
+/** Pfad-Hash-Modus des Companions (Einstellung): Anzeige und Umschalten 0/1/2 mit Bestätigung. */
+@Composable
+private fun PathHashModeRow(app: AppController, mode: Int?) {
+    val bc = LocalBauhausColors.current
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf<Int?>(null) }
+    KeyValueRow(tr("Pfad-Hash-Modus"), mode?.let { tr("{0} ({1}-Byte-Hashes)", it, it + 1) })
+    if (mode == null) return
+    Spacer(Modifier.height(6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(0, 1, 2).forEach { m -> com.meshcore.repeater.ui.components.SegmentButton("$m", mode == m, { if (m != mode) ask = m }, Modifier.weight(1f)) }
+    }
+    ask?.let { m -> ConfirmPathHashDialog(m, onDismiss = { ask = null }) { ask = null; scope.launch { app.session.setCompanionPathHashMode(m) } } }
+}
+
+@Composable
+private fun ConfirmPathHashDialog(mode: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss, shape = BauhausCornerShape,
+        title = { Text(tr("Pfad-Hash-Modus auf {0} setzen?", mode)) },
+        text = { Text(tr("Ändert eine Einstellung des Companion-Nodes (wird dort gespeichert): Größe der Pfad-Hashes in gefluteten Paketen (0 = 1 Byte, 1 = 2 Byte, 2 = 3 Byte).")) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(tr("Übernehmen"), fontWeight = FontWeight.Bold) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
+    )
+}

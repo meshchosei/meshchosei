@@ -265,6 +265,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     @Volatile private var lastCompanionCmd: Byte? = null
 
     /** Gerätedaten des Companion-Nodes (SELF_INFO / DEVICE_INFO), nur für die laufende Node-Verbindung (v1.25). */
+    /** Uhr des Companions in dieser Verbindung schon gestellt (v1.29). */
+    private var companionClockSent = false
     private val _companionInfo = MutableStateFlow<CompanionNodeInfo?>(null)
     val companionInfo: StateFlow<CompanionNodeInfo?> = _companionInfo
 
@@ -279,7 +281,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         }
         // Node-Daten gelten nur für die laufende Verbindung: beim Trennen leeren
         viewModelScope.launch {
-            _connectionState.collect { if (it is ConnectionState.Disconnected) { _companionInfo.value = null; companionHandshake.reset(); lastCompanionCmd = null } }
+            _connectionState.collect { if (it is ConnectionState.Disconnected) { _companionInfo.value = null; companionHandshake.reset(); lastCompanionCmd = null; companionClockSent = false } }
         }
     }
 
@@ -1775,7 +1777,12 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         }
         when (data[0]) {
             RepeaterProtocol.PACKET_SELF_INFO, RepeaterProtocol.PACKET_DEVICE_INFO -> {
-                if (data[0] == RepeaterProtocol.PACKET_SELF_INFO) companionHandshake.onSelfInfo()
+                if (data[0] == RepeaterProtocol.PACKET_SELF_INFO) {
+                    companionHandshake.onSelfInfo()
+                    // v1.29: Uhr des Companions stellen (wie die offizielle App) – sonst verwirft der Repeater Logins
+                    // mit altem Zeitstempel still (Replay-Schutz); Companions ohne GPS starten mit 1970.
+                    if (!companionClockSent) { companionClockSent = true; sendCompanionBytes(CompanionProtocol.buildSetDeviceTimeFrame(System.currentTimeMillis() / 1000L)) }
+                }
                 // v1.25: Gerätedaten des Companion-Nodes für den Debug-Bericht merken (ohne BLE-PIN und GPS-Position)
                 val ci = _companionInfo.value ?: CompanionNodeInfo()
                 (CompanionProtocol.parseSelfInfo(data, ci) ?: CompanionProtocol.parseDeviceInfo(data, ci))?.let { _companionInfo.value = it }

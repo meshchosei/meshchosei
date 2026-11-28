@@ -109,9 +109,14 @@ class BleLiveScanner(private val managerProvider: () -> DeviceManager) {
     private var timer: Timer? = null
     private var mgr: DeviceManager? = null
 
+    /**
+     * [silent] = automatischer Start beim Öffnen der Verbindungsansicht: kein Fehlertext (z. B. kein/ausgeschalteter
+     * Adapter) und der Adapter wird nicht eingeschaltet – das passiert nur bei einem manuellen Scan.
+     * Rückgabe: true = Suche läuft.
+     */
     @Synchronized
-    fun start(maxDurationMs: Long = 30_000L) {
-        if (_scanning.value) return
+    fun start(maxDurationMs: Long = 30_000L, silent: Boolean = false): Boolean {
+        if (_scanning.value) return true
         _error.value = null
         model.clear()
         try {
@@ -130,14 +135,16 @@ class BleLiveScanner(private val managerProvider: () -> DeviceManager) {
                 for ((path, ifaces) in om.GetManagedObjects()) ifaces[BleScanModel.DEVICE_IFACE]?.let { model.seed(path.path, BleScanModel.unwrapMap(it)) }
             }
             val adapter = m.adapter ?: throw IllegalStateException("Kein Bluetooth-Adapter gefunden")
-            if (!adapter.isPowered) adapter.setPowered(true)
+            if (!adapter.isPowered) { if (silent) throw IllegalStateException("Bluetooth-Adapter aus"); adapter.setPowered(true) }
             runCatching { adapter.setDiscoveryFilter(mapOf("Transport" to Variant("le"), "DuplicateData" to Variant(true))) }
             if (!adapter.startDiscovery() && adapter.isDiscovering != true) throw IllegalStateException("BlueZ-Suche konnte nicht gestartet werden")
             _scanning.value = true
             timer = Timer("ble-scan-stop", true).also { it.schedule(maxDurationMs) { stop() } }
+            return true
         } catch (e: Throwable) {
-            _error.value = e.message ?: e.javaClass.simpleName
+            if (!silent) _error.value = e.message ?: e.javaClass.simpleName
             cleanup()
+            return false
         }
     }
 

@@ -66,8 +66,12 @@ fun Sidebar(
     Column(
         Modifier.width(272.dp).fillMaxHeight().background(MaterialTheme.colorScheme.background)
     ) {
-        // Kopf: Emblem + Wortmarke
-        Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Kopf: Emblem + Wortmarke auf abgesetzter Kartenfläche (wie die Menügruppen); der Verbindungsstatus steht oben
+        // rechts in der Kopfleiste (connectionChipFor)
+        Row(Modifier.padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 2.dp).fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, BauhausCornerShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, BauhausCornerShape)
+            .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource("meshchosei.png"), contentDescription = null, modifier = Modifier.size(36.dp))
             Spacer(Modifier.width(12.dp))
             Column {
@@ -75,7 +79,6 @@ fun Sidebar(
                 Text("v${AppVersion.NAME} · Linux", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        ConnectionBadge(state)
 
         ScrollColumn(Modifier.weight(1f).padding(start = 12.dp, end = 2.dp)) {
             for (section in MenuSection.values()) {
@@ -105,19 +108,17 @@ fun Sidebar(
     }
 }
 
-@Composable
-private fun ConnectionBadge(s: SessionState) {
-    val bc = LocalBauhausColors.current
-    val (color, text) = badgeFor(s, bc.cobalt, bc.successGreen, bc.ochre, MaterialTheme.colorScheme.outline)
-    Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(color))
-        Spacer(Modifier.width(8.dp))
-        Text(text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+/** Status-Badges oben rechts: blau Node, grün Repeater, gelb KI-Brücke – jeweils nur, wenn aktiv. */
+enum class HeaderBadge(val label: String) { NODE("Node OK"), REPEATER("Repeater OK"), BRIDGE("KI-Brücke an") }
+
+fun headerBadges(s: SessionState, bridgeRunning: Boolean): List<HeaderBadge> = listOfNotNull(
+    HeaderBadge.NODE.takeIf { s.companionActive },
+    HeaderBadge.REPEATER.takeIf { s.repeaterActive },
+    HeaderBadge.BRIDGE.takeIf { bridgeRunning }
+)
 
 /**
- * Statuszeile unter dem Logo. Sobald die Rolle feststeht, heißt es „Verbunden (ZephCore/MeshCore)“ – auch wenn der
+ * Verbindungsstatus als Text („Verbunden (ZephCore)“ …). Sobald die Rolle feststeht, heißt es „Verbunden (ZephCore/MeshCore)“ – auch wenn der
  * Handshake bzw. das Einlesen noch läuft (vorher hing hier „Verbinde …“). Companion = blauer, Repeater = grüner Punkt.
  */
 fun badgeFor(s: SessionState, blue: Color, green: Color, ochre: Color, grey: Color): Pair<Color, String> {

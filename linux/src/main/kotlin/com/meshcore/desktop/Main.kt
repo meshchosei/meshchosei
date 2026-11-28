@@ -34,7 +34,12 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.meshcore.desktop.mcp.StdioProxy
 import com.meshcore.desktop.settings.PreferencesSettings
+import com.meshcore.desktop.ui.AboutScreen
 import com.meshcore.desktop.ui.AiBridgeScreen
+import com.meshcore.desktop.ui.NearbyScreen
+import com.meshcore.desktop.ui.OtaScreen
+import com.meshcore.desktop.ui.PasswordScreen
+import com.meshcore.desktop.ui.RepeaterClockScreen
 import com.meshcore.desktop.ui.AiConfirmDialog
 import com.meshcore.desktop.ui.BackupScreen
 import com.meshcore.desktop.ui.CliScreen
@@ -48,6 +53,8 @@ import com.meshcore.desktop.ui.Screen
 import com.meshcore.desktop.ui.SettingsScreen
 import com.meshcore.desktop.ui.Sidebar
 import com.meshcore.desktop.ui.StatusChip
+import com.meshcore.desktop.ui.HeaderBadge
+import com.meshcore.desktop.ui.headerBadges
 import com.meshcore.desktop.ui.color
 import com.meshcore.repeater.i18n.I18n
 import com.meshcore.repeater.i18n.LanguageCode
@@ -111,7 +118,8 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
     // Automatischer Screen-Wechsel nach Verbinden/Login (AutoReadController)
     val nav by app.autoRead.navigation.collectAsState()
     LaunchedEffect(nav) { nav?.let { selected = it; app.autoRead.consumeNavigation() } }
-    val screen = Screen.effective(selected, s)
+    val otaHold by app.otaHold.collectAsState()
+    val screen = Screen.effective(selected, s, otaHold)
     val bc = LocalBauhausColors.current
 
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -126,9 +134,12 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
                     Text(tr(screen.title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Text(tr(screen.subtitle), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (s.companionActive) { StatusChip(s.companion?.name?.ifBlank { null } ?: tr("Companion"), bc.cobalt); Spacer(Modifier.width(8.dp)) }
-                if (s.repeaterActive) { StatusChip(s.repeaterName.ifBlank { tr("Repeater") }, bc.successGreen); Spacer(Modifier.width(8.dp)) }
-                StatusChip(if (bridge.running) tr("KI-Brücke an") else tr("KI-Brücke aus"), if (bridge.running) bc.ochre else MaterialTheme.colorScheme.outline, filled = bridge.running)
+                // Verbindungsstatus („Nicht verbunden“, „Verbunden (ZephCore)“ …) – früher unter dem Logo im Seitenmenü
+                // Höchstens drei ruhige Status-Badges, keine Namen (die stehen in den Screens selbst)
+                headerBadges(s, bridge.running).forEachIndexed { i, b ->
+                    if (i > 0) Spacer(Modifier.width(8.dp))
+                    StatusChip(tr(b.label), when (b) { HeaderBadge.NODE -> bc.cobalt; HeaderBadge.REPEATER -> bc.successGreen; HeaderBadge.BRIDGE -> bc.ochre })
+                }
             }
             Spacer(Modifier.height(18.dp))
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -143,6 +154,11 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
                     Screen.NEIGHBORS -> NeighborsScreen(app)
                     Screen.CLI -> CliScreen(app)
                     Screen.BACKUP -> BackupScreen(app, window)
+                    Screen.ABOUT -> AboutScreen(app)
+                    Screen.NEARBY -> NearbyScreen(app, onGoToLogin = { selected = Screen.REMOTE_LOGIN })
+                    Screen.CLOCK -> RepeaterClockScreen(app)
+                    Screen.PASSWORDS -> PasswordScreen(app)
+                    Screen.OTA -> OtaScreen(app, window)
                 }
             }
         }

@@ -28,6 +28,9 @@ class AppController(val settings: DesktopSettings) {
     val tools = McpTools(session, guard)
     val bridge = BridgeServer(McpDispatcher(tools)) { settings.bridgeToken }
 
+    /** Läuft ein Firmware-Update (Bootloader/Laufwerk)? Hält den OTA-Screen offen, obwohl der Repeater getrennt ist. */
+    val otaHold = MutableStateFlow(false)
+
     fun setWritePolicy(p: WritePolicy) { _writePolicy.value = p; settings.writePolicy = p.name }
 
     fun setBridgeEnabled(on: Boolean) {

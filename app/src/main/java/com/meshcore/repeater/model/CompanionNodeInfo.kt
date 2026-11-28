@@ -23,6 +23,11 @@ data class CompanionNodeInfo(
     val maxContacts: Int? = null,
     val maxChannels: Int? = null,
     val buildDate: String = "",
+    /**
+     * Pfad-Hash-Modus des Companions (DEVICE_INFO Byte 81, v10+): 0 = 1-Byte-, 1 = 2-Byte-, 2 = 3-Byte-Pfad-Hashes in
+     * gefluteten Paketen. null = Firmware meldet ihn nicht.
+     */
+    val pathHashMode: Int? = null,
     val model: String = "",
     val firmwareVersion: String = ""
 ) {
