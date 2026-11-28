@@ -360,7 +360,7 @@ fun BackupScreen(app: AppController, window: Frame?) {
                     Text(target.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text("${target.shortKey}…", fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                StatusChip(if (target.remote) tr("Remote-Admin über {0}", target.via ?: "Companion") else tr("USB direkt"), if (target.remote) bc.cobalt else bc.successGreen)
+                // Kein Zusatz „Remote-Admin über …“: der Verbindungsstatus steht oben rechts in der Kopfleiste
             }
         }
         Gap(14)
