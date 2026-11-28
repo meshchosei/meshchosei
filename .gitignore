@@ -15,3 +15,6 @@ app/build/
 keystore.properties
 *.jks
 *.keystore
+
+# meshchōsei v2.0 Linux-Desktop
+linux/build/

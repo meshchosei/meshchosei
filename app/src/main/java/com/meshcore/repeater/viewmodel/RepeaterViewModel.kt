@@ -1840,7 +1840,16 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         if (!_deviceCapabilities.value.isDirectRepeater && (line.contains("_Update_Part") || line.contains("Companion"))) {
             if (!_deviceCapabilities.value.isCompanion) {
                 _deviceCapabilities.value = _deviceCapabilities.value.copy(isCompanion = true, detectionComplete = true)
+                // v1.28: ZephCore-Companion per USB hat die Sitzung wegen unseres Erkennungs-"ver" als Text-CLI begonnen und
+                // schweigt binär, bis DTR fällt (ZephCoreUsbRules) → DTR-Reset, dann zuerst DEVICE_QUERY wie der offizielle Client.
+                val dtrReset = ZephCoreUsbRules.needsDtrReset(line, _selectedConnectionType.value == ConnectionType.USB_SERIAL)
                 viewModelScope.launch {
+                    if (dtrReset) {
+                        logTerminal(tr("[ZephCore] Text-Modus erkannt – DTR-Reset, Wechsel in den Binär-Modus"), false, systemOnly = true)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { serialManager.resetDtr() }
+                        sendCompanionBytes(RepeaterProtocol.buildDeviceQueryFrame())
+                        delay(150L)
+                    }
                     sendCompanionBytes(RepeaterProtocol.buildAppStartFrame())
                     delay(250L)
                     refreshMeshContacts()

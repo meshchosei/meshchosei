@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- meshchōsei-Emblem (gleiche Koordinaten wie app/src/main/res/drawable/ic_launcher_foreground.xml) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <rect x="0" y="0" width="108" height="108" rx="13" ry="13" fill="#18181B"/>
+  <g transform="translate(54 54) scale(1.25) translate(-54 -52)">
+    <path fill="#1E88E5" d="M34.12,23.33 L43.35,31.14 L40.16,32.31 L44.38,39.82 L34.98,31.53 L38.17,30.37 Z"/>
+    <path fill="#E53935" d="M56.0,21.5 L50.0,32.0 L53.4,32.0 L52.0,40.5 L58.0,29.5 L54.6,29.5 Z"/>
+    <path fill="#FFB300" d="M73.88,23.33 L64.65,31.14 L67.84,32.31 L63.62,39.82 L73.02,31.53 L69.83,30.37 Z"/>
+    <path fill="#F4F1EA" d="M39,40.5h30v5h-30z"/>
+    <path fill="#F4F1EA" fill-rule="evenodd" d="M54,48 A16,16 0 1,1 53.99,48 Z M54,54 A10,10 0 1,0 54.01,54 Z"/>
+  </g>
+</svg>

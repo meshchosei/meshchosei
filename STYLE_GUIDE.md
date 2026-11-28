@@ -723,3 +723,85 @@ Auswahl- und Vorschlagslisten sind **immer** dasselbe vertikale Bauhaus-Klappmen
 - Reine Logik (Parser, Validatoren, Menüregeln, Board-Matching) liegt außerhalb der Composables in `model/`/`service/` und hat Unit-Tests.
 - Wenn eine Anforderung der Firmware widerspricht, wird die firmware-korrekte Lösung umgesetzt. Die Abweichung wird mit Quellenangabe begründet.
 - Committet wird nur auf ausdrückliche Anweisung.
+
+---
+
+## 6. Linux-Desktop (meshchōsei v2.0, seit 2026-11, Vorschau)
+
+### 6.1 Projektaufbau
+
+- Gradle-Modul `:desktop`, Ordner `linux/` (Compose Multiplatform 1.6.11, gleiche Kotlin-Version 1.9.24 wie die App). Die Android-App (`:app`, v1.27) wird dafür **nicht** verändert.
+- **Gemeinsamer Code ohne Kopie:** `linux/build.gradle.kts` bindet eine feste Liste Android-freier Dateien aus `app/src/main/java` ein (`sharedSources`: `model/**`, `RepeaterProtocol`, `CompanionProtocol`, `CliReplyTag`, `QuerySpec`, `InputValidator`, `FilterLists`, `ManualCliRetry`, `MeshCoreBackup`, Theme `Color/Type/BauhausTheme`, `BauhausControls`, `BusyButton`). Regel: Diese Dateien dürfen **keine** `android.*`-Importe bekommen – sonst bricht der Desktop-Build. Neue reine Logik gehört in genau solche Dateien.
+- Desktop-Gegenstücke für Android-Gebundenes liegen unter `linux/src/main/kotlin`: `i18n/I18n.kt` (gleiche API `tr(…)`, Tabelle aus dem Klassenpfad), `R.kt` (Platzhalter-IDs für `titleRes` gemeinsamer Enums), Transporte, Sitzung, KI-Brücke, UI.
+- Übersetzungen: gemeinsame `app/src/main/assets/i18n.json` + Desktop-Ergänzung `linux/src/main/resources/desktop-i18n.json` (gleiches Format `"de": ["en","nl","fr"]`). Jeder neue `tr("…")`-Text bekommt dort EN/NL/FR.
+
+### 6.2 Querformat-Layout & festes Seitenmenü
+
+- Fenster standardmäßig **1200 × 760 dp**, Minimum 1024 × 640. Das Menü ist **immer sichtbar** (272 dp, links, kein Drawer); rechts der Inhalt mit Titelzeile (6-dp-Balken in Bereichsfarbe, Titel, Status-Chips).
+- Drei Bereiche als Karten mit **5-dp-Bauhaus-Kante** links:
+
+| Bereich | Kante | aktiv, wenn |
+| --- | --- | --- |
+| Basis · Verbindung & System (Verbindung, Protokoll, KI-Brücke, Einstellungen) | Ocker/Gelb `ochre` | immer |
+| Companion-Node (Companion-Info, Repeater-Login) | Kobalt `cobalt` | Companion per USB oder BLE verbunden |
+| Repeater (Konfiguration, Nachbarn, CLI-Konsole, Backup) | Grün `successGreen` | Repeater per USB direkt **oder** über Companion eingeloggt |
+
+- Gesperrte Bereiche bleiben an ihrem Platz sichtbar (40 % Deckkraft, Kante in `outline`, Tooltip mit Grund) – wie Android `DrawerItemRules`. Wird ein offener Bereich gesperrt (Trennen/Logout), springt die Anzeige auf *Verbindung* (`Screen.effective`).
+- Gewählter Eintrag: Hintergrund Bereichsfarbe 16 %, 3-dp-Markierung links, Icon in Bereichsfarbe.
+- Der KI-Brücken-Schalter sitzt fest unten im Menü (`BauhausSwitch`, aktiv Ocker) mit quadratischem Statuspunkt.
+- Alle übrigen Regeln aus §1–§4 gelten unverändert (2-dp-Ecken, `BauhausSwitch`, `InlineRefreshIcon`, Button-Texte 1–2 Wörter).
+
+### 6.3 Hardware-Anbindung
+
+- **USB-Seriell:** jSerialComm, 115200 8N1, DTR/RTS an. `SerialStreamDecoder` trennt Companion-Frames (`>`+LE16-Länge) und CLI-Zeilen nach denselben Regeln wie Android. Eigener Schreib-Thread → keine verschachtelten Writes. Portliste: `/dev/ttyACM*` vor `/dev/ttyUSB*`, Dropdown + ↻.
+- **BLE:** BlueZ über D-Bus (`bluez-dbus`), Nordic UART Service wie Android. PIN-geschützte Nodes koppelt die App selbst: Beim ersten BLE-Zugriff registriert sie einen eigenen BlueZ-Agenten (`org.bluez.Agent1` unter `/com/meshcore/meshchosei/agent`, `AgentManager1.RegisterAgent(…, "KeyboardOnly")` + `RequestDefaultAgent`). Verlangt ein Node beim `Pair()`/`Connect()` (oder beim Einschalten der Notifications) eine PIN, öffnet sich der **Bauhaus-PIN-Dialog** (Kobalt, 6 Ziffern, Enter = Bestätigen, Esc = Abbrechen) und die Verbindung läuft danach automatisch weiter. Abbruch → `org.bluez.Error.Canceled`, ungültige PIN → `org.bluez.Error.Rejected`, keine Eingabe in 90 s → Abbruch. Kein `bluetoothctl` mehr nötig. **Fehler beim Verbinden/Koppeln** (`transport/BleErrors.kt`): `Device1.Pair()`/`Connect()` werden direkt aufgerufen (die bluez-dbus-Wrapper verschlucken den Fehlernamen). `AuthenticationFailed/Rejected/Canceled/Timeout` und eine nach der PIN-Eingabe ausbleibende Kopplung (8 s Karenz) brechen **sofort** ab, `ConnectionAttemptFailed` u. Ä. ebenso; der Versuch wird aufgeräumt (CancelPairing, Disconnect, offener PIN-Dialog zu), der Status geht auf „getrennt“ und die Status-Karte zeigt „BLE-Kopplung fehlgeschlagen (falsche PIN oder vom Gerät abgelehnt).“ bzw. „BLE-Verbindung fehlgeschlagen …“ (DE/EN/NL/FR); der BlueZ-Fehlername steht im Protokoll. Scheitert ein bereits gekoppeltes Gerät an der Authentifizierung, wird die veraltete Kopplung entfernt, damit der nächste Versuch die PIN neu abfragt. Der PIN-Dialog zeigt dezent „Bei Geräten ohne PIN-Anzeige oft 123456.“
+- **BLE-Live-Suche** (`transport/BleLiveScan.kt`): abonniert `InterfacesAdded` (ObjectManager) und `PropertiesChanged` (`org.bluez.Device1`), zeigt bekannte Objekte (`GetManagedObjects`) sofort und startet `StartDiscovery` (Filter `Transport=le`). Neue Geräte, RSSI und Namen erscheinen in Echtzeit; Standard-Filter: nur MeshCore-Nodes (NUS-UUID oder Name), „Alle“ zeigt jedes benannte Gerät. Während der Suche Braille-Spinner + „Stop“, automatisches Ende nach 30 s; ein Klick auf ein Gerät (oder jedes `BleTransport.open`, auch über die KI-Brücke) stoppt die Suche vor dem Verbinden.
+- **ZephCore-Companion über USB** (ZephyrCompanionUSB.cpp): Die *erste* Eingabe nach dem Öffnen legt die Sitzung fest. Eine Textzeile (unser Erkennungs-`ver`) startet eine **Text-CLI-Sitzung** mit Banner `=== ZephCore Companion ===`; darin sendet die Firmware keine Binärantworten, bis DTR fällt. Erkennt die App ein Companion-Banner, setzt sie die Rolle sofort auf Companion (die `ver`-Textantwort zählt nicht als Direkt-Repeater), macht einen **DTR-Reset** (`Transport.resetSession`) und startet den Binär-Handshake mit `CMD_DEVICE_QUERY` + `CMD_APP_START`.
+- **Toleranter Companion-Handshake** (USB und BLE): bis zu 3 Versuche à 2,5 s; jedes Binärpaket zählt als Lebenszeichen. Fehlt `SELF_INFO` (verzögert, anderes Format), wird trotzdem abgeschlossen und die Kontaktliste angefordert. Unbekannte oder unerwartet kurze Pakete stehen als Rohbytes im *Protokoll*. Status: „Verbunden (ZephCore)“ bzw. „(MeshCore)“ (aus Banner/`DEVICE_INFO`).
+- Rollen-Erkennung wie Android v1.25: zuerst Klartext `ver`, sonst `APP_START`; BLE ist immer Companion. Login gilt nur mit `PUSH_LOGIN_SUCCESS`. Alle CLI-Befehle streng sequentiell (§3.1) und über LoRa mit Reply-Tag.
+
+### 6.4 KI-Brücke (verbindlich)
+
+- Standard **aus**. Bindung fest an `127.0.0.1` (nicht konfigurierbar), Bearer-Token Pflicht, `Host`/`Origin` nur lokal, max. 256 KiB pro Anfrage.
+- MCP „Streamable HTTP“ mit JSON-Antworten auf `/mcp` (POST); `GET` → 405. Dieselbe URL versteht einfaches JSON-RPC (Methode = Tool-Name). `meshchosei --mcp-stdio` ist ein stdio-Adapter zur laufenden App (für Claude Desktop).
+- Jedes steuernde Tool läuft durch `WriteGuard`: Stufen *Nur lesen* / *Bestätigen* (Standard) / *Freigeben*. **Kritisch** (immer Rückfrage): `radio`, `freq`, `bw`, `sf`, `cr`, `tx`, `repeat`, `allow.read.only`, `guest.password`, `path.hash.mode`, `rxduty`, `af`, `reboot_device`. **Gesperrt**: `prv.key`, Passwörter, ungültige Keys, Werte mit Steuerzeichen oder > 120 Zeichen. Höchstens 20 Schreibaktionen/min; unbeantwortete Rückfragen gelten nach 90 s als abgelehnt.
+- Rückfrage-Dialog: Bereichsfarbe Ocker, kritisch Signalrot mit Warntext; „Ablehnen“ ist der sichere Weg (Esc/Klick daneben).
+- Die KI sieht nie: privaten Schlüssel, Admin-/Gast-Passwörter (Backup schwärzt mit `XXX`).
+
+### 6.5 Tests & Paket
+
+- `./gradlew :desktop:test` – Tool-Handler, Dispatcher (MCP + JSON-RPC), `WriteGuard`, HTTP-Brücke (Token, Host/Origin), Seriell-Decoder, Menüregeln. Vor jeder Lieferung zusätzlich `:app:testDebugUnitTest`.
+- `./gradlew :desktop:packageDeb` → `meshchosei_2.0_amd64.deb` (Menü-Kategorien `Network;HamRadio;Utility;`, Debian-Sektion `hamradio`, Icon `linux/packaging/meshchosei.png`). Die gebündelte Runtime wird per jlink aus den JDK-jmods erzeugt und enthält die Grafik (`libawt_xawt.so`) auch dann, wenn das Bau-JDK `*-headless` ist; nur `:desktop:run` braucht ein JDK mit AWT.
+- **JDK-Module der gebündelten Runtime** stehen in `linux/build.gradle.kts` (`modules(…)`) und müssen `jdk.security.auth` enthalten (dbus-java liest damit die UID – sonst „BLE nicht verfügbar: com/sun/security/auth/module/UnixSystem“). Nach jedem Paketbau `…/bin/meshchosei --selftest` ausführen: prüft alle zur Laufzeit nötigen Klassen und den BlueZ-Zugriff im fertigen Bundle (Tests auf dem vollen JDK finden fehlende Module nicht).
+- Jedes neu gebaute Paket wird zusätzlich nach `/mnt/bunker/meshchosei_2.0_amd64.deb` kopiert (fester Ablageort, analog zum APK in §5).
+- **Installation (verbindlich in der Doku, ohne `sudo`):** `su -` → `dpkg -i meshchosei_2.0_amd64.deb` (bei fehlenden Abhängigkeiten `apt-get -f install`) → `usermod -aG dialout <user>` → `exit`, danach neu anmelden. Deinstallation: `dpkg -r meshchosei`.
+
+### 6.6 Kontrast im Dunkelmodus (verbindlich)
+
+- Die Desktop-Wurzel hat kein `Scaffold`/`Surface`. Deshalb setzt `Main.kt` `LocalContentColor = colorScheme.onBackground`. Ohne diesen Schritt wäre jedes `Text()` ohne eigene Farbe **schwarz auf Carbon** (Material-Standard `Color.Black`).
+- Schriftfarben kommen nur aus dem Theme: `onSurface`/`onBackground` für Inhalte, `onSurfaceVariant` für Beschriftungen und Hinweise, Bereichsfarben nur für Akzente. Keine hart verdrahteten dunklen Farben (`Color.Black`, dunkle Hex-Werte) auf Flächen, die im Dunkelmodus dunkel sind.
+- **Einzige Ausnahme:** dunkle Schrift (`#121316`) auf Bauhaus-Gelb/Ocker (z. B. „Erlauben“ im KI-Rückfragedialog); auf Signalrot und Kobalt bleibt sie weiß.
+
+### 6.7 Design „System“ unter Linux (verbindlich)
+
+- `isSystemInDarkTheme()` meldet unter XFCE/GTK/KDE oft fälschlich Hell. Steht das Design auf **System**, fragt `LinuxSystemThemeDetector` mehrstufig ab (erste eindeutige Antwort gewinnt, je 1,5 s Timeout):
+  1. XDG Desktop Portal über D-Bus (Session-Bus, in-process): `org.freedesktop.portal.Settings.ReadOne/Read("org.freedesktop.appearance", "color-scheme")` – `1` dunkel, `2` hell, `0` keine Vorgabe → weiter.
+  2. `gsettings get org.gnome.desktop.interface color-scheme` (`prefer-dark`/`prefer-light`), bei `default` der Name aus `gtk-theme` (enthält „dark“).
+  3. `xfconf-query -c xsettings -p /Net/ThemeName` (enthält „dark“, Groß-/Kleinschreibung egal).
+- Ohne Antwort aller Quellen gilt `isSystemInDarkTheme()`. Abfrage beim Start, alle 3 s und bei Fokusgewinn des Fensters – ein Wechsel im Desktop greift ohne Neustart.
+- Real-Test am eigenen Desktop: `MESHCHOSEI_THEME_IT=1 ./gradlew :desktop:test` (gibt Ergebnis und Quelle aus).
+
+### 6.8 Automatisches Einlesen nach Verbinden/Login (verbindlich)
+
+- `AutoReadController` beobachtet die Sitzung (greift also auch bei Verbindungen/Logins über die KI-Brücke):
+  - **Companion verbunden** → Screen *Companion-Info*; Gerätedaten (SELF_INFO/DEVICE_INFO, Board über `BoardDatabase`), Akku (`CMD_GET_BATT_AND_STORAGE` 0x14 → `RESP 0x0C`, mV) und Kontakte kommen automatisch.
+  - **USB-Direkt-Repeater erkannt** und **Remote-Login erfolgreich** → *Repeater → Konfiguration* und **vollständiges** Einlesen: Diagnose `ver`, `board`, `power`, `clock`, `get bootloader.ver` (über USB zusätzlich `stats-core/-radio/-packets`, die die Firmware nur lokal beantwortet) + `AutoReadRules.CONFIG_KEYS` = `public.key`, alle `MeshCoreBackup.VARS` ohne Geheimnisse, `dutycycle`, `leds`, `gps` (31 Werte, deckt den Android-Start-Scan ab). Keys, die die Firmware nicht kennt (z. B. `public.rx`), werden nicht abgefragt.
+- Fortschritt als grüner Balken mit „Lese … (n/m)“; „Abbrechen“ stoppt sofort, Trennen bricht ebenfalls ab. „Alle einlesen“ nutzt denselben Ablauf.
+- Abschaltbar unter *Einstellungen → Automatik* (Standard an). Regeln (`AutoReadRules`) und Ablauf sind in `AutoReadTest` getestet.
+
+### 6.9 Repeater-Backup & Restore (verbindlich)
+
+- *Repeater → Backup* sichert und beschreibt **nur den aktiven Repeater** (USB direkt oder per Remote-Admin eingeloggt), nie den Companion. Logik in `session/RepeaterBackup.kt`, ohne aktiven Repeater wird kein einziger Befehl gesendet (keine lokale Companion-CLI).
+- Oben im Screen steht immer das Ziel: Name, Public Key (gekürzt), Verbindungsart („USB direkt“ / „Remote-Admin über <Companion>“).
+- Export: zuerst `get public.key` – im Remote-Modus muss er zum eingeloggten Repeater passen, sonst Abbruch. Dann `ver`, `board`, alle Variablen, `region`. JSON = MeshCore/PEmesh-Format plus Block `meta` (`type`, `repeater_name`, `public_key`, `board`, `firmware`, `connection`, `via`, `created`, `app`). Kein `prv.key`, Gast-Passwort `XXX`. Dateiname `meshcore-repeater-<Name>-<Key8>-<yyyyMMdd-HHmm>.json`.
+- Restore: Diff-Vorschau (Variable · aktuell · neu, kritische Keys in Signalrot), nur Abweichungen werden gesendet, `tx`/`radio` zuletzt, nie `prv.key`/Platzhalter. Bestätigungsdialog mit Warnung bei Funkparametern über Remote und bei Backups eines anderen Repeaters. Bricht ab, wenn der Repeater zwischendurch nicht mehr aktiv ist.

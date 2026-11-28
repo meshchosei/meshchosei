@@ -49,6 +49,20 @@ Built-in hardware profiles (transceiver, max TX power, typical pigtail loss): He
 
 Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
 
+## Linux desktop (v2.0, preview – not released yet)
+
+A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) shares the protocol, parser, hardware database, backup and translation code with the Android app. It connects via **USB serial** (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) or **Bluetooth LE** (BlueZ/D-Bus) and includes an optional **local AI bridge** (MCP server + JSON-RPC on `127.0.0.1`, token-protected, write actions guarded by in-app confirmation).
+
+```bash
+./gradlew :desktop:run                 # start (needs a full JDK with AWT, e.g. openjdk-21-jdk – not *-headless)
+./gradlew :desktop:test                # unit tests (MCP tools, write guard, HTTP bridge, serial decoder)
+./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0_amd64.deb
+```
+
+Install without `sudo`: `su -`, then `dpkg -i meshchosei_2.0_amd64.deb` and `usermod -aG dialout <user>` (USB access; log out and back in).
+
+Details (permissions, MCP setup for Claude Code / Claude Desktop / Gemini CLI): see the German section [Linux-Desktop](#linux-desktop) and [`STYLE_GUIDE.md` §6](STYLE_GUIDE.md).
+
 ## License
 
 Free software under the **GNU General Public License v3.0**. Provided without any warranty, developed with AI assistance. You are responsible for complying with your local radio regulations.
@@ -140,6 +154,49 @@ Voraussetzungen: JDK 17, Android SDK 34 (minSdk 26 / Android 8.0).
 ```
 
 Weitere Dokumente: [`ROADMAP.md`](ROADMAP.md) (Versionen), [`STYLE_GUIDE.md`](STYLE_GUIDE.md) (Design- und Protokollregeln), [`PRIVACY.md`](PRIVACY.md) (Datenschutz).
+
+<a id="linux-desktop"></a>
+## Linux-Desktop (v2.0, Vorschau – noch nicht veröffentlicht)
+
+Eigenständige Desktop-App im Querformat (Compose for Desktop) im Ordner `linux/` (Gradle-Modul `:desktop`). Sie kompiliert die Android-freien Dateien der App (Protokoll, Parser, Board-Datenbank, Backup, Bauhaus-Theme) direkt aus `app/src/main/java` mit und nutzt `i18n.json` (DE/EN/NL/FR) plus `linux/src/main/resources/desktop-i18n.json`. Die Android-App bleibt unverändert.
+
+**Voraussetzungen zum Bauen:** JDK 21. Für `./gradlew :desktop:run` muss es ein JDK **mit** AWT/Grafik sein (`openjdk-21-jdk`, nicht `*-headless`); `runDistributable` und das `.deb` bringen ihre eigene Runtime mit.
+
+```bash
+./gradlew :desktop:run                 # App starten (Fenster 1200 × 760 dp; braucht JDK mit AWT)
+./gradlew :desktop:runDistributable    # Alternative: startet das gebündelte Runtime-Image (läuft auch mit headless-JDK)
+./gradlew :desktop:test                # Unit-Tests: MCP-Tools, Schreibschutz, HTTP-Brücke, Seriell-Decoder
+./gradlew :desktop:createDistributable # lauffähiges Bundle: linux/build/compose/binaries/main/app/meshchosei/bin/meshchosei
+./gradlew :desktop:packageDeb          # Paket: linux/build/compose/binaries/main/deb/meshchosei_2.0_amd64.deb
+```
+
+### Installation (Debian-Paket, ohne `sudo`)
+
+```bash
+su -                                            # Root-Shell (Root-Passwort)
+dpkg -i /pfad/zu/meshchosei_2.0_amd64.deb       # installiert nach /opt/meshchosei/
+apt-get -f install                              # nur falls dpkg fehlende Abhängigkeiten meldet
+usermod -aG dialout <benutzer>                  # USB-Zugriff auf /dev/ttyUSB*, /dev/ttyACM* (Arch: Gruppe uucp)
+exit
+```
+
+Danach einmal ab- und wieder anmelden, damit die Gruppe `dialout` wirkt (Prüfen: `groups`). Gestartet wird über den Menüeintrag *meshchosei* (Kategorien `Network;HamRadio;Utility;`) oder `/opt/meshchosei/bin/meshchosei`. Für BLE muss BlueZ laufen (`systemctl status bluetooth`); PIN-geschützte Nodes koppelt die App selbst – die PIN wird beim Verbinden in einem Dialog abgefragt. Deinstallation als root: `dpkg -r meshchosei`.
+
+### KI-Brücke (MCP / JSON-RPC)
+
+Im Menü unten (oder unter *Basis → KI-Brücke*) per Bauhaus-Schalter einschalten. Der Server lauscht **nur** auf `http://127.0.0.1:47913/mcp`, verlangt ein Bearer-Token (in der App kopierbar) und prüft `Host`/`Origin` gegen DNS-Rebinding.
+
+| Client | Einbindung |
+| --- | --- |
+| Claude Code | `claude mcp add --transport http meshchosei http://127.0.0.1:47913/mcp --header "Authorization: Bearer <TOKEN>"` |
+| Claude Desktop | `claude_desktop_config.json`: `{"mcpServers":{"meshchosei":{"command":"/opt/meshchosei/bin/meshchosei","args":["--mcp-stdio"]}}}` – Adapter zur laufenden App |
+| Gemini CLI | `~/.gemini/settings.json`: `{"mcpServers":{"meshchosei":{"httpUrl":"http://127.0.0.1:47913/mcp","headers":{"Authorization":"Bearer <TOKEN>"}}}}` |
+| Skripte | JSON-RPC direkt: `{"jsonrpc":"2.0","id":1,"method":"get_connection_status"}` |
+
+**Tools – lesen (sofort):** `list_ports`, `get_connection_status`, `get_repeater_config`, `get_companion_info`, `get_neighbors`, `get_logs`, `export_backup_json`.
+**Tools – steuern (geschützt):** `connect_device`, `login_repeater`, `set_repeater_param`, `send_advert`, `reboot_device`.
+
+Schreibschutz-Stufen: *Nur lesen* · *Bestätigen* (Standard, jede steuernde Aktion als Rückfrage in der App) · *Freigeben* (kritische Aktionen wie Funkparameter, Sendeleistung, Weiterleitung, Neustart brauchen trotzdem immer ein OK). `prv.key` und Passwörter sind über die Brücke immer gesperrt; gespeicherte Repeater-Passwörter nutzt `login_repeater`, ohne sie der KI zu zeigen.
 
 ---
 

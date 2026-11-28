@@ -1,0 +1,1202 @@
+{
+ "(keine Antwort – Neustart läuft)": [
+  "(no reply – rebooting)",
+  "(geen antwoord – herstart loopt)",
+  "(pas de réponse – redémarrage en cours)"
+ ],
+ "Ablehnen": [
+  "Deny",
+  "Weigeren",
+  "Refuser"
+ ],
+ "Achtung: Der Remote-Repeater wechselt die Funkparameter und ist danach über diesen Companion vermutlich NICHT mehr erreichbar.": [
+  "Warning: the remote repeater will change its radio parameters and will probably NOT be reachable via this companion afterwards.",
+  "Let op: de remote-repeater wijzigt zijn radioparameters en is daarna via deze companion waarschijnlijk NIET meer bereikbaar.",
+  "Attention : le répéteur distant change ses paramètres radio et ne sera probablement PLUS joignable via ce companion."
+ ],
+ "Achtung: Funk-/Sendeparameter ändern sich – der Remote-Repeater ist danach über diesen Companion evtl. nicht mehr erreichbar.": [
+  "Warning: radio/TX parameters change – the remote repeater may no longer be reachable via this companion.",
+  "Let op: radio-/zendparameters wijzigen – de remote-repeater is daarna mogelijk niet meer bereikbaar via deze companion.",
+  "Attention : les paramètres radio/émission changent – le répéteur distant pourrait ne plus être joignable via ce companion."
+ ],
+ "Admin-Login": [
+  "Admin login",
+  "Admin-login",
+  "Connexion admin"
+ ],
+ "Admin-Passwort": [
+  "Admin password",
+  "Admin-wachtwoord",
+  "Mot de passe admin"
+ ],
+ "Akku": [
+  "Battery",
+  "Accu",
+  "Batterie"
+ ],
+ "Aktionen": [
+  "Actions",
+  "Acties",
+  "Actions"
+ ],
+ "Aktuell": [
+  "Current",
+  "Huidig",
+  "Actuel"
+ ],
+ "Alle": [
+  "All",
+  "Alle",
+  "Tous"
+ ],
+ "Alle einlesen": [
+  "Read all",
+  "Alles inlezen",
+  "Tout lire"
+ ],
+ "Alles eingelesen.": [
+  "Everything read.",
+  "Alles ingelezen.",
+  "Tout est lu."
+ ],
+ "Anderer Repeater als das Ziel – wird als Vorlage eingespielt.": [
+  "Different repeater than the target – restored as a template.",
+  "Andere repeater dan het doel – wordt als sjabloon teruggezet.",
+  "Répéteur différent de la cible – restauré comme modèle."
+ ],
+ "Android-App": [
+  "Android app",
+  "Android-app",
+  "App Android"
+ ],
+ "Antwort: {0}": [
+  "Reply: {0}",
+  "Antwoord: {0}",
+  "Réponse : {0}"
+ ],
+ "Anzeigen": [
+  "Show",
+  "Tonen",
+  "Afficher"
+ ],
+ "Ausführen": [
+  "Execute",
+  "Uitvoeren",
+  "Exécuter"
+ ],
+ "Ausgeschaltet": [
+  "Switched off",
+  "Uitgeschakeld",
+  "Désactivé"
+ ],
+ "Automatik": [
+  "Automation",
+  "Automatisch",
+  "Automatisme"
+ ],
+ "BLE nicht verfügbar: {0}": [
+  "BLE not available: {0}",
+  "BLE niet beschikbaar: {0}",
+  "BLE indisponible : {0}"
+ ],
+ "BLE-Gerät": [
+  "BLE device",
+  "BLE-apparaat",
+  "Appareil BLE"
+ ],
+ "BLE-Kopplung": [
+  "BLE pairing",
+  "BLE-koppeling",
+  "Appairage BLE"
+ ],
+ "BLE-Kopplung abgebrochen.": [
+  "BLE pairing cancelled.",
+  "BLE-koppeling afgebroken.",
+  "Appairage BLE annulé."
+ ],
+ "BLE-Kopplung fehlgeschlagen (falsche PIN oder vom Gerät abgelehnt).": [
+  "BLE pairing failed (wrong PIN or rejected by the device).",
+  "BLE-koppeling mislukt (verkeerde pincode of door het apparaat geweigerd).",
+  "Échec de l’appairage BLE (code PIN erroné ou refusé par l’appareil)."
+ ],
+ "BLE-Scan": [
+  "BLE scan",
+  "BLE-scan",
+  "Scan BLE"
+ ],
+ "BLE-Verbindung fehlgeschlagen (Gerät nicht erreichbar oder Verbindung abgelehnt).": [
+  "BLE connection failed (device unreachable or connection refused).",
+  "BLE-verbinding mislukt (apparaat onbereikbaar of verbinding geweigerd).",
+  "Échec de la connexion BLE (appareil injoignable ou connexion refusée)."
+ ],
+ "Backup auf {0} einspielen?": [
+  "Restore backup to {0}?",
+  "Back-up terugzetten op {0}?",
+  "Restaurer la sauvegarde sur {0} ?"
+ ],
+ "Backup einspielen": [
+  "Restore backup",
+  "Back-up terugzetten",
+  "Restaurer la sauvegarde"
+ ],
+ "Backup erstellen": [
+  "Create backup",
+  "Back-up maken",
+  "Sauvegarder"
+ ],
+ "Backup speichern": [
+  "Save backup",
+  "Back-up opslaan",
+  "Enregistrer la sauvegarde"
+ ],
+ "Backup von: {0}": [
+  "Backup from: {0}",
+  "Back-up van: {0}",
+  "Sauvegarde de : {0}"
+ ],
+ "Bandbreite": [
+  "Bandwidth",
+  "Bandbreedte",
+  "Bande passante"
+ ],
+ "Basis · Verbindung & System": [
+  "Base · Connection & system",
+  "Basis · Verbinding & systeem",
+  "Base · Connexion & système"
+ ],
+ "Baudrate": [
+  "Baud rate",
+  "Baudrate",
+  "Débit (bauds)"
+ ],
+ "Bearer-Token (nur lokal gespeichert)": [
+  "Bearer token (stored locally only)",
+  "Bearer-token (alleen lokaal opgeslagen)",
+  "Jeton Bearer (stocké localement)"
+ ],
+ "Befehl an {0}": [
+  "Command to {0}",
+  "Commando naar {0}",
+  "Commande vers {0}"
+ ],
+ "Befehle direkt senden": [
+  "Send commands directly",
+  "Commando's direct sturen",
+  "Envoyer des commandes"
+ ],
+ "Bei Geräten ohne PIN-Anzeige oft 123456.": [
+  "Devices without a PIN display often use 123456.",
+  "Bij apparaten zonder pincode-weergave vaak 123456.",
+  "Souvent 123456 pour les appareils sans affichage du code PIN."
+ ],
+ "Bei geschützten Nodes wird die PIN direkt beim Verbinden abgefragt.": [
+  "For protected nodes the PIN is requested right when connecting.",
+  "Bij beveiligde nodes wordt de pincode direct bij het verbinden gevraagd.",
+  "Pour les nœuds protégés, le code PIN est demandé directement à la connexion."
+ ],
+ "Bekannt als": [
+  "Known as",
+  "Bekend als",
+  "Connu sous"
+ ],
+ "Bereiche": [
+  "Areas",
+  "Gebieden",
+  "Zones"
+ ],
+ "Bindung fest an 127.0.0.1": [
+  "Bound to 127.0.0.1 only",
+  "Vast gebonden aan 127.0.0.1",
+  "Lié à 127.0.0.1 uniquement"
+ ],
+ "Bitte bestätigen": [
+  "Please confirm",
+  "Bevestig a.u.b.",
+  "Veuillez confirmer"
+ ],
+ "BlueZ erreichbar": [
+  "BlueZ available",
+  "BlueZ bereikbaar",
+  "BlueZ disponible"
+ ],
+ "Bluetooth": [
+  "Bluetooth",
+  "Bluetooth",
+  "Bluetooth"
+ ],
+ "Bluetooth LE (BlueZ)": [
+  "Bluetooth LE (BlueZ)",
+  "Bluetooth LE (BlueZ)",
+  "Bluetooth LE (BlueZ)"
+ ],
+ "Board": [
+  "Board",
+  "Board",
+  "Carte"
+ ],
+ "Bootloader": [
+  "Bootloader",
+  "Bootloader",
+  "Bootloader"
+ ],
+ "Build-Datum": [
+  "Build date",
+  "Builddatum",
+  "Date de build"
+ ],
+ "CLI-Konsole": [
+  "CLI console",
+  "CLI-console",
+  "Console CLI"
+ ],
+ "Claude Desktop (claude_desktop_config.json)": [
+  "Claude Desktop (claude_desktop_config.json)",
+  "Claude Desktop (claude_desktop_config.json)",
+  "Claude Desktop (claude_desktop_config.json)"
+ ],
+ "Claude Desktop startet meshchōsei mit --mcp-stdio als Adapter zur laufenden App; die App muss dafür geöffnet und die Brücke eingeschaltet sein.": [
+  "Claude Desktop starts meshchōsei with --mcp-stdio as an adapter to the running app; the app must be open and the bridge switched on.",
+  "Claude Desktop start meshchōsei met --mcp-stdio als adapter naar de draaiende app; de app moet open zijn en de brug ingeschakeld.",
+  "Claude Desktop lance meshchōsei avec --mcp-stdio comme adaptateur vers l’app en cours ; l’app doit être ouverte et le pont activé."
+ ],
+ "Companion verbunden": [
+  "Companion connected",
+  "Companion verbonden",
+  "Companion connecté"
+ ],
+ "Companion · {0}": [
+  "Companion · {0}",
+  "Companion · {0}",
+  "Companion · {0}"
+ ],
+ "Companion-Info": [
+  "Companion info",
+  "Companion-info",
+  "Infos companion"
+ ],
+ "Companion-Node": [
+  "Companion node",
+  "Companion-node",
+  "Nœud companion"
+ ],
+ "Companion-Node per USB oder BLE verbinden": [
+  "Connect a companion node via USB or BLE",
+  "Companion-node via USB of BLE verbinden",
+  "Connecter un nœud companion via USB ou BLE"
+ ],
+ "Darstellung": [
+  "Appearance",
+  "Weergave",
+  "Apparence"
+ ],
+ "Das Backup stammt von einem anderen Repeater ({0}).": [
+  "The backup comes from a different repeater ({0}).",
+  "De back-up komt van een andere repeater ({0}).",
+  "La sauvegarde provient d’un autre répéteur ({0})."
+ ],
+ "Das Login läuft über LoRa und kann bei mehreren Hops bis zu 45 s dauern. Eingeloggt ist die Sitzung erst mit der Bestätigung des Repeaters – danach wird der Bereich „Repeater“ im Menü grün.": [
+  "Login runs over LoRa and can take up to 45 s across several hops. The session is only logged in once the repeater confirms – then the “Repeater” area in the menu turns green.",
+  "De login loopt via LoRa en kan bij meerdere hops tot 45 s duren. De sessie is pas ingelogd na bevestiging door de repeater – daarna wordt het gebied „Repeater” in het menu groen.",
+  "La connexion passe par LoRa et peut prendre jusqu’à 45 s sur plusieurs sauts. La session n’est active qu’après confirmation du répéteur – la zone « Répéteur » du menu passe alors au vert."
+ ],
+ "Datei öffnen": [
+  "Open file",
+  "Bestand openen",
+  "Ouvrir"
+ ],
+ "Der Node verlangt einen PIN-Code.": [
+  "The node requires a PIN code.",
+  "De node vraagt een pincode.",
+  "Le nœud demande un code PIN."
+ ],
+ "Der Node verlangt seine 6-stellige BLE-PIN.": [
+  "The node requires its 6-digit BLE PIN.",
+  "De node vraagt zijn 6-cijferige BLE-pincode.",
+  "Le nœud demande son code PIN BLE à 6 chiffres."
+ ],
+ "Der Remote-Repeater startet neu und ist einige Sekunden nicht erreichbar; danach erneut einloggen.": [
+  "The remote repeater restarts and is unreachable for a few seconds; log in again afterwards.",
+  "De remote-repeater herstart en is enkele seconden onbereikbaar; daarna opnieuw inloggen.",
+  "Le répéteur distant redémarre et reste injoignable quelques secondes ; se reconnecter ensuite."
+ ],
+ "Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert und reboot_device werden abgelehnt.": [
+  "The AI may only read. connect_device, login_repeater, set_repeater_param, send_advert and reboot_device are rejected.",
+  "De AI mag alleen lezen. connect_device, login_repeater, set_repeater_param, send_advert en reboot_device worden geweigerd.",
+  "L’IA peut uniquement lire. connect_device, login_repeater, set_repeater_param, send_advert et reboot_device sont refusés."
+ ],
+ "Die USB-Verbindung bricht beim Neustart ab.": [
+  "The USB connection drops during the restart.",
+  "De USB-verbinding valt weg bij de herstart.",
+  "La connexion USB est coupée au redémarrage."
+ ],
+ "Die Verbindung wird nach der Kopplung automatisch fortgesetzt.": [
+  "The connection continues automatically after pairing.",
+  "De verbinding gaat na het koppelen automatisch verder.",
+  "La connexion reprend automatiquement après l’appairage."
+ ],
+ "Diesen Code am Node eingeben:": [
+  "Enter this code on the node:",
+  "Voer deze code in op de node:",
+  "Saisir ce code sur le nœud :"
+ ],
+ "Direkt gehörte Repeater": [
+  "Directly heard repeaters",
+  "Direct gehoorde repeaters",
+  "Répéteurs entendus directement"
+ ],
+ "Dunkel": [
+  "Dark",
+  "Donker",
+  "Sombre"
+ ],
+ "Eingelesen – {0} Werte ohne Antwort.": [
+  "Read – {0} values without reply.",
+  "Ingelezen – {0} waarden zonder antwoord.",
+  "Lu – {0} valeurs sans réponse."
+ ],
+ "Eingeloggt: {0}": [
+  "Logged in: {0}",
+  "Ingelogd: {0}",
+  "Connecté : {0}"
+ ],
+ "Einlesen": [
+  "Read",
+  "Inlezen",
+  "Lire"
+ ],
+ "Einlesen abgebrochen ({0}/{1}).": [
+  "Reading cancelled ({0}/{1}).",
+  "Inlezen afgebroken ({0}/{1}).",
+  "Lecture annulée ({0}/{1})."
+ ],
+ "Einloggen": [
+  "Log in",
+  "Inloggen",
+  "Se connecter"
+ ],
+ "Einspielen": [
+  "Restore",
+  "Terugzetten",
+  "Restaurer"
+ ],
+ "Einstellungen": [
+  "Settings",
+  "Instellingen",
+  "Paramètres"
+ ],
+ "Erkenne Gerät …": [
+  "Detecting device …",
+  "Apparaat herkennen …",
+  "Détection de l’appareil …"
+ ],
+ "Erlauben": [
+  "Allow",
+  "Toestaan",
+  "Autoriser"
+ ],
+ "Erneut einloggen": [
+  "Log in again",
+  "Opnieuw inloggen",
+  "Se reconnecter"
+ ],
+ "Fehler": [
+  "Error",
+  "Fout",
+  "Erreur"
+ ],
+ "Firmware": [
+  "Firmware",
+  "Firmware",
+  "Firmware"
+ ],
+ "Flood": [
+  "Flood",
+  "Flood",
+  "Flood"
+ ],
+ "Flood-Advert": [
+  "Flood advert",
+  "Flood-advert",
+  "Advert flood"
+ ],
+ "Freigeben": [
+  "Allow",
+  "Vrijgeven",
+  "Autoriser"
+ ],
+ "Frequenz": [
+  "Frequency",
+  "Frequentie",
+  "Fréquence"
+ ],
+ "Funk": [
+  "Radio",
+  "Radio",
+  "Radio"
+ ],
+ "Gemini CLI (~/.gemini/settings.json)": [
+  "Gemini CLI (~/.gemini/settings.json)",
+  "Gemini CLI (~/.gemini/settings.json)",
+  "Gemini CLI (~/.gemini/settings.json)"
+ ],
+ "Gerät": [
+  "Device",
+  "Apparaat",
+  "Appareil"
+ ],
+ "Gespeicherte Passwörter kann die KI-Brücke nutzen, ohne sie je zu sehen (login_repeater ohne password).": [
+  "The AI bridge can use saved passwords without ever seeing them (login_repeater without password).",
+  "De AI-brug kan opgeslagen wachtwoorden gebruiken zonder ze ooit te zien (login_repeater zonder password).",
+  "Le pont IA peut utiliser les mots de passe enregistrés sans jamais les voir (login_repeater sans password)."
+ ],
+ "Hardware": [
+  "Hardware",
+  "Hardware",
+  "Matériel"
+ ],
+ "Hardware-Diagnose": [
+  "Hardware diagnostics",
+  "Hardwarediagnose",
+  "Diagnostic matériel"
+ ],
+ "Hell": [
+  "Light",
+  "Licht",
+  "Clair"
+ ],
+ "Hinweis": [
+  "Note",
+  "Opmerking",
+  "Remarque"
+ ],
+ "Immer gesperrt: privater Schlüssel (prv.key) und Admin-Passwort. Höchstens 20 Schreibaktionen pro Minute.": [
+  "Always blocked: private key (prv.key) and admin password. At most 20 write actions per minute.",
+  "Altijd geblokkeerd: privésleutel (prv.key) en admin-wachtwoord. Maximaal 20 schrijfacties per minuut.",
+  "Toujours bloqués : clé privée (prv.key) et mot de passe admin. Au plus 20 écritures par minute."
+ ],
+ "JSON exportieren": [
+  "Export JSON",
+  "JSON exporteren",
+  "Exporter en JSON"
+ ],
+ "JSON-Backup erstellen": [
+  "Create JSON backup",
+  "JSON-back-up maken",
+  "Créer une sauvegarde JSON"
+ ],
+ "Jede steuernde Aktion erscheint hier als Rückfrage und läuft erst nach deinem OK (Zeitlimit 90 s).": [
+  "Every controlling action appears here as a prompt and only runs after your OK (90 s time limit).",
+  "Elke sturende actie verschijnt hier als vraag en loopt pas na jouw OK (tijdslimiet 90 s).",
+  "Chaque action de commande apparaît ici et ne s’exécute qu’après ton accord (délai 90 s)."
+ ],
+ "KI möchte eine Aktion ausführen": [
+  "AI wants to perform an action",
+  "AI wil een actie uitvoeren",
+  "L’IA veut exécuter une action"
+ ],
+ "KI möchte eine KRITISCHE Aktion ausführen": [
+  "AI wants to perform a CRITICAL action",
+  "AI wil een KRITIEKE actie uitvoeren",
+  "L’IA veut exécuter une action CRITIQUE"
+ ],
+ "KI-Brücke": [
+  "AI bridge",
+  "AI-brug",
+  "Pont IA"
+ ],
+ "KI-Brücke an": [
+  "AI bridge on",
+  "AI-brug aan",
+  "Pont IA actif"
+ ],
+ "KI-Brücke aus": [
+  "AI bridge off",
+  "AI-brug uit",
+  "Pont IA inactif"
+ ],
+ "Kein Port gefunden": [
+  "No port found",
+  "Geen poort gevonden",
+  "Aucun port trouvé"
+ ],
+ "Kein Repeater aktiv.": [
+  "No repeater active.",
+  "Geen repeater actief.",
+  "Aucun répéteur actif."
+ ],
+ "Keine /dev/ttyUSB* oder /dev/ttyACM* gefunden": [
+  "No /dev/ttyUSB* or /dev/ttyACM* found",
+  "Geen /dev/ttyUSB* of /dev/ttyACM* gevonden",
+  "Aucun /dev/ttyUSB* ou /dev/ttyACM* trouvé"
+ ],
+ "Keine KI kann auf meshchōsei zugreifen.": [
+  "No AI can access meshchōsei.",
+  "Geen enkele AI heeft toegang tot meshchōsei.",
+  "Aucune IA ne peut accéder à meshchōsei."
+ ],
+ "Keine Login-Antwort (Reichweite/Pfad?)": [
+  "No login reply (range/path?)",
+  "Geen login-antwoord (bereik/pad?)",
+  "Pas de réponse de connexion (portée/chemin ?)"
+ ],
+ "Keine Nachbarn eingelesen (oder Liste leer).": [
+  "No neighbors read (or list empty).",
+  "Geen buren ingelezen (of lijst leeg).",
+  "Aucun voisin lu (ou liste vide)."
+ ],
+ "Keine Variablen weichen ab.": [
+  "No variables differ.",
+  "Geen variabelen wijken af.",
+  "Aucune variable ne diffère."
+ ],
+ "Key-Präfix": [
+  "Key prefix",
+  "Sleutelprefix",
+  "Préfixe de clé"
+ ],
+ "Klick oder ↑/↓ links übernimmt Variable und Wert, Enter springt hierher.": [
+  "Click or ↑/↓ on the left takes variable and value, Enter jumps here.",
+  "Klik of ↑/↓ links neemt variabele en waarde over, Enter springt hierheen.",
+  "Clic ou ↑/↓ à gauche reprend variable et valeur, Entrée saute ici."
+ ],
+ "Konfiguration": [
+  "Configuration",
+  "Configuratie",
+  "Configuration"
+ ],
+ "Konfigurator für MeshCore-/ZephCore-Repeater. Lizenz: GPL-3.0. Keine Gewähr – Änderungen an Funkparametern nur im Rahmen der geltenden Vorschriften.": [
+  "Configurator for MeshCore/ZephCore repeaters. Licence: GPL-3.0. No warranty – change radio parameters only within applicable regulations.",
+  "Configurator voor MeshCore-/ZephCore-repeaters. Licentie: GPL-3.0. Geen garantie – radioparameters alleen binnen de geldende regels wijzigen.",
+  "Configurateur pour répéteurs MeshCore/ZephCore. Licence : GPL-3.0. Sans garantie – ne modifier les paramètres radio que dans le cadre de la réglementation."
+ ],
+ "Kontakte": [
+  "Contacts",
+  "Contacten",
+  "Contacts"
+ ],
+ "Kopiert": [
+  "Copied",
+  "Gekopieerd",
+  "Copié"
+ ],
+ "Kritischer Parameter.": [
+  "Critical parameter.",
+  "Kritieke parameter.",
+  "Paramètre critique."
+ ],
+ "Lese Werte…": [
+  "Reading values…",
+  "Waarden lezen…",
+  "Lecture des valeurs…"
+ ],
+ "Lese {0} ({1}/{2})": [
+  "Reading {0} ({1}/{2})",
+  "Lees {0} ({1}/{2})",
+  "Lecture {0} ({1}/{2})"
+ ],
+ "Lese…": [
+  "Reading…",
+  "Lezen…",
+  "Lecture…"
+ ],
+ "Liest alle Variablen, Regionen, Board und Firmware vom Repeater. Der private Schlüssel wird nie exportiert, das Gast-Passwort als „XXX“ geschwärzt.": [
+  "Reads all variables, regions, board and firmware from the repeater. The private key is never exported; the guest password is redacted as “XXX”.",
+  "Leest alle variabelen, regio's, board en firmware van de repeater. De privésleutel wordt nooit geëxporteerd, het gastwachtwoord als „XXX” gemaskeerd.",
+  "Lit toutes les variables, régions, carte et firmware du répéteur. La clé privée n’est jamais exportée, le mot de passe invité est masqué en « XXX »."
+ ],
+ "Links einen Repeater auswählen.": [
+  "Select a repeater on the left.",
+  "Kies links een repeater.",
+  "Choisis un répéteur à gauche."
+ ],
+ "Linux: Der Benutzer braucht Zugriff auf den Port (Gruppe „dialout“, unter Arch „uucp“). Danach einmal ab- und wieder anmelden.": [
+  "Linux: the user needs access to the port (group “dialout”, on Arch “uucp”). Log out and back in afterwards.",
+  "Linux: de gebruiker heeft toegang tot de poort nodig (groep „dialout”, op Arch „uucp”). Daarna af- en weer aanmelden.",
+  "Linux : l’utilisateur doit avoir accès au port (groupe « dialout », sous Arch « uucp »). Se déconnecter puis se reconnecter ensuite."
+ ],
+ "Live-Suche läuft – {0} Nodes": [
+  "Live scan running – {0} nodes",
+  "Live-zoeken loopt – {0} nodes",
+  "Recherche en direct – {0} nœuds"
+ ],
+ "Login abgelehnt": [
+  "Login rejected",
+  "Login geweigerd",
+  "Connexion refusée"
+ ],
+ "Login gesendet…": [
+  "Login sent…",
+  "Login verzonden…",
+  "Connexion envoyée…"
+ ],
+ "Login läuft…": [
+  "Logging in…",
+  "Inloggen…",
+  "Connexion…"
+ ],
+ "Login-Timeout": [
+  "Login timeout",
+  "Login-time-out",
+  "Délai de connexion dépassé"
+ ],
+ "Lokaler KI-Brücken-Server": [
+  "Local AI bridge server",
+  "Lokale AI-brugserver",
+  "Serveur local du pont IA"
+ ],
+ "Läuft – nur lokal erreichbar": [
+  "Running – local access only",
+  "Actief – alleen lokaal bereikbaar",
+  "Actif – accessible localement uniquement"
+ ],
+ "Läuft: {0}": [
+  "Running: {0}",
+  "Bezig: {0}",
+  "En cours : {0}"
+ ],
+ "MCP / JSON-RPC lokal": [
+  "MCP / JSON-RPC local",
+  "MCP / JSON-RPC lokaal",
+  "MCP / JSON-RPC local"
+ ],
+ "MCP-Konfiguration kopieren": [
+  "Copy MCP configuration",
+  "MCP-configuratie kopiëren",
+  "Copier la configuration MCP"
+ ],
+ "MeshCore-/PEmesh-kompatibel: alle Variablen und Regionen. Der private Schlüssel wird nie exportiert, das Gast-Passwort als „XXX“ geschwärzt.": [
+  "MeshCore/PEmesh compatible: all variables and regions. The private key is never exported; the guest password is redacted as “XXX”.",
+  "MeshCore-/PEmesh-compatibel: alle variabelen en regio's. De privésleutel wordt nooit geëxporteerd, het gastwachtwoord als „XXX” gemaskeerd.",
+  "Compatible MeshCore/PEmesh : toutes les variables et régions. La clé privée n’est jamais exportée, le mot de passe invité est masqué en « XXX »."
+ ],
+ "MeshCore-Node": [
+  "MeshCore node",
+  "MeshCore-node",
+  "Nœud MeshCore"
+ ],
+ "Modell": [
+  "Model",
+  "Model",
+  "Modèle"
+ ],
+ "Nach Verbinden automatisch einlesen": [
+  "Read automatically after connecting",
+  "Na verbinden automatisch inlezen",
+  "Lire automatiquement après connexion"
+ ],
+ "Nach „Neu erzeugen“ die Konfiguration in den KI-Clients aktualisieren.": [
+  "After “Regenerate”, update the configuration in your AI clients.",
+  "Na „Opnieuw genereren” de configuratie in de AI-clients bijwerken.",
+  "Après « Régénérer », mettre à jour la configuration des clients IA."
+ ],
+ "Nachbarn": [
+  "Neighbors",
+  "Buren",
+  "Voisins"
+ ],
+ "Nachbarn von {0}": [
+  "Neighbors of {0}",
+  "Buren van {0}",
+  "Voisins de {0}"
+ ],
+ "Neu": [
+  "New",
+  "Nieuw",
+  "Nouveau"
+ ],
+ "Neu erzeugen": [
+  "Regenerate",
+  "Opnieuw genereren",
+  "Régénérer"
+ ],
+ "Neuer Wert": [
+  "New value",
+  "Nieuwe waarde",
+  "Nouvelle valeur"
+ ],
+ "Neustart": [
+  "Restart",
+  "Herstart",
+  "Redémarrer"
+ ],
+ "Nicht verbunden": [
+  "Not connected",
+  "Niet verbonden",
+  "Non connecté"
+ ],
+ "Noch kein Backup erstellt.": [
+  "No backup created yet.",
+  "Nog geen back-up gemaakt.",
+  "Aucune sauvegarde pour l’instant."
+ ],
+ "Noch keine MeshCore-Nodes gefunden …": [
+  "No MeshCore nodes found yet …",
+  "Nog geen MeshCore-nodes gevonden …",
+  "Aucun nœud MeshCore trouvé pour l’instant …"
+ ],
+ "Noch nichts eingelesen.": [
+  "Nothing read yet.",
+  "Nog niets ingelezen.",
+  "Rien lu pour l’instant."
+ ],
+ "Node, Funk, Firmware": [
+  "Node, radio, firmware",
+  "Node, radio, firmware",
+  "Nœud, radio, firmware"
+ ],
+ "Normale Aktionen laufen ohne Rückfrage. Kritische (Funkparameter, Sendeleistung, Weiterleitung, Neustart) brauchen trotzdem immer dein OK.": [
+  "Normal actions run without asking. Critical ones (radio parameters, TX power, forwarding, reboot) always need your OK.",
+  "Normale acties lopen zonder vraag. Kritieke (radioparameters, zendvermogen, doorsturen, herstart) hebben altijd jouw OK nodig.",
+  "Les actions normales s’exécutent sans confirmation. Les critiques (paramètres radio, puissance, relais, redémarrage) exigent toujours ton accord."
+ ],
+ "Nur lesen": [
+  "Read only",
+  "Alleen lezen",
+  "Lecture seule"
+ ],
+ "Ohne Antwort wird die Aktion in {0} s automatisch abgelehnt.": [
+  "Without an answer the action is denied automatically in {0} s.",
+  "Zonder antwoord wordt de actie over {0} s automatisch geweigerd.",
+  "Sans réponse, l’action sera refusée automatiquement dans {0} s."
+ ],
+ "PIN (6 Ziffern)": [
+  "PIN (6 digits)",
+  "Pincode (6 cijfers)",
+  "PIN (6 chiffres)"
+ ],
+ "PIN-Code": [
+  "PIN code",
+  "Pincode",
+  "Code PIN"
+ ],
+ "Passwort (leer = gespeichertes)": [
+  "Password (empty = saved one)",
+  "Wachtwoord (leeg = opgeslagen)",
+  "Mot de passe (vide = enregistré)"
+ ],
+ "Passwort auf diesem Rechner merken": [
+  "Remember password on this computer",
+  "Wachtwoord op deze computer onthouden",
+  "Mémoriser le mot de passe sur cet ordinateur"
+ ],
+ "Port": [
+  "Port",
+  "Poort",
+  "Port"
+ ],
+ "Protokoll": [
+  "Log",
+  "Logboek",
+  "Journal"
+ ],
+ "Public Key": [
+  "Public key",
+  "Publieke sleutel",
+  "Clé publique"
+ ],
+ "Remote-Admin über LoRa": [
+  "Remote admin via LoRa",
+  "Remote-admin via LoRa",
+  "Admin à distance via LoRa"
+ ],
+ "Remote-Admin über {0}": [
+  "Remote admin via {0}",
+  "Remote-admin via {0}",
+  "Admin à distance via {0}"
+ ],
+ "Remote-Repeater": [
+  "Remote repeater",
+  "Remote-repeater",
+  "Répéteur distant"
+ ],
+ "Repeater (USB direkt)": [
+  "Repeater (USB direct)",
+  "Repeater (USB direct)",
+  "Répéteur (USB direct)"
+ ],
+ "Repeater bereit: {0}": [
+  "Repeater ready: {0}",
+  "Repeater gereed: {0}",
+  "Répéteur prêt : {0}"
+ ],
+ "Repeater gewählt": [
+  "Repeater selected",
+  "Repeater gekozen",
+  "Répéteur choisi"
+ ],
+ "Repeater im Companion ({0})": [
+  "Repeaters in companion ({0})",
+  "Repeaters in companion ({0})",
+  "Répéteurs du companion ({0})"
+ ],
+ "Repeater per USB verbinden oder über Companion einloggen": [
+  "Connect a repeater via USB or log in via companion",
+  "Repeater via USB verbinden of via companion inloggen",
+  "Connecter un répéteur via USB ou se connecter via le companion"
+ ],
+ "Repeater · USB direkt": [
+  "Repeater · USB direct",
+  "Repeater · USB direct",
+  "Répéteur · USB direct"
+ ],
+ "Repeater „{0}“ wirklich neu starten?": [
+  "Really restart repeater “{0}”?",
+  "Repeater „{0}” echt herstarten?",
+  "Vraiment redémarrer le répéteur « {0} » ?"
+ ],
+ "SNR": [
+  "SNR",
+  "SNR",
+  "SNR"
+ ],
+ "Schreibschutz für KI-Aktionen": [
+  "Write protection for AI actions",
+  "Schrijfbeveiliging voor AI-acties",
+  "Protection en écriture des actions IA"
+ ],
+ "Sendeleistung": [
+  "TX power",
+  "Zendvermogen",
+  "Puissance d’émission"
+ ],
+ "Senden": [
+  "Send",
+  "Versturen",
+  "Envoyer"
+ ],
+ "Sprache": [
+  "Language",
+  "Taal",
+  "Langue"
+ ],
+ "Sprache, Design, Info": [
+  "Language, design, info",
+  "Taal, ontwerp, info",
+  "Langue, design, infos"
+ ],
+ "Stand: {0}": [
+  "As of: {0}",
+  "Stand: {0}",
+  "État : {0}"
+ ],
+ "Status": [
+  "Status",
+  "Status",
+  "État"
+ ],
+ "Stimmt dieser Code mit der Anzeige am Node überein?": [
+  "Does this code match the one shown on the node?",
+  "Komt deze code overeen met de weergave op de node?",
+  "Ce code correspond-il à celui affiché sur le nœud ?"
+ ],
+ "Streng sequentiell: Der nächste Befehl startet erst nach Antwort oder Timeout. ↑/↓ blättert im Verlauf.": [
+  "Strictly sequential: the next command starts only after a reply or timeout. ↑/↓ browses the history.",
+  "Strikt sequentieel: het volgende commando start pas na antwoord of time-out. ↑/↓ bladert door de geschiedenis.",
+  "Strictement séquentiel : la commande suivante ne part qu’après réponse ou délai. ↑/↓ parcourt l’historique."
+ ],
+ "Stromversorgung": [
+  "Power supply",
+  "Voeding",
+  "Alimentation"
+ ],
+ "Suchen (Name oder Key)": [
+  "Search (name or key)",
+  "Zoeken (naam of sleutel)",
+  "Rechercher (nom ou clé)"
+ ],
+ "Suche…": [
+  "Scanning…",
+  "Zoeken…",
+  "Recherche…"
+ ],
+ "System": [
+  "System",
+  "Systeem",
+  "Système"
+ ],
+ "Test mit curl (JSON-RPC)": [
+  "Test with curl (JSON-RPC)",
+  "Test met curl (JSON-RPC)",
+  "Test avec curl (JSON-RPC)"
+ ],
+ "Tool: {0}": [
+  "Tool: {0}",
+  "Tool: {0}",
+  "Outil : {0}"
+ ],
+ "Tools": [
+  "Tools",
+  "Tools",
+  "Outils"
+ ],
+ "USB direkt": [
+  "USB direct",
+  "USB direct",
+  "USB direct"
+ ],
+ "USB-Seriell": [
+  "USB serial",
+  "USB-serieel",
+  "Série USB"
+ ],
+ "USB-Seriell & Bluetooth LE": [
+  "USB serial & Bluetooth LE",
+  "USB-serieel & Bluetooth LE",
+  "Série USB & Bluetooth LE"
+ ],
+ "Uhrzeit": [
+  "Clock",
+  "Tijd",
+  "Heure"
+ ],
+ "Variable": [
+  "Variable",
+  "Variabele",
+  "Variable"
+ ],
+ "Variable (z. B. advert.interval)": [
+  "Variable (e.g. advert.interval)",
+  "Variabele (bijv. advert.interval)",
+  "Variable (p. ex. advert.interval)"
+ ],
+ "Verbergen": [
+  "Hide",
+  "Verbergen",
+  "Masquer"
+ ],
+ "Verbinde …": [
+  "Connecting …",
+  "Verbinden …",
+  "Connexion …"
+ ],
+ "Verbinde…": [
+  "Connecting…",
+  "Verbinden…",
+  "Connexion…"
+ ],
+ "Verbindung": [
+  "Connection",
+  "Verbinding",
+  "Connexion"
+ ],
+ "Verbindung, CLI & System": [
+  "Connection, CLI & system",
+  "Verbinding, CLI & systeem",
+  "Connexion, CLI & système"
+ ],
+ "Verbunden": [
+  "Connected",
+  "Verbonden",
+  "Connecté"
+ ],
+ "Verbunden ({0})": [
+  "Connected ({0})",
+  "Verbonden ({0})",
+  "Connecté ({0})"
+ ],
+ "Vergleicht die Datei mit den aktuellen Werten des Repeaters und sendet nur Abweichungen. Funkparameter und Sendeleistung kommen zuletzt.": [
+  "Compares the file with the repeater’s current values and sends only differences. Radio parameters and TX power come last.",
+  "Vergelijkt het bestand met de huidige waarden van de repeater en stuurt alleen verschillen. Radioparameters en zendvermogen komen als laatste.",
+  "Compare le fichier aux valeurs actuelles du répéteur et n’envoie que les différences. Paramètres radio et puissance en dernier."
+ ],
+ "Version": [
+  "Version",
+  "Versie",
+  "Version"
+ ],
+ "Verwerfen": [
+  "Discard",
+  "Verwerpen",
+  "Abandonner"
+ ],
+ "Vorschau": [
+  "Preview",
+  "Voorbeeld",
+  "Aperçu"
+ ],
+ "Wechselt nach Verbindung bzw. Login in den passenden Bereich und liest Werte und Diagnose ein.": [
+  "After connecting or logging in, switches to the matching area and reads values and diagnostics.",
+  "Schakelt na verbinden of inloggen naar het juiste gebied en leest waarden en diagnose in.",
+  "Après connexion ou login, bascule vers la zone adaptée et lit valeurs et diagnostic."
+ ],
+ "Weiterleitung des Repeaters wird geändert.": [
+  "The repeater’s forwarding will be changed.",
+  "Het doorsturen van de repeater wordt gewijzigd.",
+  "Le relais du répéteur sera modifié."
+ ],
+ "Wert setzen": [
+  "Set value",
+  "Waarde instellen",
+  "Définir une valeur"
+ ],
+ "Werte lesen & setzen": [
+  "Read & set values",
+  "Waarden lezen & instellen",
+  "Lire & définir les valeurs"
+ ],
+ "Werte von {0}": [
+  "Values of {0}",
+  "Waarden van {0}",
+  "Valeurs de {0}"
+ ],
+ "Wird nach dem Verbinden automatisch eingelesen.": [
+  "Read automatically after connecting.",
+  "Wordt na het verbinden automatisch ingelezen.",
+  "Lu automatiquement après la connexion."
+ ],
+ "Zero-Hop-Advert": [
+  "Zero-hop advert",
+  "Zero-hop-advert",
+  "Advert 0 saut"
+ ],
+ "Ziel-Repeater": [
+  "Target repeater",
+  "Doelrepeater",
+  "Répéteur cible"
+ ],
+ "Zugriffs-Token": [
+  "Access token",
+  "Toegangstoken",
+  "Jeton d’accès"
+ ],
+ "Zuletzt gehört": [
+  "Last heard",
+  "Laatst gehoord",
+  "Dernière écoute"
+ ],
+ "Zusätzlich {0} Regionen-Befehle.": [
+  "Plus {0} region commands.",
+  "Plus {0} regio-commando's.",
+  "En plus, {0} commandes de région."
+ ],
+ "aktiv": [
+  "active",
+  "actief",
+  "actif"
+ ],
+ "aus": [
+  "off",
+  "uit",
+  "désactivé"
+ ],
+ "davon Repeater": [
+  "of which repeaters",
+  "waarvan repeaters",
+  "dont répéteurs"
+ ],
+ "getrennt": [
+  "disconnected",
+  "verbroken",
+  "déconnecté"
+ ],
+ "immer aktiv": [
+  "always active",
+  "altijd actief",
+  "toujours actif"
+ ],
+ "kein BlueZ-Adapter": [
+  "no BlueZ adapter",
+  "geen BlueZ-adapter",
+  "aucun adaptateur BlueZ"
+ ],
+ "lesen": [
+  "read",
+  "lezen",
+  "lecture"
+ ],
+ "steuern · geschützt": [
+  "control · protected",
+  "sturen · beveiligd",
+  "commande · protégé"
+ ],
+ "verbunden": [
+  "connected",
+  "verbonden",
+  "connecté"
+ ],
+ "vor {0} Tagen": [
+  "{0} days ago",
+  "{0} dagen geleden",
+  "il y a {0} jours"
+ ],
+ "vor {0} h": [
+  "{0} h ago",
+  "{0} u geleden",
+  "il y a {0} h"
+ ],
+ "vor {0} min": [
+  "{0} min ago",
+  "{0} min geleden",
+  "il y a {0} min"
+ ],
+ "vor {0} s": [
+  "{0} s ago",
+  "{0} s geleden",
+  "il y a {0} s"
+ ],
+ "wird erkannt …": [
+  "detecting …",
+  "wordt herkend …",
+  "détection …"
+ ],
+ "{0} Anfragen": [
+  "{0} requests",
+  "{0} verzoeken",
+  "{0} requêtes"
+ ],
+ "{0} Befehle werden an den Repeater gesendet.": [
+  "{0} commands will be sent to the repeater.",
+  "{0} commando's worden naar de repeater gestuurd.",
+  "{0} commandes seront envoyées au répéteur."
+ ],
+ "{0} Einträge": [
+  "{0} entries",
+  "{0} items",
+  "{0} entrées"
+ ],
+ "{0} Geräte": [
+  "{0} devices",
+  "{0} apparaten",
+  "{0} appareils"
+ ],
+ "{0} Werte eingespielt.": [
+  "{0} values restored.",
+  "{0} waarden teruggezet.",
+  "{0} valeurs restaurées."
+ ],
+ "{0} Werte unverändert · nicht eingespielt: {1}": [
+  "{0} values unchanged · not restored: {1}",
+  "{0} waarden ongewijzigd · niet teruggezet: {1}",
+  "{0} valeurs inchangées · non restaurées : {1}"
+ ],
+ "{0} eingespielt, {1} fehlgeschlagen: {2}": [
+  "{0} restored, {1} failed: {2}",
+  "{0} teruggezet, {1} mislukt: {2}",
+  "{0} restaurées, {1} en échec : {2}"
+ ],
+ "{0} weitere Anfragen warten.": [
+  "{0} more requests waiting.",
+  "Nog {0} verzoeken wachten.",
+  "{0} autres requêtes en attente."
+ ],
+ "Änderungen am Repeater": [
+  "Changes to the repeater",
+  "Wijzigingen aan de repeater",
+  "Modifications du répéteur"
+ ],
+ "Über LoRa ist jeder Wert eine eigene Funkabfrage (einige Sekunden pro Wert).": [
+  "Over LoRa each value is a separate radio query (a few seconds per value).",
+  "Via LoRa is elke waarde een eigen radiovraag (enkele seconden per waarde).",
+  "Via LoRa, chaque valeur est une requête radio distincte (quelques secondes chacune)."
+ ],
+ "Über meshchōsei": [
+  "About meshchōsei",
+  "Over meshchōsei",
+  "À propos de meshchōsei"
+ ],
+ "Übernehmen": [
+  "Apply",
+  "Toepassen",
+  "Appliquer"
+ ]
+}

@@ -14,6 +14,13 @@ usbSerial = "3.8.0"
 # Nordic Android DFU Library: 2.8.0 ist die neueste Version ohne Kotlin-2.x-Abhängigkeit (Projekt: Kotlin 1.9)
 nordicDfu = "2.8.0"
 junit = "4.13.2"
+# --- meshchōsei v2.0 Linux-Desktop (:desktop, Ordner linux/) ---
+# Compose Multiplatform 1.6.11 ist die letzte Linie für Kotlin 1.9.24 (Compiler 1.5.14) – gleiche Kotlin-Version wie die Android-App
+composeMultiplatform = "1.6.11"
+jserialcomm = "2.11.4"
+bluezDbus = "0.3.5"
+dbusJava = "5.2.0"
+orgJson = "20240303"
 extJunit = "1.1.5"
 espressoCore = "3.5.1"
 
@@ -34,6 +41,14 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 usb-serial-android = { group = "com.github.mik3y", name = "usb-serial-for-android", version.ref = "usbSerial" }
 nordic-dfu = { group = "no.nordicsemi.android", name = "dfu", version.ref = "nordicDfu" }
 
+# Desktop (:desktop)
+jserialcomm = { group = "com.fazecast", name = "jSerialComm", version.ref = "jserialcomm" }
+bluez-dbus = { group = "com.github.hypfvieh", name = "bluez-dbus", version.ref = "bluezDbus" }
+dbus-java-transport-native = { group = "com.github.hypfvieh", name = "dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
+org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "extJunit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
@@ -41,3 +56,5 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

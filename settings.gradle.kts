@@ -22,3 +22,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "RepeaterConfigurator"
 include(":app")
+
+// meshchōsei v2.0: Linux-Desktop-App (Compose for Desktop). Quellcode in linux/, teilt Protokoll/Parser/Theme mit :app
+include(":desktop")
+project(":desktop").projectDir = file("linux")

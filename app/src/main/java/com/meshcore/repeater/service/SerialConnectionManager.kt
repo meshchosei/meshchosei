@@ -294,6 +294,22 @@ class SerialConnectionManager(
         disconnect()
     }
 
+    /**
+     * v1.28: DTR kurz fallen lassen, ohne den Port zu schließen. ZephCore beendet damit eine versehentlich als Text-CLI
+     * begonnene USB-Sitzung (siehe [com.meshcore.repeater.model.ZephCoreUsbRules]). Blockierend – nur auf Dispatchers.IO.
+     */
+    fun resetDtr() {
+        val port = usbSerialPort ?: return
+        try {
+            port.dtr = false
+            Thread.sleep(com.meshcore.repeater.model.ZephCoreUsbRules.DTR_LOW_MS)
+            port.dtr = true
+            Thread.sleep(com.meshcore.repeater.model.ZephCoreUsbRules.DTR_SETTLE_MS)
+        } catch (e: Exception) {
+            Log.w(TAG, "DTR-Reset fehlgeschlagen", e)
+        }
+    }
+
     fun disconnect() {
         generation++ // noch wartende Schreibvorgänge der alten Verbindung verwerfen
         connectedDeviceId = null

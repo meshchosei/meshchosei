@@ -1,0 +1,170 @@
+package com.meshcore.desktop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.meshcore.desktop.AppController
+import com.meshcore.repeater.i18n.tr
+import com.meshcore.repeater.ui.components.BusyButton
+import com.meshcore.repeater.ui.components.InlineRefreshIcon
+import com.meshcore.repeater.ui.theme.BauhausCornerShape
+import com.meshcore.repeater.ui.theme.LocalBauhausColors
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+@Composable
+fun CompanionInfoScreen(app: AppController) {
+    val s by app.session.state.collectAsState()
+    val bc = LocalBauhausColors.current
+    val c = s.companion
+    Row(horizontalArrangement = CardSpacing) {
+        BauhausCard(Modifier.weight(1f), title = tr("Companion-Node"), edge = bc.cobalt) {
+            KeyValueRow(tr("Name"), c?.name)
+            KeyValueRow(tr("Public Key"), c?.publicKeyHex?.chunked(16)?.joinToString("\n"), mono = true)
+            KeyValueRow(tr("Modell"), c?.model)
+            KeyValueRow(tr("Firmware"), c?.firmwareVersion)
+            com.meshcore.repeater.model.BoardDatabase.match(c?.model)?.let {
+                KeyValueRow(tr("Hardware"), "${it.displayName} · ${it.mcu} · ${it.transceiver}")
+            }
+            KeyValueRow(tr("Akku"), s.companionBatteryMv?.let { String.format(Locale.US, "%.2f V (%d mV)", it / 1000.0, it) })
+            KeyValueRow(tr("Build-Datum"), c?.buildDate)
+            KeyValueRow(tr("Protokoll"), c?.protocolVersion?.toString())
+            KeyValueRow(tr("Verbindung"), s.portLabel, mono = true)
+        }
+        BauhausCard(Modifier.weight(1f), title = tr("Funk"), edge = bc.cobalt) {
+            KeyValueRow(tr("Frequenz"), c?.freqMhz?.let { String.format(Locale.US, "%.3f MHz", it) })
+            KeyValueRow(tr("Bandbreite"), c?.bwKhz?.let { String.format(Locale.US, "%.1f kHz", it) })
+            KeyValueRow("SF / CR", if (c?.sf != null) "SF${c.sf} · 4/${c.cr}" else null)
+            KeyValueRow(tr("Sendeleistung"), c?.txPowerDbm?.let { "$it dBm (max ${c.maxTxPowerDbm ?: "?"})" })
+            KeyValueRow(tr("Kontakte"), "${s.contacts.size}${c?.maxContacts?.let { " / $it" } ?: ""}")
+            KeyValueRow(tr("davon Repeater"), s.contacts.count { it.isRepeater }.toString())
+        }
+    }
+}
+
+@Composable
+fun RemoteLoginScreen(app: AppController) {
+    val s by app.session.state.collectAsState()
+    val bc = LocalBauhausColors.current
+    val scope = rememberCoroutineScope()
+    var filter by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var remember by remember { mutableStateOf(false) }
+    val passwordFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val repeaters = s.contacts.filter { it.isRepeater && (filter.isBlank() || it.name.contains(filter, true) || it.pubKeyHex.startsWith(filter, true)) }
+
+    Row(horizontalArrangement = CardSpacing) {
+        BauhausCard(Modifier.weight(1.2f).fillMaxHeight(), title = tr("Repeater im Companion ({0})", repeaters.size), edge = bc.cobalt, trailing = {
+            InlineRefreshIcon(onClick = { scope.launch { app.session.refreshContacts() } }, busy = s.contactsLoading)
+        }) {
+            OutlinedTextField(filter, { filter = it }, label = { Text(tr("Suchen (Name oder Key)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
+            Gap(8)
+            KeyboardList(
+                items = repeaters,
+                selectedIndex = repeaters.indexOfFirst { it.pubKeyHex == s.target?.pubKeyHex },
+                key = { it.pubKeyHex },
+                onSelect = { i -> repeaters.getOrNull(i)?.let { if (it.pubKeyHex != s.target?.pubKeyHex) { app.session.selectTarget(it); password = "" } } },
+                onEnter = { runCatching { passwordFocus.requestFocus() } },
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            ) { r, sel, select ->
+                    Row(
+                        Modifier.fillMaxWidth().background(if (sel) bc.cobalt.copy(alpha = 0.16f) else Color.Transparent)
+                            .clickable { select() }.padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(width = 3.dp, height = 30.dp).background(if (sel) bc.cobalt else Color.Transparent))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.name, fontWeight = FontWeight.Medium)
+                            Text(r.pubKeyHex.take(12), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (app.session.hasSavedPassword(r)) Text("🔑", fontSize = 12.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (r.outPathLen < 0 || r.outPathLen == 0xFF) tr("Flood") else tr("{0} Hops", r.outPathLen), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+            }
+        }
+        ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
+            val loginEdge = when { s.loggedIn -> bc.successGreen; s.target != null -> bc.cobalt; else -> MaterialTheme.colorScheme.outline }
+            BauhausCard(title = tr("Admin-Login"), edge = loginEdge) {
+                val t = s.target
+                if (t == null) {
+                    HintText(tr("Links einen Repeater auswählen."))
+                } else {
+                    Text(t.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(t.pubKeyHex.take(24) + "…", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Gap()
+                    val saved = app.session.hasSavedPassword(t)
+                    OutlinedTextField(password, { password = it }, label = { Text(if (saved) tr("Passwort (leer = gespeichertes)") else tr("Admin-Passwort")) },
+                        modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = BauhausCornerShape)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(remember, { remember = it }, colors = CheckboxDefaults.colors(checkedColor = bc.cobalt))
+                        Text(tr("Passwort auf diesem Rechner merken"), fontSize = 13.sp)
+                    }
+                    Gap(6)
+                    BusyButton(
+                        busy = s.loggingIn,
+                        onClick = { scope.launch { app.session.loginRepeater(t.pubKeyHex, password.ifEmpty { null }, remember) } },
+                        containerColor = bc.signalRed, busyText = tr("Login läuft…"), modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text(if (s.loggedIn) tr("Erneut einloggen") else tr("Einloggen"), fontWeight = FontWeight.Bold) }
+                    Gap(8)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StatusChip(s.loginStatus.ifBlank { "—" }.let { tr(it) }, if (s.loggedIn) bc.successGreen else bc.cobalt)
+                    }
+                    s.lastError?.let { Gap(6); HintText(tr(it), bc.signalRed) }
+                }
+            }
+            BauhausCard(title = tr("Hinweis")) {
+                HintText(tr("Das Login läuft über LoRa und kann bei mehreren Hops bis zu 45 s dauern. Eingeloggt ist die Sitzung erst mit der Bestätigung des Repeaters – danach wird der Bereich „Repeater“ im Menü grün."))
+                Gap(6)
+                HintText(tr("Gespeicherte Passwörter kann die KI-Brücke nutzen, ohne sie je zu sehen (login_repeater ohne password)."))
+            }
+        }
+    }
+}
+
+/** Kleine leere Fläche mit Rahmen (Platzhalter für leere Listen). */
+@Composable
+fun EmptyBox(text: String) {
+    Box(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, BauhausCornerShape).padding(20.dp), contentAlignment = Alignment.Center) {
+        HintText(text)
+    }
+}
+
