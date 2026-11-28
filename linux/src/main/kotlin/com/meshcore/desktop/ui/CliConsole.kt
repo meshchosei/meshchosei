@@ -118,7 +118,7 @@ fun CliScreen(app: AppController) {
                 Spacer(Modifier.height(6.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                CompactTextField(
                     input, { input = it }, singleLine = true, shape = BauhausCornerShape,
                     label = { Text(tr("Befehl an {0}", s.repeaterName)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
@@ -136,7 +136,7 @@ fun CliScreen(app: AppController) {
                     }
                 )
                 Spacer(Modifier.width(12.dp))
-                BusyButton(busy = busy, onClick = { send() }, containerColor = bc.signalRed, busyText = null, modifier = Modifier.height(56.dp)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
+                BusyButton(busy = busy, onClick = { send() }, containerColor = bc.signalRed, busyText = null, modifier = Modifier.height(CONTROL_HEIGHT)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
             }
             Gap(4)
             explained?.let { e ->
@@ -219,7 +219,7 @@ fun CliHelpPanel(usbDirect: Boolean, modifier: Modifier = Modifier, onPick: (Str
     var filter by remember { mutableStateOf("") }
     val entries = remember(filter, usbDirect) { CliConsoleRules.helpList(filter, usbDirect) { tr(it) } }
     BauhausCard(modifier, title = tr("Befehls-Hilfe"), edge = bc.successGreen) {
-        OutlinedTextField(filter, { filter = it }, label = { Text(tr("Befehl oder Stichwort suchen")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
+        CompactTextField(filter, { filter = it }, label = { Text(tr("Befehl oder Stichwort suchen")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
         Gap(6)
         if (entries.isEmpty()) EmptyBox(tr("Kein passender Befehl."))
         ScrollColumn(Modifier.fillMaxWidth().weight(1f)) {

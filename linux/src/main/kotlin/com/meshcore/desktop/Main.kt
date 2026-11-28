@@ -36,7 +36,6 @@ import com.meshcore.desktop.mcp.StdioProxy
 import com.meshcore.desktop.settings.PreferencesSettings
 import com.meshcore.desktop.ui.AboutScreen
 import com.meshcore.desktop.ui.AiBridgeScreen
-import com.meshcore.desktop.ui.NearbyScreen
 import com.meshcore.desktop.ui.OtaScreen
 import com.meshcore.desktop.ui.PasswordScreen
 import com.meshcore.desktop.ui.RepeaterClockScreen
@@ -75,7 +74,7 @@ fun main(args: Array<String>) {
     val settings = PreferencesSettings()
     if ("--mcp-stdio" in args) { StdioProxy.run(settings); return }
     if ("--version" in args) { println("meshchosei ${AppVersion.NAME}"); return }
-    if ("--selftest" in args) { kotlin.system.exitProcess(SelfTest.run()) }
+    if ("--selftest" in args) { kotlin.system.exitProcess(SelfTest.run(network = "--net" in args)) }
 
     I18n.init(); I18n.initDesktopExtras()
     I18n.language = LanguageCode.effective(settings.language, Locale.getDefault().language)
@@ -102,6 +101,7 @@ fun main(args: Array<String>) {
                 // Dunkelmodus schwarz auf Carbon. Deshalb Standard-Schriftfarbe = onBackground (hell im Dark Mode).
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
                     AppRoot(app, window, theme) { theme = it; settings.themeMode = it }
+                    com.meshcore.desktop.ui.FirstStartDisclaimer(settings, onQuit = { app.shutdown(); exitApplication() })
                 }
             }
         }
@@ -150,12 +150,12 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
                     Screen.SETTINGS -> SettingsScreen(app, theme, onThemeChange)
                     Screen.COMPANION_INFO -> CompanionInfoScreen(app)
                     Screen.REMOTE_LOGIN -> RemoteLoginScreen(app)
-                    Screen.REPEATER_CONFIG -> RepeaterConfigScreen(app)
+                    Screen.REPEATER_CONFIG -> RepeaterConfigScreen(app, onOpenMap = { selected = Screen.POSITION })
                     Screen.NEIGHBORS -> NeighborsScreen(app)
                     Screen.CLI -> CliScreen(app)
                     Screen.BACKUP -> BackupScreen(app, window)
                     Screen.ABOUT -> AboutScreen(app)
-                    Screen.NEARBY -> NearbyScreen(app, onGoToLogin = { selected = Screen.REMOTE_LOGIN })
+                    Screen.POSITION -> com.meshcore.desktop.ui.PositionScreen(app)
                     Screen.CLOCK -> RepeaterClockScreen(app)
                     Screen.PASSWORDS -> PasswordScreen(app)
                     Screen.OTA -> OtaScreen(app, window)

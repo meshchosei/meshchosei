@@ -17,7 +17,7 @@ import com.meshcore.desktop.ui.AboutScreen
 import com.meshcore.desktop.ui.NearbyRow
 import com.meshcore.desktop.ui.CliScreen
 import com.meshcore.desktop.ui.LogScreen
-import com.meshcore.desktop.ui.NearbyScreen
+import com.meshcore.desktop.ui.NearbyRepeatersCard
 import com.meshcore.desktop.ui.OtaScreen
 import com.meshcore.desktop.ui.PasswordScreen
 import com.meshcore.desktop.ui.RemoteLoginScreen
@@ -94,7 +94,7 @@ class NewScreensRenderTest {
     }
 
     @Test fun nearbyWithoutCompanionDisablesSearch() {
-        show { NearbyScreen(app) {} }
+        show { NearbyRepeatersCard(app, Modifier.size(900.dp, 500.dp)) }
         rule.onNodeWithText("Suchen").assertIsNotEnabled()
         rule.onNodeWithText("REPEATER IN DER NÄHE (0)").assertIsDisplayed()
     }

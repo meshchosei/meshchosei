@@ -7,6 +7,16 @@ import java.util.prefs.Preferences
 interface DesktopSettings {
     fun get(key: String): String?
     fun put(key: String, value: String?)
+    /** Alle gespeicherten Schlüssel (für den Debug-Bericht: gespeicherte Passwörter schwärzen). */
+    fun keys(): Collection<String> = emptyList()
+
+    /** Alle auf diesem Rechner gespeicherten Repeater-Passwörter – nur zum Schwärzen, nie zur Ausgabe. */
+    fun savedPasswords(): List<String> = keys().filter { it.startsWith("pwd_") }.mapNotNull { get(it) }.filter { it.isNotEmpty() }
+
+    /** Haftungsausschluss bestätigt? Bis dahin erscheint er bei jedem Start (wie Android `disclaimer_accepted`). */
+    var disclaimerAccepted: Boolean
+        get() = get("disclaimer_accepted") == "true"
+        set(v) = put("disclaimer_accepted", v.toString())
 
     fun password(pubKeyHex: String): String? = get("pwd_${pubKeyHex.lowercase()}")?.takeIf { it.isNotEmpty() }
     fun setPassword(pubKeyHex: String, password: String?) = put("pwd_${pubKeyHex.lowercase()}", password)
@@ -49,6 +59,7 @@ interface DesktopSettings {
 
 class PreferencesSettings(private val prefs: Preferences = Preferences.userRoot().node("com/meshcore/desktop")) : DesktopSettings {
     override fun get(key: String): String? = prefs.get(key, null)
+    override fun keys(): Collection<String> = runCatching { prefs.keys().toList() }.getOrDefault(emptyList())
     override fun put(key: String, value: String?) {
         if (value == null) prefs.remove(key) else prefs.put(key, value)
         try { prefs.flush() } catch (_: Exception) {}
@@ -59,5 +70,6 @@ class PreferencesSettings(private val prefs: Preferences = Preferences.userRoot(
 class InMemorySettings : DesktopSettings {
     private val map = HashMap<String, String>()
     override fun get(key: String) = map[key]
+    override fun keys(): Collection<String> = map.keys.toList()
     override fun put(key: String, value: String?) { if (value == null) map.remove(key) else map[key] = value }
 }

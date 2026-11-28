@@ -18,14 +18,37 @@ object SelfTest {
         "java.awt.Window" to "java.desktop (Oberfläche)",
     )
 
+    /** HTTPS zu tile.openstreetmap.org braucht ECDHE/ECDSA (Provider „SunEC“, Modul jdk.crypto.ec). */
+    fun tlsEcAvailable(): Boolean = runCatching {
+        java.security.Security.getProvider("SunEC") != null && javax.crypto.KeyAgreement.getInstance("ECDH") != null &&
+            javax.net.ssl.SSLContext.getDefault().supportedSSLParameters.cipherSuites.any { it.contains("ECDHE") }
+    }.getOrDefault(false)
+
     fun missingClasses(): List<String> = REQUIRED.keys.filter { runCatching { Class.forName(it) }.isFailure }
 
-    fun run(): Int {
+    /** `--selftest --net`: lädt eine OSM-Kachel (prüft HTTPS + User-Agent im installierten Paket). Nur auf Anfrage. */
+    fun fetchOneTile(): String = runCatching {
+        val c = java.net.URL(com.meshcore.desktop.session.SlippyMap.tileUrl(5, 17, 10)).openConnection() as java.net.HttpURLConnection
+        c.setRequestProperty("User-Agent", com.meshcore.desktop.ui.TileCache.USER_AGENT)
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        try { "HTTP ${c.responseCode} ${c.contentType}" } finally { c.disconnect() }
+    }.getOrElse { "Fehler: ${it.javaClass.simpleName}: ${it.message}" }
+
+    fun run(network: Boolean = false): Int {
         var ok = true
         for ((cls, module) in REQUIRED) {
             val present = runCatching { Class.forName(cls) }.isSuccess
             println("${if (present) "OK  " else "FEHLT"} $module  ($cls)")
             ok = ok && present
+        }
+        val tls = tlsEcAvailable()
+        println("${if (tls) "OK  " else "FEHLT"} jdk.crypto.ec (HTTPS für OSM-Kartenkacheln)")
+        ok = ok && tls
+        if (network) {
+            val r = fetchOneTile()
+            val good = r.startsWith("HTTP 200")
+            println("${if (good) "OK  " else "FEHLT"} OSM-Kachel per HTTPS: $r")
+            ok = ok && good
         }
         val ble = runCatching { BleTransport.isAvailable() }.getOrElse { println("BLE-Fehler: ${it.javaClass.name}: ${it.message}"); false }
         println("${if (ble) "OK  " else "--  "} BlueZ-Adapter über D-Bus erreichbar")

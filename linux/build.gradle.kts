@@ -30,12 +30,16 @@ val sharedSources = listOf(
     // CLI-Referenz (firmware-geprüfte Befehlshilfe) und daraus abgeleitete Parameter-Typen/Bereiche für „Wert setzen“
     "com/meshcore/repeater/ui/screens/CliHelpData.kt",
     "com/meshcore/repeater/service/CliParamReference.kt",
+    // Debug-Bericht: Geheimnis-Filter der Android-App (rein, unit-getestet)
+    "com/meshcore/repeater/service/DebugReportBuilder.kt",
     "com/meshcore/repeater/ui/theme/Color.kt",
     "com/meshcore/repeater/ui/theme/Type.kt",
     "com/meshcore/repeater/ui/theme/BauhausTheme.kt",
     "com/meshcore/repeater/ui/components/BauhausControls.kt",
     "com/meshcore/repeater/ui/components/BusyButton.kt",
     "com/meshcore/repeater/ui/components/MeshchoseiLogo.kt",
+    // Haftungsausschluss (identisch zur Android-App, Texte über i18n.json)
+    "com/meshcore/repeater/ui/components/DisclaimerDialog.kt",
 )
 
 val syncSharedSources by tasks.registering(Sync::class) {
@@ -120,7 +124,7 @@ compose.desktop {
             //  java.sql, java.naming, java.management, java.instrument – von Bibliotheken (slf4j/dbus-java/Compose) genutzt
             // Prüfung am fertigen Bundle: linux/build/compose/binaries/main/app/meshchosei/bin/meshchosei --selftest
             modules(
-                "jdk.security.auth", "jdk.unsupported", "jdk.httpserver", "java.net.http", "java.prefs",
+                "jdk.security.auth", "jdk.unsupported", "jdk.httpserver", "java.net.http", "java.prefs", "jdk.crypto.ec",
                 "java.sql", "java.naming", "java.management", "java.instrument"
             )
 

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -63,6 +64,20 @@ class StableButtonSizeTest {
         rule.mainClock.advanceTimeBy(250)
         rule.onNodeWithText("Stopp").assertExists()
         assertEquals(idle, rule.onNodeWithTag("scan").fetchSemanticsNode().size)
+    }
+
+    /** Textfeld und Aktions-Button daneben: beide 40 dp, bündig (mit und ohne Beschriftung/Text). */
+    @Test fun textFieldsAndButtonsShareOneHeight() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { BauhausTheme(ThemeMode.DARK) { androidx.compose.foundation.layout.Column {
+            com.meshcore.desktop.ui.CompactTextField("", {}, label = { Text("Befehl an Berg") }, modifier = Modifier.testTag("f1"))
+            com.meshcore.desktop.ui.CompactTextField("52.520008", {}, label = { Text("Breitengrad (lat)") }, isError = true, modifier = Modifier.testTag("f2"))
+            com.meshcore.desktop.ui.CompactTextField("x", {}, modifier = Modifier.testTag("f3"))
+            BusyButton(busy = false, onClick = {}, containerColor = Color.Red, modifier = Modifier.testTag("b").height(com.meshcore.desktop.ui.CONTROL_HEIGHT)) { Text("Senden") }
+        } } }
+        rule.mainClock.advanceTimeByFrame()
+        val px = with(rule.density) { com.meshcore.desktop.ui.CONTROL_HEIGHT.roundToPx() }
+        for (t in listOf("f1", "f2", "f3", "b")) assertEquals(t, px, rule.onNodeWithTag(t).fetchSemanticsNode().size.height)
     }
 
     @Test fun headerShowsAtMostThreeQuietBadges() {

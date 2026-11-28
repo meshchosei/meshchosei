@@ -1834,16 +1834,6 @@
   "Repeaters live binnen bereik",
   "Répéteurs à portée en direct"
  ],
- "Über & Lizenz": [
-  "About & License",
-  "Over & licentie",
-  "À propos & licence"
- ],
- "Version, GPL-3.0, Quellcode": [
-  "Version, GPL-3.0, source code",
-  "Versie, GPL-3.0, broncode",
-  "Version, GPL-3.0, code source"
- ],
  "Sprache & Design": [
   "Language & theme",
   "Taal & thema",
@@ -2013,5 +2003,180 @@
   "Search both lists (name or key)",
   "Zoeken in beide lijsten (naam of key)",
   "Rechercher dans les deux listes (nom ou clé)"
+ ],
+ "Auf Karte wählen…": [
+  "Pick on map…",
+  "Op kaart kiezen…",
+  "Choisir sur la carte…"
+ ],
+ "Position per Klick auf der Karte setzen – speichert lat und lon zusammen.": [
+  "Set the position by clicking the map – saves lat and lon together.",
+  "Positie instellen door op de kaart te klikken – slaat lat en lon samen op.",
+  "Définir la position en cliquant sur la carte – enregistre lat et lon ensemble."
+ ],
+ "Offline – Koordinaten-Raster": [
+  "Offline – coordinate grid",
+  "Offline – coördinatenraster",
+  "Hors ligne – grille de coordonnées"
+ ],
+ "Karte": [
+  "Map",
+  "Kaart",
+  "Carte"
+ ],
+ "Ungefähre Startposition: Schwerpunkt von {0} bekannten Repeatern.": [
+  "Approximate start position: centre of {0} known repeaters.",
+  "Geschatte startpositie: zwaartepunt van {0} bekende repeaters.",
+  "Position de départ approximative : centre de {0} répéteurs connus."
+ ],
+ "Ungefähre Startposition: aus der Zeitzone ({0}).": [
+  "Approximate start position: from the time zone ({0}).",
+  "Geschatte startpositie: uit de tijdzone ({0}).",
+  "Position de départ approximative : d’après le fuseau horaire ({0})."
+ ],
+ "Ungefähre Startposition.": [
+  "Approximate start position.",
+  "Geschatte startpositie.",
+  "Position de départ approximative."
+ ],
+ "Klick setzt den Marker · Ziehen verschiebt · Mausrad, Doppelklick oder +/− zoomen.": [
+  "Click sets the marker · drag to pan · mouse wheel, double-click or +/− to zoom.",
+  "Klik plaatst de markering · slepen verschuift · muiswiel, dubbelklik of +/− zoomt.",
+  "Un clic place le repère · glisser déplace · molette, double-clic ou +/− pour zoomer."
+ ],
+ "Position von {0}": [
+  "Position of {0}",
+  "Positie van {0}",
+  "Position de {0}"
+ ],
+ "keine (0.0 / 0.0)": [
+  "none (0.0 / 0.0)",
+  "geen (0.0 / 0.0)",
+  "aucune (0.0 / 0.0)"
+ ],
+ "Befehle: {0}": [
+  "Commands: {0}",
+  "Commando’s: {0}",
+  "Commandes : {0}"
+ ],
+ "Gespeichert.": [
+  "Saved.",
+  "Opgeslagen.",
+  "Enregistré."
+ ],
+ "Fehlgeschlagen bei „{0}“: {1}": [
+  "Failed at “{0}”: {1}",
+  "Mislukt bij „{0}”: {1}",
+  "Échec à « {0} » : {1}"
+ ],
+ "GPS": [
+  "GPS",
+  "GPS",
+  "GPS"
+ ],
+ "Mit GPS ermittelt der Repeater seine Position selbst; eine hier gesetzte Position kann dann überschrieben werden.": [
+  "With GPS the repeater determines its own position; a position set here may then be overwritten.",
+  "Met GPS bepaalt de repeater zijn positie zelf; een hier ingestelde positie kan dan worden overschreven.",
+  "Avec le GPS, le répéteur détermine lui-même sa position ; une position définie ici peut alors être écrasée."
+ ],
+ "Kein GPS-Modul.": [
+  "No GPS module.",
+  "Geen GPS-module.",
+  "Pas de module GPS."
+ ],
+ "Position & Karte": [
+  "Position & map",
+  "Positie & kaart",
+  "Position & carte"
+ ],
+ "Koordinaten auf Karte wählen": [
+  "Pick coordinates on a map",
+  "Coördinaten op kaart kiezen",
+  "Choisir les coordonnées sur la carte"
+ ],
+ "Zentrieren": [
+  "Centre",
+  "Centreren",
+  "Centrer"
+ ],
+ "Position speichern": [
+  "Save position",
+  "Positie opslaan",
+  "Enregistrer la position"
+ ],
+ "Haftungsausschluss": [
+  "Disclaimer",
+  "Disclaimer",
+  "Avertissement"
+ ],
+ "Debug-Bericht in die Zwischenablage kopiert – einfach im GitHub-Issue einfügen.": [
+  "Debug report copied to the clipboard – simply paste it into the GitHub issue.",
+  "Debugrapport naar het klembord gekopieerd – plak hem gewoon in het GitHub-issue.",
+  "Rapport de débogage copié dans le presse-papiers – collez-le simplement dans l’issue GitHub."
+ ],
+ "Debug-Bericht fehlgeschlagen: {0}": [
+  "Debug report failed: {0}",
+  "Debugrapport mislukt: {0}",
+  "Échec du rapport de débogage : {0}"
+ ],
+ "Über": [
+  "About",
+  "Over",
+  "À propos"
+ ],
+ "Version, Lizenz, Fehler melden": [
+  "Version, licence, report a bug",
+  "Versie, licentie, fout melden",
+  "Version, licence, signaler un bug"
+ ],
+ "Beim Klick auf „Fehler melden“ wird zuerst ein anonymisierter Debug-Bericht gesammelt (ohne Passwörter, Schlüssel, Token, Namen und Standort) und in die Zwischenablage kopiert. GitHub öffnet sich erst nach deiner Bestätigung; gesendet wird nichts automatisch.": [
+  "Clicking “Report a bug” first collects an anonymised debug report (without passwords, keys, tokens, names and location) and copies it to the clipboard. GitHub only opens after you confirm; nothing is sent automatically.",
+  "Bij een klik op „Fout melden” wordt eerst een geanonimiseerd debugrapport verzameld (zonder wachtwoorden, sleutels, tokens, namen en locatie) en naar het klembord gekopieerd. GitHub opent pas na je bevestiging; er wordt niets automatisch verzonden.",
+  "Un clic sur « Signaler un bug » collecte d’abord un rapport de débogage anonymisé (sans mots de passe, clés, jetons, noms ni position) et le copie dans le presse-papiers. GitHub ne s’ouvre qu’après votre confirmation ; rien n’est envoyé automatiquement."
+ ],
+ "Debug-Bericht kopiert": [
+  "Debug report copied",
+  "Debugrapport gekopieerd",
+  "Rapport de débogage copié"
+ ],
+ "Der anonymisierte Debug-Bericht wurde in die Zwischenablage kopiert. Bitte füge ihn im nächsten Schritt auf GitHub einfach mit Strg + V ein.": [
+  "The anonymised debug report has been copied to the clipboard. In the next step, simply paste it on GitHub with Ctrl + V.",
+  "Het geanonimiseerde debugrapport is naar het klembord gekopieerd. Plak het in de volgende stap op GitHub gewoon met Ctrl + V.",
+  "Le rapport de débogage anonymisé a été copié dans le presse-papiers. À l’étape suivante, collez-le simplement sur GitHub avec Ctrl + V."
+ ],
+ "Erneut kopieren": [
+  "Copy again",
+  "Opnieuw kopiëren",
+  "Copier à nouveau"
+ ],
+ "Kopiert.": [
+  "Copied.",
+  "Gekopieerd.",
+  "Copié."
+ ],
+ "GitHub Issues öffnen": [
+  "Open GitHub issues",
+  "GitHub-issues openen",
+  "Ouvrir les issues GitHub"
+ ],
+ "Debug-Bericht erstellt": [
+  "Debug report created",
+  "Debugrapport gemaakt",
+  "Rapport de débogage créé"
+ ],
+ "Die Zwischenablage ist nicht verfügbar. Bitte den Bericht in der Vorschau markieren (Strg + A, Strg + C) und auf GitHub einfügen.": [
+  "The clipboard is not available. Please select the report in the preview (Ctrl + A, Ctrl + C) and paste it on GitHub.",
+  "Het klembord is niet beschikbaar. Selecteer het rapport in het voorbeeld (Ctrl + A, Ctrl + C) en plak het op GitHub.",
+  "Le presse-papiers n’est pas disponible. Sélectionnez le rapport dans l’aperçu (Ctrl + A, Ctrl + C) et collez-le sur GitHub."
+ ],
+ "Kopieren": [
+  "Copy",
+  "Kopiëren",
+  "Copier"
+ ],
+ "Kopieren fehlgeschlagen.": [
+  "Copy failed.",
+  "Kopiëren mislukt.",
+  "Échec de la copie."
  ]
 }

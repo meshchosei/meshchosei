@@ -136,14 +136,14 @@ fun ConnectionScreen(app: AppController) {
                 }
                 Gap()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(baud, { baud = it.filter(Char::isDigit).take(7) }, label = { Text(tr("Baudrate")) }, singleLine = true,
+                    CompactTextField(baud, { baud = it.filter(Char::isDigit).take(7) }, label = { Text(tr("Baudrate")) }, singleLine = true,
                         shape = BauhausCornerShape, modifier = Modifier.width(150.dp))
                     Spacer(Modifier.width(12.dp))
                     BusyButton(
                         busy = s.connecting && s.transport == TransportKind.USB_SERIAL,
                         onClick = { selected?.let { p -> scope.launch { app.session.connect(TransportKind.USB_SERIAL, p.id, baud.toIntOrNull() ?: 115200) } } },
                         containerColor = bc.signalRed, enabled = selected != null && !s.connecting, busyText = tr("Verbinde…"),
-                        modifier = Modifier.weight(1f).height(52.dp)
+                        modifier = Modifier.weight(1f).height(CONTROL_HEIGHT)
                     ) { Text(tr("Verbinden"), fontWeight = FontWeight.Bold) }
                 }
                 Gap(8)
@@ -215,7 +215,7 @@ fun BleScanButton(scanning: Boolean, enabled: Boolean, modifier: Modifier = Modi
     val bc = LocalBauhausColors.current
     Button(
         onClick = onClick, enabled = enabled || scanning, shape = BauhausCornerShape,
-        modifier = modifier.size(width = BLE_SCAN_BUTTON_WIDTH, height = 40.dp),
+        modifier = modifier.size(width = BLE_SCAN_BUTTON_WIDTH, height = CONTROL_HEIGHT),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = if (scanning) bc.signalRed else bc.cobalt, contentColor = Color.White)
     ) {
@@ -383,7 +383,7 @@ fun AiBridgeScreen(app: AppController) {
                 }
                 Gap()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(portText, { portText = it.filter(Char::isDigit).take(5) }, label = { Text(tr("Port")) }, singleLine = true,
+                    CompactTextField(portText, { portText = it.filter(Char::isDigit).take(5) }, label = { Text(tr("Port")) }, singleLine = true,
                         shape = BauhausCornerShape, modifier = Modifier.width(130.dp))
                     Spacer(Modifier.width(10.dp))
                     OutlinedButton(onClick = {

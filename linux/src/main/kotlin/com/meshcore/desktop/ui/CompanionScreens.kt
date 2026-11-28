@@ -113,7 +113,7 @@ fun RemoteLoginScreen(app: AppController) {
       Column(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = CardSpacing) {
         // 50/50: oben live gehörte Repeater, unten die Kontakte des Companions, dazwischen ein gemeinsames Suchfeld
         NearbyRepeatersCard(app, Modifier.fillMaxWidth().weight(1f), filter = filter, onPick = { dbl -> if (dbl) loginNow() else focusPassword() })
-        OutlinedTextField(filter, { filter = it }, label = { Text(tr("Suchen in beiden Listen (Name oder Key)")) }, singleLine = true,
+        CompactTextField(filter, { filter = it }, label = { Text(tr("Suchen in beiden Listen (Name oder Key)")) }, singleLine = true,
             shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
         BauhausCard(Modifier.fillMaxWidth().weight(1f), title = tr("Repeater im Companion ({0})", repeaters.size), edge = bc.cobalt, trailing = {
             InlineRefreshIcon(onClick = { scope.launch { app.session.refreshContacts() } }, busy = s.contactsLoading)
@@ -158,7 +158,7 @@ fun RemoteLoginScreen(app: AppController) {
                     Text(t.pubKeyHex.take(24) + "…", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Gap()
                     val saved = app.session.hasSavedPassword(t)
-                    OutlinedTextField(password, { password = it }, label = { Text(if (saved) tr("Passwort (leer = gespeichertes)") else tr("Admin-Passwort")) },
+                    CompactTextField(password, { password = it }, label = { Text(if (saved) tr("Passwort (leer = gespeichertes)") else tr("Admin-Passwort")) },
                         modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
                         singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = BauhausCornerShape)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +169,7 @@ fun RemoteLoginScreen(app: AppController) {
                     BusyButton(
                         busy = s.loggingIn,
                         onClick = { scope.launch { app.session.loginRepeater(t.pubKeyHex, password.ifEmpty { null }, remember) } },
-                        containerColor = bc.signalRed, busyText = tr("Login läuft…"), modifier = Modifier.fillMaxWidth().height(48.dp)
+                        containerColor = bc.signalRed, busyText = tr("Login läuft…"), modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)
                     ) { Text(if (s.loggedIn) tr("Erneut einloggen") else tr("Einloggen"), fontWeight = FontWeight.Bold) }
                     Gap(8)
                     Row(verticalAlignment = Alignment.CenterVertically) {

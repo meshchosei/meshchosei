@@ -139,3 +139,78 @@ fun HintText(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVar
 fun ColumnScope.Gap(h: Int = 12) = Spacer(Modifier.height(h.dp))
 
 val CardSpacing = Arrangement.spacedBy(14.dp)
+
+/** Einheitliche Desktop-Höhe für Textfelder und Aktions-Buttons (STYLE_GUIDE §6.12). */
+val CONTROL_HEIGHT = 40.dp
+
+/**
+ * Kompaktes Bauhaus-Textfeld (40 dp hoch, Innenabstand 12/8 dp) – ersetzt `OutlinedTextField`, dessen Material-3-
+ * Mindesthöhe von 56 dp auf dem Desktop klobig wirkt. Gleiche Parameter wie OutlinedTextField; die Beschriftung sitzt
+ * beim Tippen im Rahmen (Outlined-Stil).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun CompactTextField(
+    value: androidx.compose.ui.text.input.TextFieldValue,
+    onValueChange: (androidx.compose.ui.text.input.TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    label: (@Composable () -> Unit)? = null,
+    placeholder: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    singleLine: Boolean = true,
+    shape: androidx.compose.ui.graphics.Shape = BauhausCornerShape,
+) {
+    val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors()
+    val textColor = when { !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f); isError -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurface }
+    androidx.compose.foundation.text.BasicTextField(
+        value = value, onValueChange = onValueChange,
+        modifier = modifier.height(CONTROL_HEIGHT),
+        enabled = enabled, readOnly = readOnly, singleLine = singleLine, maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        textStyle = textStyle.merge(androidx.compose.ui.text.TextStyle(color = textColor)),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
+        visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
+        interactionSource = interaction,
+        decorationBox = { inner ->
+            androidx.compose.material3.OutlinedTextFieldDefaults.DecorationBox(
+                value = value.text, innerTextField = inner, enabled = enabled, singleLine = singleLine,
+                visualTransformation = visualTransformation, interactionSource = interaction, isError = isError,
+                label = label?.let { l -> { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.bodyMedium) { l() } } },
+                placeholder = placeholder, colors = colors,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                container = { androidx.compose.material3.OutlinedTextFieldDefaults.ContainerBox(enabled, isError, interaction, colors, shape) }
+            )
+        }
+    )
+}
+
+/** String-Variante von [CompactTextField]. */
+@Composable
+fun CompactTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    label: (@Composable () -> Unit)? = null,
+    placeholder: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    singleLine: Boolean = true,
+    shape: androidx.compose.ui.graphics.Shape = BauhausCornerShape,
+) {
+    // TextFieldValue intern halten, damit die Cursorposition beim Tippen erhalten bleibt
+    var tfv by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
+    val shown = if (tfv.text == value) tfv else tfv.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
+    CompactTextField(shown, { v -> tfv = v; if (v.text != value) onValueChange(v.text) }, modifier, enabled, readOnly, textStyle, label, placeholder,
+        isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, shape)
+}

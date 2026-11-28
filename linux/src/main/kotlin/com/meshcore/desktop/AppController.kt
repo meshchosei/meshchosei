@@ -15,9 +15,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Verdrahtet Sitzung, Schreibschutz, MCP-Tools und Brücken-Server (eine Instanz pro App). */
-class AppController(val settings: DesktopSettings) {
+class AppController(val settings: DesktopSettings, sessionOverride: DeviceSession? = null) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val session = DeviceSession(settings, scope)
+    /** [sessionOverride]: Tests setzen eine Sitzung mit simuliertem Gerät ein. */
+    val session = sessionOverride ?: DeviceSession(settings, scope)
     val confirmations = ConfirmationBroker()
 
     private val _writePolicy = MutableStateFlow(runCatching { WritePolicy.valueOf(settings.writePolicy) }.getOrDefault(WritePolicy.CONFIRM))
@@ -30,6 +31,24 @@ class AppController(val settings: DesktopSettings) {
 
     /** Läuft ein Firmware-Update (Bootloader/Laufwerk)? Hält den OTA-Screen offen, obwohl der Repeater getrennt ist. */
     val otaHold = MutableStateFlow(false)
+
+    /** Anonymisierter Debug-Bericht für „Fehler melden“ (nur auf Klick, nie automatisch gesendet). */
+    fun buildDebugReport(): String = com.meshcore.desktop.session.DesktopDebugReport.build(
+        com.meshcore.desktop.session.DesktopDebugReport.Input(
+            generatedAt = java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z")),
+            appVersion = AppVersion.NAME,
+            os = listOf(System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch")).joinToString(" "),
+            java = "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
+            desktop = listOfNotNull(System.getenv("XDG_CURRENT_DESKTOP"), System.getenv("XDG_SESSION_TYPE")).joinToString(" / ").ifBlank { "—" },
+            language = settings.language, theme = settings.themeMode,
+            bluetooth = if (runCatching { com.meshcore.desktop.transport.BleTransport.isAvailable() }.getOrDefault(false)) "BlueZ erreichbar" else "kein BlueZ-Adapter",
+            bridgeRunning = bridge.status.value.running,
+            state = session.state.value,
+            diagnostics = autoRead.state.value.diagnostics,
+            logs = session.logs(500),
+            knownSecrets = listOf(settings.bridgeToken) + settings.savedPasswords()
+        )
+    )
 
     fun setWritePolicy(p: WritePolicy) { _writePolicy.value = p; settings.writePolicy = p.name }
 

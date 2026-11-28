@@ -6,10 +6,10 @@ import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
@@ -49,16 +49,16 @@ enum class Screen(val section: MenuSection, val title: String, val subtitle: Str
     LOG(MenuSection.BASIS, "System-Protokoll", "Verbindung, Handshake & LoRa-Funk", Icons.Default.ReceiptLong),
     AI_BRIDGE(MenuSection.BASIS, "KI-Brücke", "MCP / JSON-RPC lokal", Icons.Default.Psychology),
     SETTINGS(MenuSection.BASIS, "Einstellungen", "Sprache & Design", Icons.Default.Settings),
-    ABOUT(MenuSection.BASIS, "Über & Lizenz", "Version, GPL-3.0, Quellcode", Icons.Default.Info),
+    ABOUT(MenuSection.BASIS, "Über", "Version, Lizenz, Fehler melden", Icons.Default.Info),
 
     COMPANION_INFO(MenuSection.COMPANION, "Companion-Info", "Node, Funk, Firmware", Icons.Default.Hub),
     REMOTE_LOGIN(MenuSection.COMPANION, "Repeater-Login", "Remote-Admin über LoRa", Icons.Default.Login),
-    NEARBY(MenuSection.COMPANION, "In der Nähe", "Repeater live in Reichweite", Icons.Default.Radar),
 
     REPEATER_CONFIG(MenuSection.REPEATER, "Konfiguration", "Werte lesen & setzen", Icons.Default.Tune),
     NEIGHBORS(MenuSection.REPEATER, "Nachbarn", "Direkt gehörte Repeater", Icons.Default.CellTower),
     CLI(MenuSection.REPEATER, "CLI-Konsole", "Befehle, Antworten & Hilfe", Icons.Default.Terminal),
     BACKUP(MenuSection.REPEATER, "Backup", "JSON exportieren", Icons.Default.Backup),
+    POSITION(MenuSection.REPEATER, "Position & Karte", "Koordinaten auf Karte wählen", Icons.Default.Map),
     CLOCK(MenuSection.REPEATER, "Uhrzeit", "Vom PC synchronisieren", Icons.Default.Schedule),
     PASSWORDS(MenuSection.REPEATER, "Passwörter", "Admin & Gast ändern", Icons.Default.Key),
     OTA(MenuSection.REPEATER, "Firmware / OTA", "UF2 per USB, BLE-OTA", Icons.Default.SystemUpdate);

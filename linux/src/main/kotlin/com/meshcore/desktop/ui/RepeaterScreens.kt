@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +71,7 @@ import java.util.Date
 // ============================================================================ Konfiguration
 
 @Composable
-fun RepeaterConfigScreen(app: AppController) {
+fun RepeaterConfigScreen(app: AppController, onOpenMap: () -> Unit = {}) {
     val s by app.session.state.collectAsState()
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
@@ -137,7 +138,7 @@ fun RepeaterConfigScreen(app: AppController) {
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
             DiagnosticsCard(auto.diagnostics)
             BauhausCard(title = tr("Wert setzen"), edge = bc.signalRed) {
-                OutlinedTextField(key, { key = it.trim() }, label = { Text(tr("Variable (z. B. advert.interval)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
+                CompactTextField(key, { key = it.trim() }, label = { Text(tr("Variable (z. B. advert.interval)")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
                 Gap(8)
                 // Hilfe aus der CLI-Referenz (Android CliHelpData) – übersetzt über i18n.json
                 spec.help?.let { HintText(tr(it)) }
@@ -174,7 +175,7 @@ fun RepeaterConfigScreen(app: AppController) {
                     }
                     RepeaterValueRules.Kind.READ_ONLY -> {
                         // Gesperrtes Feld: zeigt den Wert, „Senden“ bleibt aus
-                        OutlinedTextField(spec.value, {}, enabled = false, label = { Text(tr("Nur lesbar")) }, singleLine = true,
+                        CompactTextField(spec.value, {}, enabled = false, label = { Text(tr("Nur lesbar")) }, singleLine = true,
                             shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth(),
                             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
                         Gap(4)
@@ -183,9 +184,15 @@ fun RepeaterConfigScreen(app: AppController) {
                             else tr("Nur lesbar ({0}) – dafür gibt es kein „set“.", tr(spec.readOnlyReason ?: "")), bc.ochre)
                     }
                     RepeaterValueRules.Kind.NUMBER, RepeaterValueRules.Kind.TEXT ->
-                        OutlinedTextField(value, { value = it }, label = { Text(tr("Neuer Wert") + (spec.param?.unit?.let { " ($it)" } ?: "")) }, singleLine = true,
+                        CompactTextField(value, { value = it }, label = { Text(tr("Neuer Wert") + (spec.param?.unit?.let { " ($it)" } ?: "")) }, singleLine = true,
                             isError = problem != null, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth().focusRequester(valueFocus),
                             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                }
+                // Position: direkt zur Karte
+                if (key.trim().lowercase() in setOf("lat", "lon", "gps")) {
+                    Gap(8)
+                    OutlinedButton(onClick = onOpenMap, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth()) { Text(tr("Auf Karte wählen…")) }
+                    HintText(tr("Position per Klick auf der Karte setzen – speichert lat und lon zusammen."))
                 }
                 problem?.takeIf { spec.kind != RepeaterValueRules.Kind.READ_ONLY }?.let { (why, arg) -> Gap(4); HintText(tr(why, trRange(arg)), bc.signalRed) }
                 if (key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY) {
@@ -194,7 +201,7 @@ fun RepeaterConfigScreen(app: AppController) {
                 Gap(10)
                 BusyButton(busy = sending, onClick = { sendSet() }, containerColor = bc.signalRed,
                     enabled = key.isNotBlank() && value.isNotBlank() && spec.kind != RepeaterValueRules.Kind.READ_ONLY && problem == null,
-                    modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Senden"), fontWeight = FontWeight.Bold) }
                 lastReply?.let { Gap(8); HintText(tr("Antwort: {0}", it)) }
                 Gap(6)
                 HintText(tr("Klick oder ↑/↓ links übernimmt Variable und Wert, Enter springt hierher."))
@@ -277,6 +284,10 @@ fun NeighborsScreen(app: AppController) {
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    // Beim Öffnen (bzw. Wechsel des Repeaters) sofort im Hintergrund einlesen; „Einlesen“ bleibt für manuelles Aktualisieren
+    LaunchedEffect(s.repeaterActive, s.target?.pubKeyHex, s.portLabel) {
+        if (s.repeaterActive && !busy) { busy = true; try { app.session.readNeighbors() } finally { busy = false } }
+    }
     BauhausCard(Modifier.fillMaxSize(), title = tr("Nachbarn von {0}", s.repeaterName), edge = bc.successGreen, trailing = {
         BusyButton(busy = busy, onClick = { busy = true; scope.launch { app.session.readNeighbors(); busy = false } }, containerColor = bc.cobalt, busyText = tr("Lese…")) { Text(tr("Einlesen")) }
     }) {
@@ -366,7 +377,7 @@ fun BackupScreen(app: AppController, window: Frame?) {
                             busy = null
                         }
                     }, containerColor = bc.signalRed, enabled = target != null && busy == null, busyText = tr("Lese…"),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Backup erstellen"), fontWeight = FontWeight.Bold) }
+                        modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Backup erstellen"), fontWeight = FontWeight.Bold) }
                     Gap(8)
                     OutlinedButton(enabled = json != null && busy == null, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth(), onClick = {
                         val d = FileDialog(window, tr("Backup speichern"), FileDialog.SAVE)

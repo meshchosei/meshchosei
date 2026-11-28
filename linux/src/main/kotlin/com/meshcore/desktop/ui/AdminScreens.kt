@@ -82,7 +82,12 @@ fun openUrl(url: String) {
 @Composable
 fun AboutScreen(app: AppController) {
     val bc = LocalBauhausColors.current
-    Row(horizontalArrangement = CardSpacing) {
+    var showDisclaimer by remember { mutableStateOf(false) }
+    var reportMsg by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    var report by remember { mutableStateOf<String?>(null) }   // gesammelter Bericht → Bestätigungsdialog
+    var reportCopied by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().padding(bottom = 22.dp), horizontalArrangement = CardSpacing) {
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
             // Nur das meshchōsei-Markenzeichen: ō mit drei Bauhaus-Blitzen, Schriftzug und Version – zentriert
             Column(Modifier.fillMaxWidth().background(MeshchoseiColors.Carbon, BauhausCornerShape).padding(bottom = 14.dp),
@@ -95,6 +100,8 @@ fun AboutScreen(app: AppController) {
                 KeyValueRow("Java", System.getProperty("java.version"))
                 Gap(8)
                 HintText(tr("Konfigurator für MeshCore- und ZephCore-Repeater: direkt per USB oder als Remote-Admin über LoRa (USB / Bluetooth LE). Mit lokaler KI-Brücke (MCP) und Schreibschutz."))
+                Gap(10)
+                OutlinedButton(onClick = { showDisclaimer = true }, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth()) { Text(tr("Haftungsausschluss"), maxLines = 1) }
             }
         }
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
@@ -110,18 +117,93 @@ fun AboutScreen(app: AppController) {
                     modifier = Modifier.clickable { openUrl(REPO_URL) }.padding(vertical = 4.dp))
                 Gap(8)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { openUrl(REPO_URL) }, shape = BauhausCornerShape, modifier = Modifier.weight(1f)) { Text(tr("GitHub öffnen")) }
-                    OutlinedButton(onClick = { openUrl("$REPO_URL/issues/new") }, shape = BauhausCornerShape, modifier = Modifier.weight(1f)) { Text(tr("Fehler melden")) }
+                    OutlinedButton(onClick = { openUrl(REPO_URL) }, shape = BauhausCornerShape, modifier = Modifier.weight(1f)) { Text(tr("GitHub öffnen"), maxLines = 1) }
+                    // Erst Bericht sammeln + in die Zwischenablage, dann Dialog – GitHub öffnet erst nach Bestätigung
+                    OutlinedButton(onClick = {
+                        reportMsg = null
+                        runCatching {
+                            val text = app.buildDebugReport()
+                            // Zwischenablage kann fehlen (z. B. ohne Display) – der Dialog kommt trotzdem, mit Vorschau zum Kopieren
+                            reportCopied = runCatching { copyToClipboard(text) }.isSuccess
+                            report = text
+                        }.onFailure { reportMsg = tr("Debug-Bericht fehlgeschlagen: {0}", it.message ?: it.javaClass.simpleName) to true }
+                    }, shape = BauhausCornerShape, modifier = Modifier.weight(1f)) { Text(tr("Fehler melden"), maxLines = 1) }
                 }
+                reportMsg?.let { (m, err) -> Gap(8); HintText(m, if (err) bc.signalRed else bc.successGreen) }
+                Gap(6)
+                HintText(tr("Beim Klick auf „Fehler melden“ wird zuerst ein anonymisierter Debug-Bericht gesammelt (ohne Passwörter, Schlüssel, Token, Namen und Standort) und in die Zwischenablage kopiert. GitHub öffnet sich erst nach deiner Bestätigung; gesendet wird nichts automatisch."))
             }
             BauhausCard(title = tr("Open-Source-Komponenten")) {
                 HintText("• Compose Multiplatform (Apache 2.0)\n• jSerialComm (Apache 2.0 / LGPL 3.0)\n• dbus-java (MIT)\n• kotlinx.coroutines (Apache 2.0)")
             }
-            Text(com.meshcore.repeater.ui.components.MESHCHOSEI_SIGNATURE, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 12.sp, letterSpacing = 2.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    // Copyleft ganz unten rechts in der äußeren Ecke
+    Text(com.meshcore.repeater.ui.components.MESHCHOSEI_SIGNATURE, modifier = Modifier.align(Alignment.BottomEnd),
+        fontSize = 12.sp, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (showDisclaimer) com.meshcore.repeater.ui.components.DisclaimerDialog(isInitialAcceptance = false, onDismiss = { showDisclaimer = false })
+    report?.let { text ->
+        DebugReportDialog(text, copied = reportCopied,
+            onCopyAgain = { runCatching { copyToClipboard(text) }.isSuccess },
+            onOpenGitHub = { report = null; openUrl(com.meshcore.desktop.session.DesktopDebugReport.ISSUES_URL)
+                reportMsg = tr("Debug-Bericht in die Zwischenablage kopiert – einfach im GitHub-Issue einfügen.") to false },
+            onDismiss = { report = null })
+    }
+}
+
+fun copyToClipboard(text: String) =
+    java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null)
+
+/** Ruhiger Bauhaus-Dialog: Bericht ist kopiert, kompakte Vorschau, erst dann „GitHub Issues öffnen“. */
+@Composable
+fun DebugReportDialog(text: String, copied: Boolean = true, onCopyAgain: () -> Boolean, onOpenGitHub: () -> Unit, onDismiss: () -> Unit) {
+    val bc = LocalBauhausColors.current
+    var copiedAgain by remember { mutableStateOf<Boolean?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss, shape = BauhausCornerShape, containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(if (copied) tr("Debug-Bericht kopiert") else tr("Debug-Bericht erstellt"), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.width(620.dp)) {
+                if (copied) Text(tr("Der anonymisierte Debug-Bericht wurde in die Zwischenablage kopiert. Bitte füge ihn im nächsten Schritt auf GitHub einfach mit Strg + V ein."), fontSize = 14.sp)
+                else Text(tr("Die Zwischenablage ist nicht verfügbar. Bitte den Bericht in der Vorschau markieren (Strg + A, Strg + C) und auf GitHub einfügen."), fontSize = 14.sp, color = bc.ochre)
+                Gap(10)
+                Text(tr("Vorschau"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Gap(4)
+                ScrollColumn(Modifier.fillMaxWidth().height(260.dp).background(MaterialTheme.colorScheme.surfaceVariant, BauhausCornerShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, BauhausCornerShape).padding(10.dp)) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
+                    }
+                }
+                Gap(6)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { copiedAgain = onCopyAgain() }) { Text(if (copied) tr("Erneut kopieren") else tr("Kopieren")) }
+                    when (copiedAgain) { true -> HintText(tr("Kopiert."), bc.successGreen); false -> HintText(tr("Kopieren fehlgeschlagen."), bc.signalRed); null -> Unit }
+                }
+            }
+        },
+        confirmButton = {
+            BusyButton(busy = false, onClick = onOpenGitHub, containerColor = bc.signalRed, modifier = Modifier.height(CONTROL_HEIGHT)) {
+                Text(tr("GitHub Issues öffnen"), fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } }
+    )
+}
+
+/**
+ * Haftungsausschluss beim ersten Start (Android-Dialog, gemeinsamer Code): erscheint bei jedem Start, bis er bestätigt
+ * ist ([com.meshcore.desktop.settings.DesktopSettings.disclaimerAccepted]); „Abbrechen“ beendet die App.
+ */
+@Composable
+fun FirstStartDisclaimer(settings: com.meshcore.desktop.settings.DesktopSettings, onQuit: () -> Unit) {
+    var accepted by remember { mutableStateOf(settings.disclaimerAccepted) }
+    if (!accepted) com.meshcore.repeater.ui.components.DisclaimerDialog(
+        isInitialAcceptance = true,
+        onAccept = { settings.disclaimerAccepted = true; accepted = true },
+        onDismiss = onQuit
+    )
 }
 
 // ============================================================================ Repeater in der Nähe (Companion)
@@ -199,18 +281,6 @@ private fun snrColorOf(snr: Double): Color = when {
     else -> LocalBauhausColors.current.signalRed
 }
 
-@Composable
-fun NearbyScreen(app: AppController, onGoToLogin: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    // Einfachklick = auswählen; Doppelklick = zum Login wechseln und – mit gespeichertem Passwort – sofort einloggen
-    NearbyRepeatersCard(app, Modifier.fillMaxSize(), onPick = { dbl ->
-        if (dbl) {
-            app.session.state.value.target?.let { t -> if (app.session.hasSavedPassword(t)) scope.launch { app.session.loginRepeater(t.pubKeyHex, null) } }
-            onGoToLogin()
-        }
-    })
-}
-
 // ============================================================================ Uhrzeit (Repeater)
 
 private val CLOCK_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm 'UTC'").withZone(ZoneOffset.UTC)
@@ -263,7 +333,7 @@ fun RepeaterClockScreen(app: AppController) {
                         if (r.ok) read()
                     }
                 }, containerColor = bc.signalRed, busyText = tr("Sende…"), enabled = s.repeaterActive,
-                    modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Jetzt synchronisieren"), fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Jetzt synchronisieren"), fontWeight = FontWeight.Bold) }
                 reply?.let { Gap(8); HintText(tr("Antwort: {0}", it)) }
             }
         }
@@ -302,21 +372,21 @@ fun PasswordScreen(app: AppController) {
             BauhausCard(title = tr("Admin-Passwort von {0}", s.repeaterName), edge = bc.signalRed) {
                 HintText(tr("Ändert das Passwort für den Admin-Zugang (Remote-Login). Höchstens 15 Zeichen."))
                 Gap(8)
-                OutlinedTextField(admin1, { admin1 = it }, label = { Text(tr("Neues Admin-Passwort")) }, singleLine = true, shape = BauhausCornerShape,
+                CompactTextField(admin1, { admin1 = it }, label = { Text(tr("Neues Admin-Passwort")) }, singleLine = true, shape = BauhausCornerShape,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 Gap(6)
-                OutlinedTextField(admin2, { admin2 = it }, label = { Text(tr("Wiederholen")) }, singleLine = true, shape = BauhausCornerShape,
+                CompactTextField(admin2, { admin2 = it }, label = { Text(tr("Wiederholen")) }, singleLine = true, shape = BauhausCornerShape,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), isError = adminErr != null && admin2.isNotEmpty())
                 adminErr?.let { Gap(4); HintText(tr(it), bc.signalRed) }
                 Gap(10)
                 BusyButton(busy = busy == "admin", onClick = { confirm = "admin" }, containerColor = bc.signalRed, busyText = tr("Sende…"),
                     enabled = busy == null && s.repeaterActive && admin1.isNotEmpty() && admin1 == admin2 && adminErr == null,
-                    modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Admin-Passwort ändern"), fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Admin-Passwort ändern"), fontWeight = FontWeight.Bold) }
             }
             BauhausCard(title = tr("Gast-Passwort"), edge = bc.ochre) {
                 HintText(tr("Lese-/Gastzugang für Statusabfragen. Leer lassen und „Gastzugang aus“ wählen, um ihn abzuschalten."))
                 Gap(8)
-                OutlinedTextField(guest, { guest = it; if (it.isNotEmpty()) guestClear = false }, label = { Text(tr("Neues Gast-Passwort")) }, singleLine = true,
+                CompactTextField(guest, { guest = it; if (it.isNotEmpty()) guestClear = false }, label = { Text(tr("Neues Gast-Passwort")) }, singleLine = true,
                     shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth(), enabled = !guestClear)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(guestClear, { guestClear = it; if (it) guest = "" })
@@ -326,7 +396,7 @@ fun PasswordScreen(app: AppController) {
                 Gap(6)
                 BusyButton(busy = busy == "guest", onClick = { confirm = "guest" }, containerColor = bc.ochre, busyText = tr("Sende…"),
                     enabled = busy == null && s.repeaterActive && (guestClear || guest.isNotEmpty()) && guestErr == null,
-                    modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("Gast-Passwort setzen"), fontWeight = FontWeight.Bold) }
+                    modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("Gast-Passwort setzen"), fontWeight = FontWeight.Bold) }
             }
             msg?.let { (m, err) -> HintText(m, if (err) bc.signalRed else bc.successGreen) }
         }
@@ -407,6 +477,24 @@ fun OtaScreen(app: AppController, window: Frame?) {
                 auto.diagnostics["get bootloader.ver"]?.let { KeyValueRow(tr("Bootloader"), it) }
                 KeyValueRow(tr("Verbindung"), if (direct) tr("USB direkt") else tr("Remote über Companion"))
             }
+        }
+        ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
+            BauhausCard(title = tr("BLE-OTA (Nordic DFU)"), edge = bc.cobalt) {
+                HintText(tr("„start ota“ versetzt einen nRF52-Repeater in den Bluetooth-Update-Modus (geht auch remote). Das Hochladen per BLE übernimmt die meshchōsei-Android-App (Menü „OTA-Update“) oder nRF Connect – unter Linux bietet meshchōsei dafür UF2 per USB."))
+                Gap()
+                BusyButton(busy = phase == "ota", onClick = { confirm = "ota" }, containerColor = bc.cobalt, busyText = tr("Sende…"),
+                    enabled = s.repeaterActive && phase == null && nrf != false, modifier = Modifier.fillMaxWidth()) { Text(tr("OTA-Modus starten („start ota“)")) }
+                otaReply?.let { r ->
+                    val p = DfuScanRules.parseOtaReply(r)
+                    Gap(8)
+                    HintText(tr("Antwort: {0}", r))
+                    when {
+                        p.unsupported -> HintText(tr("Diese Firmware unterstützt kein BLE-OTA."), bc.signalRed)
+                        p.nonNordic -> HintText(tr("ESP32: Update über WLAN/Browser bzw. MCUmgr – siehe Antwort."), bc.ochre)
+                        p.ok -> HintText(tr("OTA-Modus aktiv{0}. Jetzt mit der Android-App oder nRF Connect in Bluetooth-Reichweite aktualisieren.", listOfNotNull(p.name, p.mac).joinToString(" · ").let { if (it.isEmpty()) "" else " ($it)" }), bc.successGreen)
+                    }
+                }
+            }
             BauhausCard(title = tr("Firmware per USB (UF2)"), edge = bc.signalRed) {
                 HintText(tr("nRF52-Repeater mit UF2-Bootloader: Der Repeater meldet sich als USB-Laufwerk, die .uf2-Datei wird darauf kopiert. Danach startet er mit der neuen Firmware neu; Einstellungen bleiben erhalten."))
                 if (nrf == false) { Gap(6); HintText(tr("Dieses Board ist kein nRF52 – UF2 wird nicht unterstützt."), bc.signalRed) }
@@ -427,7 +515,7 @@ fun OtaScreen(app: AppController, window: Frame?) {
                 if (drive == null) {
                     if (zeph && direct) {
                         BusyButton(busy = phase == "dfu", onClick = { confirm = "dfu" }, containerColor = bc.signalRed, busyText = tr("Warte auf Laufwerk…"),
-                            enabled = fileOk && s.repeaterActive && phase == null, modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("2. Bootloader starten („start dfu“)"), fontWeight = FontWeight.Bold) }
+                            enabled = fileOk && s.repeaterActive && phase == null, modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("2. Bootloader starten („start dfu“)"), fontWeight = FontWeight.Bold) }
                     } else {
                         HintText(tr("2. Bootloader starten: Reset-Taste des Repeaters zweimal schnell drücken (MeshCore) bzw. „start dfu“ per USB (ZephCore). Das Laufwerk erscheint dann hier."))
                     }
@@ -438,27 +526,9 @@ fun OtaScreen(app: AppController, window: Frame?) {
                     RepeaterAdminRules.boardIdOf(info)?.let { Gap(4); HintText("Board-ID: $it") }
                     Gap(8)
                     BusyButton(busy = phase == "flash", onClick = { confirm = "flash" }, containerColor = bc.signalRed, busyText = tr("Kopiere…"),
-                        enabled = fileOk && phase == null, modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(tr("3. Firmware aufspielen"), fontWeight = FontWeight.Bold) }
+                        enabled = fileOk && phase == null, modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("3. Firmware aufspielen"), fontWeight = FontWeight.Bold) }
                 }
                 msg?.let { (m, err) -> Gap(8); HintText(m, if (err) bc.signalRed else bc.successGreen) }
-            }
-        }
-        ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
-            BauhausCard(title = tr("BLE-OTA (Nordic DFU)"), edge = bc.cobalt) {
-                HintText(tr("„start ota“ versetzt einen nRF52-Repeater in den Bluetooth-Update-Modus (geht auch remote). Das Hochladen per BLE übernimmt die meshchōsei-Android-App (Menü „OTA-Update“) oder nRF Connect – unter Linux bietet meshchōsei dafür UF2 per USB."))
-                Gap()
-                BusyButton(busy = phase == "ota", onClick = { confirm = "ota" }, containerColor = bc.cobalt, busyText = tr("Sende…"),
-                    enabled = s.repeaterActive && phase == null && nrf != false, modifier = Modifier.fillMaxWidth()) { Text(tr("OTA-Modus starten („start ota“)")) }
-                otaReply?.let { r ->
-                    val p = DfuScanRules.parseOtaReply(r)
-                    Gap(8)
-                    HintText(tr("Antwort: {0}", r))
-                    when {
-                        p.unsupported -> HintText(tr("Diese Firmware unterstützt kein BLE-OTA."), bc.signalRed)
-                        p.nonNordic -> HintText(tr("ESP32: Update über WLAN/Browser bzw. MCUmgr – siehe Antwort."), bc.ochre)
-                        p.ok -> HintText(tr("OTA-Modus aktiv{0}. Jetzt mit der Android-App oder nRF Connect in Bluetooth-Reichweite aktualisieren.", listOfNotNull(p.name, p.mac).joinToString(" · ").let { if (it.isEmpty()) "" else " ($it)" }), bc.successGreen)
-                    }
-                }
             }
             BauhausCard(title = tr("Hinweis")) {
                 HintText(tr("Vor einem Update ein Backup erstellen (Menü „Backup“). Während des Kopierens das Kabel nicht trennen. Bricht ein Update ab, bleibt der Bootloader erhalten – einfach erneut aufspielen."))

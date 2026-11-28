@@ -122,7 +122,8 @@ class RepeaterAdminRulesTest {
 
     @Test fun newMenuItemsSitInTheRightSections() {
         assertEquals(MenuSection.BASIS, Screen.ABOUT.section)
-        assertEquals(MenuSection.COMPANION, Screen.NEARBY.section)
+        // „In der Nähe“ steht im Repeater-Login, kein eigener Menüpunkt
+        assertEquals(listOf(Screen.COMPANION_INFO, Screen.REMOTE_LOGIN), Screen.values().filter { it.section == MenuSection.COMPANION })
         assertEquals(listOf(Screen.CLOCK, Screen.PASSWORDS, Screen.OTA).map { it.section }.toSet(), setOf(MenuSection.REPEATER))
         // OTA bleibt offen, solange ein Update läuft (Repeater im Bootloader = getrennt)
         val disconnected = SessionState()

@@ -624,6 +624,21 @@ class DeviceSession(
 
     // ------------------------------------------------------------------ Repeater: Uhrzeit & Passwörter
 
+    /**
+     * Position speichern: `set lat …`, dann `set lon …` (6 Nachkommastellen), streng nacheinander. Schlägt `set lat`
+     * fehl, wird `set lon` nicht mehr gesendet. Danach werden lat/lon neu gelesen. Rückgabe: alle Antworten.
+     */
+    suspend fun saveRepeaterPosition(lat: Double, lon: Double): List<CliResult> {
+        val out = ArrayList<CliResult>()
+        for (cmd in PositionRules.commands(lat, lon)) {
+            val r = runCli(cmd)
+            out += r
+            if (!r.ok) break
+        }
+        if (out.all { it.ok }) readRepeaterConfig(listOf("lat", "lon"))
+        return out
+    }
+
     /** Repeater-Uhr auf PC-Zeit stellen (`time <epoch>`, nur vorwärts). */
     suspend fun syncRepeaterClock(nowSecs: Long = System.currentTimeMillis() / 1000): CliResult =
         runCli(RepeaterAdminRules.timeCommand(nowSecs))
