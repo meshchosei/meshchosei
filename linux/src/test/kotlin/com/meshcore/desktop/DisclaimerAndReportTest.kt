@@ -110,9 +110,9 @@ class DisclaimerAndReportTest {
         } else {
             rule.onNodeWithText("Debug-Bericht kopiert").assertExists()
             val clip = java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as String
-            assertTrue(clip.startsWith("# meshchōsei Debug-Bericht (Linux)"))
+            assertTrue(clip.startsWith("# meshchōsei Debug-Bericht (${Platform.label})"))
         }
-        rule.onNodeWithText("# meshchōsei Debug-Bericht (Linux)", substring = true).assertExists()   // Vorschau
+        rule.onNodeWithText("# meshchōsei Debug-Bericht (${Platform.label})", substring = true).assertExists()   // Vorschau
         rule.onNodeWithText("Schließen").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Vorschau").assertDoesNotExist()

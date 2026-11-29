@@ -150,14 +150,14 @@ class NordicSerialDfuTest {
     @Test fun bootloaderPortDetection() = runBlocking {
         var n = 0
         assertEquals("/dev/ttyACM1", NordicSerialDfu.waitForBootloaderPort("/dev/ttyACM0", setOf("/dev/ttyACM0"), {
-            n++; if (n < 3) emptyList() else listOf("/dev/ttyACM1") }, waitMs = 2000, pollMs = 1))
+            n++; if (n < 3) emptyList() else listOf("/dev/ttyACM1") }, waitMs = 2000, pollMs = 1, windows = false))
         var m = 0
         assertEquals("/dev/ttyACM0", NordicSerialDfu.waitForBootloaderPort("/dev/ttyACM0", setOf("/dev/ttyACM0"), {
-            m++; if (m < 2) emptyList() else listOf("/dev/ttyACM0") }, waitMs = 2000, pollMs = 1))
+            m++; if (m < 2) emptyList() else listOf("/dev/ttyACM0") }, waitMs = 2000, pollMs = 1, windows = false))
         // Port verschwindet nie (Board steckt schon im Bootloader) → nach noResetMs weiter statt volle Wartezeit
         val t0 = System.currentTimeMillis()
         assertEquals("/dev/ttyACM0", NordicSerialDfu.waitForBootloaderPort("/dev/ttyACM0", setOf("/dev/ttyACM0"), { listOf("/dev/ttyACM0") },
-            waitMs = 10_000, pollMs = 5, noResetMs = 50))
+            waitMs = 10_000, pollMs = 5, noResetMs = 50, windows = false))
         assertTrue(System.currentTimeMillis() - t0 < 2000)
     }
 }

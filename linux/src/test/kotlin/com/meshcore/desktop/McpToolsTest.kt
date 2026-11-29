@@ -137,8 +137,10 @@ class McpToolsTest {
         val t = tools(b, WritePolicy.ALLOW)
         assertTrue(call(t, "connect_device", JSONObject().put("port", "; rm -rf /")).isError)
         assertTrue(call(t, "connect_device", JSONObject().put("port", "zz").put("transport", "ble")).isError)
-        assertFalse(call(t, "connect_device", JSONObject().put("port", "/dev/ttyACM0")).isError)
-        assertEquals(listOf(TransportKind.USB_SERIAL to "/dev/ttyACM0"), b.connectCalls)
+        val usb = if (Platform.windows) "COM3" else "/dev/ttyACM0"   // Portname je Betriebssystem
+        assertTrue(call(t, "connect_device", JSONObject().put("port", if (Platform.windows) "/dev/ttyACM0" else "COM3")).isError)
+        assertFalse(call(t, "connect_device", JSONObject().put("port", usb)).isError)
+        assertEquals(listOf(TransportKind.USB_SERIAL to usb), b.connectCalls)
     }
 
     @Test fun loginUsesSavedPasswordWhenOmitted() {

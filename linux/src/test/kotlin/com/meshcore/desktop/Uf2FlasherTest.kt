@@ -48,6 +48,7 @@ class Uf2FlasherTest {
     private fun esc(f: File) = f.absolutePath.replace(" ", "\\040")
 
     @Test fun scansFatMountsUnderMediaRunMediaAndMnt() {
+        org.junit.Assume.assumeTrue("/proc/mounts gibt es nur unter Linux", Platform.linux)
         val media = File(tmp.root, "media"); val runMedia = File(tmp.root, "run/media"); val mnt = File(tmp.root, "mnt")
         val wio = drive("media", "andreas", "WIO BOOT")
         val stick = tmp.newFolder("media", "andreas", "USBSTICK")
@@ -65,6 +66,7 @@ class Uf2FlasherTest {
 
     /** Netz-/FUSE-Freigaben (z. B. /mnt/bunker) und normale Datenträger werden nie angefasst – auch nicht mit INFO_UF2.TXT. */
     @Test fun ignoresNetworkFuseAndNonFatMounts() {
+        org.junit.Assume.assumeTrue("/proc/mounts gibt es nur unter Linux", Platform.linux)
         val mnt = File(tmp.root, "mnt")
         val bunker = drive("mnt", "bunker")                     // läge eine INFO_UF2.TXT dort – trotzdem ignorieren
         val ext = drive("mnt", "daten")
