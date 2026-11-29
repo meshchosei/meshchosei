@@ -54,8 +54,12 @@ jobs:
         shell: pwsh
         run: |
           $app = "linux/build/compose/binaries/main/app/meshchosei"
-          & "$app/runtime/bin/java.exe" -cp "$app/app/*" com.meshcore.desktop.MainKt --selftest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem $app | Select-Object Name
+          # jpackage-Runtime hat keine java.exe – der Konsolen-Launcher der App führt den Selbsttest aus
+          $p = Start-Process -FilePath "$app/meshchosei.exe" -ArgumentList "--selftest" -NoNewWindow -Wait -PassThru `
+               -RedirectStandardOutput selftest.txt -RedirectStandardError selftest-err.txt
+          Get-Content selftest.txt, selftest-err.txt
+          if ($p.ExitCode -ne 0) { Write-Error "Selbsttest fehlgeschlagen (Exit $($p.ExitCode))"; exit 1 }
 
       - name: ZIP packen
         shell: pwsh
