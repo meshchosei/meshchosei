@@ -52,7 +52,7 @@ class DeviceSession(
     private val transportFactory: (TransportKind, String, Int, String?) -> Transport = { kind, id, baud, name ->
         when (kind) {
             TransportKind.USB_SERIAL -> SerialTransport(id, baud)
-            TransportKind.BLE -> BleTransport(id, name ?: id)
+            TransportKind.BLE -> com.meshcore.desktop.transport.Ble.backend.createTransport(id, name ?: id)
         }
     }
 ) : MeshBackend {
@@ -91,7 +91,7 @@ class DeviceSession(
     override fun listPorts(includeBle: Boolean, bleScanMs: Int): List<PortInfo> {
         val usb = try { SerialTransport.listPorts() } catch (e: Throwable) { log(LogEntry.Direction.SYSTEM, "USB-Ports nicht lesbar: ${e.message}"); emptyList() }
         if (!includeBle) return usb
-        val ble = try { BleTransport.scan(bleScanMs) } catch (e: Throwable) { log(LogEntry.Direction.SYSTEM, "BLE-Scan fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}"); emptyList() }
+        val ble = try { com.meshcore.desktop.transport.Ble.backend.scan(bleScanMs) } catch (e: Throwable) { log(LogEntry.Direction.SYSTEM, "BLE-Scan fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}"); emptyList() }
         return usb + ble
     }
 

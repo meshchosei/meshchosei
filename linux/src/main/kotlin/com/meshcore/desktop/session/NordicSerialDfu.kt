@@ -232,7 +232,8 @@ object NordicSerialDfu {
             setFlowControl(SerialPort.FLOW_CONTROL_DISABLED)
         }
         init {
-            if (!sp.openPort()) throw DfuException("Port {0} lässt sich nicht öffnen (belegt oder keine Rechte – Gruppe „dialout“?)", path)
+            if (!sp.openPort()) throw DfuException(if (com.meshcore.desktop.Platform.windows) "Port {0} lässt sich nicht öffnen (von einem anderen Programm belegt?)"
+                else "Port {0} lässt sich nicht öffnen (belegt oder keine Rechte – Gruppe „dialout“?)", path)
             sp.setDTR()
             Thread.sleep(100)
         }
@@ -265,7 +266,10 @@ object NordicSerialDfu {
         return waitForBootloaderPort(port, before, listPorts, waitMs)
     }
 
-    fun systemPorts(): List<String> = runCatching { SerialPort.getCommPorts().map { it.systemPortPath } }.getOrDefault(emptyList())
+    /** Port-Kennungen wie in der Verbindungsansicht (Linux `/dev/tty…`, Windows `COMn`). */
+    fun systemPorts(): List<String> = runCatching {
+        SerialPort.getCommPorts().map { com.meshcore.desktop.transport.SerialTransport.portId(it.systemPortPath, it.systemPortName) }
+    }.getOrDefault(emptyList())
 
     /**
      * Nach dem Bootloader-Sprung: neuer Port, der vorher nicht da war, sonst der alte, sobald er wieder da ist.
@@ -275,16 +279,22 @@ object NordicSerialDfu {
     suspend fun waitForBootloaderPort(
         port: String, before: Set<String>, listPorts: () -> List<String>,
         waitMs: Long = 10_000, pollMs: Long = 250, noResetMs: Long = 3_000,
+        windows: Boolean = com.meshcore.desktop.Platform.windows,
     ): String {
         var waited = 0L
         var vanished = false
         delay(pollMs)
         while (waited < waitMs) {
             val now = listPorts()
-            (now.toSet() - before).firstOrNull { it.startsWith("/dev/ttyACM") || it.startsWith("/dev/ttyUSB") }?.let { return it }
+            (now.toSet() - before).firstOrNull { isBootloaderCandidate(it, windows) }?.let { return it }
             if (port !in now) vanished = true else if (vanished || waited >= noResetMs) return port
             delay(pollMs); waited += pollMs
         }
         return port
     }
+
+    /** Neu aufgetauchter Port, der der Bootloader sein kann: Linux `/dev/ttyACM*`/`/dev/ttyUSB*`, Windows `COMn`. */
+    fun isBootloaderCandidate(id: String, windows: Boolean = com.meshcore.desktop.Platform.windows): Boolean =
+        if (windows) com.meshcore.desktop.transport.SerialTransport.comNumber(id) != null
+        else id.startsWith("/dev/ttyACM") || id.startsWith("/dev/ttyUSB")
 }

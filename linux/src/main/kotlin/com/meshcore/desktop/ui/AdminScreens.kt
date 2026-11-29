@@ -87,8 +87,12 @@ fun AboutScreen(app: AppController) {
                 com.meshcore.repeater.ui.components.MeshchoseiLogo(emblemSize = 96.dp, fontSize = 20.sp)
                 Text("v${AppVersion.NAME}", fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = MeshchoseiColors.Paper.copy(alpha = 0.7f))
             }
-            BauhausCard(title = tr("meshchōsei für Linux"), edge = bc.ochre) {
-                KeyValueRow(tr("Version"), "${AppVersion.NAME} (Linux-Desktop)")
+            BauhausCard(title = tr(if (com.meshcore.desktop.Platform.windows) "meshchōsei für Windows" else "meshchōsei für Linux"), edge = bc.ochre) {
+                KeyValueRow(tr("Version"), "${AppVersion.NAME} (${com.meshcore.desktop.Platform.label}-Desktop)")
+                if (com.meshcore.desktop.Platform.windows) {
+                    Gap(4)
+                    HintText(tr("{0}: ungetestete Vorschau – USB-Seriell und UF2 ja, Bluetooth LE noch nicht.", tr(com.meshcore.desktop.Platform.WINDOWS_DEBUG_NOTE)), bc.ochre)
+                }
                 KeyValueRow("Java", System.getProperty("java.version"))
                 Gap(8)
                 HintText(tr("Konfigurator für MeshCore- und ZephCore-Repeater: direkt per USB oder als Remote-Admin über LoRa (USB / Bluetooth LE). Mit lokaler KI-Brücke (MCP) und Schreibschutz."))

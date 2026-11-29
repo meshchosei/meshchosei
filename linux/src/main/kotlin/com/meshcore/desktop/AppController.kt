@@ -45,7 +45,7 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
             java = "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
             desktop = listOfNotNull(System.getenv("XDG_CURRENT_DESKTOP"), System.getenv("XDG_SESSION_TYPE")).joinToString(" / ").ifBlank { "—" },
             language = settings.language, theme = "${settings.themeMode} / ${settings.palette.name}",
-            bluetooth = if (runCatching { com.meshcore.desktop.transport.BleTransport.isAvailable() }.getOrDefault(false)) "BlueZ erreichbar" else "kein BlueZ-Adapter",
+            bluetooth = runCatching { com.meshcore.desktop.transport.Ble.backend.statusText() }.getOrDefault("kein Bluetooth"),
             bridgeRunning = bridge.status.value.running,
             state = session.state.value,
             diagnostics = autoRead.state.value.diagnostics,
@@ -67,9 +67,9 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
         flash.cancel()
         autoRead.cancel(silent = true)
         confirmations.denyAll()
-        com.meshcore.desktop.transport.BleTransport.shutdownPairing()
+        com.meshcore.desktop.transport.Ble.backend.shutdown()
         bridge.stop()
         session.close()
-        com.meshcore.desktop.settings.LinuxSystemThemeDetector.close()
+        if (Platform.linux) com.meshcore.desktop.settings.LinuxSystemThemeDetector.close()
     }
 }

@@ -1,6 +1,5 @@
 package com.meshcore.desktop
 
-import com.meshcore.desktop.transport.BleTransport
 
 /**
  * `meshchosei --selftest`: prüft im installierten Paket, ob die gebündelte Java-Runtime alle Klassen enthält,
@@ -8,7 +7,9 @@ import com.meshcore.desktop.transport.BleTransport
  */
 object SelfTest {
     val REQUIRED = linkedMapOf(
-        "com.sun.security.auth.module.UnixSystem" to "jdk.security.auth (dbus-java/BlueZ)",
+        // jdk.security.auth: unter Linux UnixSystem (dbus-java/BlueZ), unter Windows gibt es stattdessen NTSystem
+        if (Platform.windows) "com.sun.security.auth.module.NTSystem" to "jdk.security.auth"
+        else "com.sun.security.auth.module.UnixSystem" to "jdk.security.auth (dbus-java/BlueZ)",
         "sun.misc.Unsafe" to "jdk.unsupported (dbus-java)",
         "com.sun.net.httpserver.HttpServer" to "jdk.httpserver (KI-Brücke)",
         "java.net.http.HttpClient" to "java.net.http (stdio-Adapter)",
@@ -48,8 +49,9 @@ object SelfTest {
             println("${if (good) "OK  " else "FEHLT"} OSM-Kachel per HTTPS: $r")
             ok = ok && good
         }
-        val ble = runCatching { BleTransport.isAvailable() }.getOrElse { println("BLE-Fehler: ${it.javaClass.name}: ${it.message}"); false }
-        println("${if (ble) "OK  " else "--  "} BlueZ-Adapter über D-Bus erreichbar")
+        val backend = com.meshcore.desktop.transport.Ble.backend
+        val ble = runCatching { backend.isAvailable() }.getOrElse { println("BLE-Fehler: ${it.javaClass.name}: ${it.message}"); false }
+        println("${if (ble) "OK  " else "--  "} Bluetooth LE (${backend.name}): ${backend.unsupportedReason ?: if (ble) "Adapter erreichbar" else "kein Adapter"}")
         return if (ok) 0 else 1
     }
 }

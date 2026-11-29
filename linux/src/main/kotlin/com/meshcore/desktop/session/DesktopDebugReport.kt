@@ -72,12 +72,12 @@ object DesktopDebugReport {
         val logLines = relevant.zip(sanitized).map { (e, l) -> "${fmt.format(java.util.Date(e.timeMs))} ${e.category.name.take(3)} ${anonymize(l.text, names, i.homeDir)}" }
 
         val sb = StringBuilder()
-        sb.appendLine("# meshchōsei Debug-Bericht (Linux)")
+        sb.appendLine("# meshchōsei Debug-Bericht (${com.meshcore.desktop.Platform.label})")
         sb.appendLine()
         sb.appendLine("_Lokal erstellt am ${i.generatedAt}. Anonymisiert: Namen → `<Node-n>`, Schlüssel gekürzt, MAC/Koordinaten maskiert, Passwörter/Token → `${DebugReportBuilder.REDACTED}`. Bitte vor dem Absenden prüfen._")
         sb.appendLine()
         sb.appendLine("## App & System")
-        sb.appendLine("- meshchōsei: ${v(i.appVersion)} (Linux-Desktop)")
+        sb.appendLine("- meshchōsei: ${v(i.appVersion)} (${com.meshcore.desktop.Platform.label}-Desktop)")
         sb.appendLine("- Betriebssystem: ${v(i.os)}")
         sb.appendLine("- Java-Runtime: ${v(i.java)}")
         sb.appendLine("- Desktop: ${v(i.desktop)}")

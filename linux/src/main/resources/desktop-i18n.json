@@ -3048,5 +3048,45 @@
   "Rooms",
   "Rooms",
   "Rooms"
+ ],
+ "Bluetooth LE ({0})": [
+  "Bluetooth LE ({0})",
+  "Bluetooth LE ({0})",
+  "Bluetooth LE ({0})"
+ ],
+ "Bluetooth LE ist in der Windows Debug-Testversion noch nicht verfügbar – bitte per USB (COM-Port) verbinden.": [
+  "Bluetooth LE is not yet available in the Windows debug test build – please connect via USB (COM port).",
+  "Bluetooth LE is in de Windows-debugtestversie nog niet beschikbaar – verbind via USB (COM-poort).",
+  "Le Bluetooth LE n’est pas encore disponible dans la version de test Windows (debug) – connectez-vous en USB (port COM)."
+ ],
+ "nicht verfügbar (Debug-Testversion: nur USB)": [
+  "not available (debug test build: USB only)",
+  "niet beschikbaar (debugtestversie: alleen USB)",
+  "indisponible (version de test : USB uniquement)"
+ ],
+ "Windows Debug-Testversion": [
+  "Windows debug test build",
+  "Windows-debugtestversie",
+  "Version de test Windows (debug)"
+ ],
+ "meshchōsei für Windows": [
+  "meshchōsei for Windows",
+  "meshchōsei voor Windows",
+  "meshchōsei pour Windows"
+ ],
+ "{0}: ungetestete Vorschau – USB-Seriell und UF2 ja, Bluetooth LE noch nicht.": [
+  "{0}: untested preview – USB serial and UF2 yes, Bluetooth LE not yet.",
+  "{0}: ongeteste preview – USB-serieel en UF2 wel, Bluetooth LE nog niet.",
+  "{0} : aperçu non testé – USB série et UF2 oui, Bluetooth LE pas encore."
+ ],
+ "Windows: Der Node erscheint als COM-Port (Geräte-Manager → Anschlüsse). Fehlt er, den USB-Treiber des Boards (CP210x/CH340) installieren.": [
+  "Windows: the node appears as a COM port (Device Manager → Ports). If it is missing, install the board’s USB driver (CP210x/CH340).",
+  "Windows: de node verschijnt als COM-poort (Apparaatbeheer → Poorten). Ontbreekt hij, installeer dan het USB-stuurprogramma van het board (CP210x/CH340).",
+  "Windows : le nœud apparaît comme port COM (Gestionnaire de périphériques → Ports). S’il manque, installez le pilote USB de la carte (CP210x/CH340)."
+ ],
+ "Keine COM-Ports gefunden": [
+  "No COM ports found",
+  "Geen COM-poorten gevonden",
+  "Aucun port COM trouvé"
  ]
 }

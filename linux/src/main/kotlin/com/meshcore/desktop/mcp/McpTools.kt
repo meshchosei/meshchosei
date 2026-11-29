@@ -49,7 +49,7 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
         // ---------------------------------------------------------------- Lesen
         McpTool(
             "list_ports",
-            "Listet verfügbare Verbindungen: USB-Seriell-Ports (/dev/ttyUSB*, /dev/ttyACM*) und optional per BLE-Scan gefundene MeshCore-Nodes.",
+            "Listet verfügbare Verbindungen: USB-Seriell-Ports (Linux /dev/ttyUSB*, /dev/ttyACM*; Windows COMn) und optional per BLE-Scan gefundene MeshCore-Nodes.",
             ToolAccess.READ,
             schema(props = JSONObject()
                 .put("include_ble", JSONObject().put("type", "boolean").put("description", "Zusätzlich BLE-Scan über BlueZ (dauert einige Sekunden). Standard: false"))
@@ -247,7 +247,7 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
             ToolAccess.WRITE,
             schema(
                 props = JSONObject()
-                    .put("port", JSONObject().put("type", "string").put("description", "USB: z. B. /dev/ttyACM0; BLE: MAC-Adresse (aus list_ports)"))
+                    .put("port", JSONObject().put("type", "string").put("description", "USB: z. B. /dev/ttyACM0 (Linux) oder COM3 (Windows); BLE: MAC-Adresse (aus list_ports)"))
                     .put("transport", JSONObject().put("type", "string").put("enum", JSONArray(listOf("usb", "ble"))).put("description", "Standard: usb"))
                     .put("baud", JSONObject().put("type", "integer").put("description", "Nur USB, Standard 115200")),
                 required = listOf("port")
@@ -255,7 +255,8 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
         ) { a ->
             val port = a.optString("port").trim()
             val kind = if (a.optString("transport", "usb").equals("ble", true)) TransportKind.BLE else TransportKind.USB_SERIAL
-            if (kind == TransportKind.USB_SERIAL && !port.startsWith("/dev/")) return@McpTool ToolResult.error("Ungültiger USB-Port „$port“ (erwartet /dev/tty…).")
+            if (kind == TransportKind.USB_SERIAL && !com.meshcore.desktop.transport.SerialTransport.isValidPortId(port))
+                return@McpTool ToolResult.error("Ungültiger USB-Port „$port“ (erwartet ${if (com.meshcore.desktop.Platform.windows) "COMn" else "/dev/tty…"}).")
             if (kind == TransportKind.BLE && !Regex("^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$").matches(port)) return@McpTool ToolResult.error("Ungültige BLE-Adresse „$port“.")
             guarded(WriteRequest("connect_device", "Verbinden mit ${if (kind == TransportKind.BLE) "BLE" else "USB"} $port", Risk.NORMAL)) {
                 val s = backend.connect(kind, port, a.optInt("baud", 115200))

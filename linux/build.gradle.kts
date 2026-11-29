@@ -138,6 +138,16 @@ compose.desktop {
                 shortcut = true
                 iconFile.set(project.file("packaging/meshchosei.png"))
             }
+
+            // Windows-Debug-Testversion (GitHub Actions, .github/workflows/windows-debug.yml): nur das portable
+            // App-Verzeichnis mit gebündelter Runtime (createDistributable → ZIP), kein Installer.
+            windows {
+                packageVersion = "$appVersion.0"
+                iconFile.set(project.file("packaging/meshchosei.ico"))
+                menuGroup = "meshchosei"
+                // Konsole mit anzeigen: Debug-Ausgaben und `--selftest` sichtbar
+                console = true
+            }
         }
     }
 }

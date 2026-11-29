@@ -61,7 +61,8 @@ import com.meshcore.desktop.mcp.WritePolicy
 import com.meshcore.desktop.session.DeviceRole
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.LogEntry
-import com.meshcore.desktop.transport.BleTransport
+import com.meshcore.desktop.Platform
+import com.meshcore.desktop.transport.Ble
 import com.meshcore.desktop.transport.PortInfo
 import com.meshcore.desktop.transport.SerialTransport
 import com.meshcore.desktop.transport.TransportKind
@@ -119,7 +120,7 @@ fun ConnectionScreen(app: AppController) {
                         Icon(Icons.Default.ArrowDropDown, null)
                     }
                     DropdownMenu(open, onDismissRequest = { open = false }) {
-                        if (ports.isEmpty()) DropdownMenuItem(text = { Text(tr("Keine /dev/ttyUSB* oder /dev/ttyACM* gefunden")) }, onClick = { open = false })
+                        if (ports.isEmpty()) DropdownMenuItem(text = { Text(tr(SerialTransport.noPortsText())) }, onClick = { open = false })
                         ports.forEach { p ->
                             DropdownMenuItem(
                                 text = {
@@ -147,7 +148,7 @@ fun ConnectionScreen(app: AppController) {
                     ) { Text(tr("Verbinden"), fontWeight = FontWeight.Bold) }
                 }
                 Gap(8)
-                HintText(tr("Linux: Der Benutzer braucht Zugriff auf den Port (Gruppe „dialout“, unter Arch „uucp“). Danach einmal ab- und wieder anmelden."))
+                HintText(tr(SerialTransport.permissionHint()))
             }
 
             // ---- Bluetooth LE: Live-Suche
@@ -172,7 +173,7 @@ fun ConnectionScreen(app: AppController) {
                     Gap(8)
                     OutlinedButton(onClick = {
                         app.session.disconnect()
-                        scope.launch(Dispatchers.IO) { BleTransport.removeBond(bleMac) }
+                        scope.launch(Dispatchers.IO) { Ble.backend.removeBond(bleMac) }
                     }, shape = BauhausCornerShape) { Text(tr("Kopplung zurücksetzen"), color = bc.signalRed) }
                 }
                 if (s.connected) {
@@ -229,7 +230,8 @@ fun BleScanButton(scanning: Boolean, enabled: Boolean, modifier: Modifier = Modi
 internal fun BleLiveCard(app: AppController, enabled: Boolean, autoScan: Boolean) {
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
-    val scanner = BleTransport.liveScan
+    val backend = Ble.backend
+    val scanner = backend.liveScan
     val scanning by scanner.scanning.collectAsState()
     val error by scanner.error.collectAsState()
     val all by scanner.model.devices.collectAsState()
@@ -244,17 +246,19 @@ internal fun BleLiveCard(app: AppController, enabled: Boolean, autoScan: Boolean
         scope.launch { app.session.connect(TransportKind.BLE, addr, displayName = name) }
     }
 
-    BauhausCard(title = tr("Bluetooth LE (BlueZ)"), edge = bc.ochre) {
+    BauhausCard(title = tr("Bluetooth LE ({0})", backend.name), edge = bc.ochre) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Ein Knopf fester Größe: Kobalt „BLE-Scan“ ↔ Rot „Stopp“ mit Braille-Spinner im Knopf (kein Größenwechsel)
-            BleScanButton(scanning, enabled) { if (scanning) scanner.stop() else scope.launch(Dispatchers.IO) { scanner.start(silent = false) } }
+            BleScanButton(scanning, enabled && backend.unsupportedReason == null) { if (scanning) scanner.stop() else scope.launch(Dispatchers.IO) { scanner.start(silent = false) } }
             Spacer(Modifier.width(12.dp))
             HintText(if (scanning) tr("Live-Suche läuft – {0} Nodes", list.size) else tr("{0} Geräte", list.size))
             Spacer(Modifier.weight(1f))
             Checkbox(showAll, { showAll = it }, colors = CheckboxDefaults.colors(checkedColor = bc.cobalt))
             Text(tr("Alle"), fontSize = 12.sp)
         }
-        error?.let { Gap(8); HintText(tr("BLE nicht verfügbar: {0}", it), bc.signalRed) }
+        // Windows Debug-Testversion: kein BLE-Stack – klarer Hinweis auf USB statt Fehlermeldung
+        backend.unsupportedReason?.let { Gap(8); HintText(tr(it), bc.ochre) }
+        error?.takeIf { backend.unsupportedReason == null }?.let { Gap(8); HintText(tr("BLE nicht verfügbar: {0}", it), bc.signalRed) }
         Gap(8)
         Column(Modifier.fillMaxWidth()) {
             list.take(15).forEach { d ->
@@ -532,9 +536,9 @@ fun SettingsScreen(app: AppController, themeMode: String, onThemeChange: (String
         }
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
             BauhausCard(title = tr("System")) {
-                KeyValueRow(tr("Version"), "${AppVersion.NAME} (Linux-Desktop)")
+                KeyValueRow(tr("Version"), "${AppVersion.NAME} (${Platform.label}-Desktop)")
                 KeyValueRow("Java", System.getProperty("java.version"))
-                KeyValueRow(tr("Bluetooth"), if (remember { BleTransport.isAvailable() }) tr("BlueZ erreichbar") else tr("kein BlueZ-Adapter"))
+                KeyValueRow(tr("Bluetooth"), tr(remember { Ble.backend.statusText() }))
                 Gap(8)
                 HintText(tr("Lizenz, Quellcode und Fehler melden: Menü „Über“."))
             }

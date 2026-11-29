@@ -98,12 +98,12 @@ class BleScanModel(private val clock: () -> Long = System::currentTimeMillis) {
  * startet `StartDiscovery` (nur LE) und stoppt nach [maxDurationMs] oder per [stop]. Die Geräteliste ([model])
  * aktualisiert sich sofort bei jedem Signal – nicht erst am Ende der Suche.
  */
-class BleLiveScanner(private val managerProvider: () -> DeviceManager) {
-    val model = BleScanModel()
+class BleLiveScanner(private val managerProvider: () -> DeviceManager) : BleScanner {
+    override val model = BleScanModel()
     private val _scanning = MutableStateFlow(false)
-    val scanning: StateFlow<Boolean> = _scanning
+    override val scanning: StateFlow<Boolean> = _scanning
     private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error
+    override val error: StateFlow<String?> = _error
 
     private val handles = mutableListOf<AutoCloseable>()
     private var timer: Timer? = null
@@ -115,7 +115,7 @@ class BleLiveScanner(private val managerProvider: () -> DeviceManager) {
      * Rückgabe: true = Suche läuft.
      */
     @Synchronized
-    fun start(maxDurationMs: Long = 30_000L, silent: Boolean = false): Boolean {
+    override fun start(maxDurationMs: Long, silent: Boolean): Boolean {
         if (_scanning.value) return true
         _error.value = null
         model.clear()
@@ -149,7 +149,7 @@ class BleLiveScanner(private val managerProvider: () -> DeviceManager) {
     }
 
     @Synchronized
-    fun stop() {
+    override fun stop() {
         if (!_scanning.value && handles.isEmpty()) return
         runCatching { mgr?.adapter?.stopDiscovery() }
         cleanup()

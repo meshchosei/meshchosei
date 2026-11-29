@@ -17,7 +17,7 @@ object Uf2Flasher {
 
     /** Erkanntes UF2-Laufwerk mit den Angaben aus `INFO_UF2.TXT`. */
     data class Uf2Drive(val root: File, val model: String?, val boardId: String?, val bootloader: String?) {
-        val label: String get() = listOfNotNull(model, boardId?.let { "Board-ID $it" }).joinToString(" · ").ifEmpty { root.name }
+        val label: String get() = listOfNotNull(model, boardId?.let { "Board-ID $it" }).joinToString(" · ").ifEmpty { root.name.ifEmpty { root.path } }
     }
 
     /** Wurzeln, unter denen Desktop-Umgebungen Wechseldatenträger einhängen. */
@@ -60,6 +60,28 @@ object Uf2Flasher {
         procMounts: String = runCatching { File("/proc/mounts").readText() }.getOrDefault(""),
         roots: List<File> = DEFAULT_ROOTS,
     ): List<Uf2Drive> = fatMounts(procMounts, roots).mapNotNull { runCatching { probe(it) }.getOrNull() }
+
+    // ------------------------------------------------------------------ Windows: Laufwerksbuchstaben
+
+    /** Laufwerksbuchstaben, die nach UF2-Laufwerken durchsucht werden (A:/B: Diskette, C: System bleiben außen vor). */
+    val WINDOWS_LETTERS = 'D'..'Z'
+
+    /** Windows-Wurzeln `D:\` … `Z:\` aus [roots] (Standard [File.listRoots]). */
+    fun windowsDriveRoots(roots: List<File>): List<File> = roots.filter { r ->
+        val p = r.path
+        p.length in 2..3 && p[1] == ':' && p[0].uppercaseChar() in WINDOWS_LETTERS
+    }
+
+    /** UF2-Laufwerke unter Windows: jede Wurzel D:\ … Z:\ mit `INFO_UF2.TXT` – ohne /proc/mounts, lsblk oder udisksctl. */
+    fun scanWindows(roots: List<File> = File.listRoots()?.toList().orEmpty()): List<Uf2Drive> =
+        windowsDriveRoots(roots).mapNotNull { runCatching { probe(it) }.getOrNull() }
+
+    /** Plattformgerechte Suche: Windows Laufwerksbuchstaben, Linux FAT-Mounts aus /proc/mounts. */
+    fun scanSystem(windows: Boolean = com.meshcore.desktop.Platform.windows): List<Uf2Drive> = if (windows) scanWindows() else scan()
+
+    /** Automatisches Einhängen gibt es nur unter Linux (udisks); Windows bindet USB-Laufwerke selbst ein. */
+    fun autoMountSystem(failed: MutableSet<String>, windows: Boolean = com.meshcore.desktop.Platform.windows): List<File> =
+        if (windows) emptyList() else autoMountBootDevices(failed = failed)
 
     // ------------------------------------------------------------------ Automatisch einhängen (udisksctl)
 
@@ -142,8 +164,10 @@ object Uf2Flasher {
         data class Failed(val reason: Txt) : Result()
     }
 
-    /** Ruft das System-`sync` auf (Dateisystempuffer leeren); Fehler werden ignoriert. */
-    val systemSync: () -> Unit = { runCatching { ProcessBuilder("sync").redirectErrorStream(true).start().waitFor() } }
+    /** Ruft das System-`sync` auf (Dateisystempuffer leeren); Fehler werden ignoriert. Windows: `force(true)` genügt. */
+    val systemSync: () -> Unit = {
+        if (!com.meshcore.desktop.Platform.windows) runCatching { ProcessBuilder("sync").redirectErrorStream(true).start().waitFor() }
+    }
 
     /**
      * Kopiert [uf2] als `firmware.uf2` auf [drive] und wartet danach (bis [rebootTimeoutMs]), bis

@@ -88,12 +88,13 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = { if (app.flash.running.value) askClose = true else { app.shutdown(); exitApplication() } },
             state = windowState,
-            title = "meshchōsei ${AppVersion.NAME}",
+            title = Platform.windowTitle(AppVersion.NAME),
             icon = painterResource("meshchosei.png")
         ) {
             window.minimumSize = Dimension(1024, 640)
             var theme by remember { mutableStateOf(settings.themeMode) }
-            val systemDark = rememberLinuxSystemDark(enabled = theme == "SYSTEM", window = window)
+            // Windows: keine Linux-Erkennung (D-Bus/gsettings) – dort liefert isSystemInDarkTheme() das System-Design
+            val systemDark = rememberLinuxSystemDark(enabled = theme == "SYSTEM" && Platform.linux, window = window)
             val mode = runCatching { ThemeMode.valueOf(theme) }.getOrDefault(ThemeMode.DARK).let { m ->
                 // „System“: Linux-Erkennung (Portal → gsettings → xfconf); nur ohne Ergebnis isSystemInDarkTheme()
                 if (m == ThemeMode.SYSTEM && systemDark != null) (if (systemDark) ThemeMode.DARK else ThemeMode.LIGHT) else m

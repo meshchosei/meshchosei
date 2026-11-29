@@ -75,7 +75,9 @@ fun Sidebar(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text("meshchōsei", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("v${AppVersion.NAME} · Linux", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("v${AppVersion.NAME} · ${com.meshcore.desktop.Platform.label}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (com.meshcore.desktop.Platform.windows)
+                    Text(tr(com.meshcore.desktop.Platform.WINDOWS_DEBUG_NOTE), fontSize = 10.sp, color = LocalBauhausColors.current.ochre)
             }
         }
 

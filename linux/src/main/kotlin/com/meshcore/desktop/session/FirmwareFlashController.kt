@@ -27,9 +27,9 @@ class FirmwareFlashController(
     private val session: MeshBackend,
     private val scope: CoroutineScope,
     val rebooting: MutableStateFlow<Txt?> = MutableStateFlow(null),
-    private val scanDrives: () -> List<Uf2Flasher.Uf2Drive> = { Uf2Flasher.scan() },
+    private val scanDrives: () -> List<Uf2Flasher.Uf2Drive> = { Uf2Flasher.scanSystem() },
     /** Noch nicht eingehängte Bootloader-Laufwerke einhängen (udisksctl); Argument = gescheiterte Geräte. */
-    private val autoMount: (MutableSet<String>) -> List<File> = { failed -> Uf2Flasher.autoMountBootDevices(failed = failed) },
+    private val autoMount: (MutableSet<String>) -> List<File> = { failed -> Uf2Flasher.autoMountSystem(failed) },
     private val listPorts: () -> List<String> = { NordicSerialDfu.systemPorts() },
     private val uf2Flash: suspend (File, File, (Uf2Flasher.Progress) -> Unit) -> Uf2Flasher.Result =
         { f, d, p -> Uf2Flasher.flash(f, d, onProgress = p) },
