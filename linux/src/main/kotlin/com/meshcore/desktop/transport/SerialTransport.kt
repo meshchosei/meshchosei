@@ -92,10 +92,17 @@ class SerialTransport(private val portPath: String, private val baudRate: Int = 
         try { port?.closePort() } catch (_: Exception) {}
         port = null
         reader?.interrupt(); writer?.interrupt()
+        // Auf das Ende von Lese-/Schreib-Thread warten (Lese-Timeout 100 ms), damit der Port danach sofort wieder
+        // geöffnet werden kann – z. B. für den 1200-bps-Touch des DFU-Flashs. Nie aus einem der eigenen Threads heraus.
+        val me = Thread.currentThread()
+        listOfNotNull(reader, writer).filter { it !== me }.forEach { runCatching { it.join(JOIN_MS) } }
+        reader = null; writer = null
     }
 
     companion object {
         const val DEFAULT_BAUD = 115200
+        /** Höchstens so lange wartet [close] auf jeden der beiden Threads. */
+        const val JOIN_MS = 500L
 
         /** Serielle Ports, `/dev/ttyUSB*` und `/dev/ttyACM*` zuerst (typische MeshCore-Boards: CP210x, CH340, nRF52 CDC). */
         fun listPorts(): List<PortInfo> = SerialPort.getCommPorts()

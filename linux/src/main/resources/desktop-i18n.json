@@ -179,20 +179,10 @@
   "Commando: {0}",
   "Commande : {0}"
  ],
- "Befehle direkt senden": [
-  "Send commands directly",
-  "Commando's direct sturen",
-  "Envoyer des commandes"
- ],
  "Bei Geräten ohne PIN-Anzeige oft 123456.": [
   "Devices without a PIN display often use 123456.",
   "Bij apparaten zonder pincode-weergave vaak 123456.",
   "Souvent 123456 pour les appareils sans affichage du code PIN."
- ],
- "Bei geschützten Nodes wird die PIN direkt beim Verbinden abgefragt.": [
-  "For protected nodes the PIN is requested right when connecting.",
-  "Bij beveiligde nodes wordt de pincode direct bij het verbinden gevraagd.",
-  "Pour les nœuds protégés, le code PIN est demandé directement à la connexion."
  ],
  "Bekannt als": [
   "Known as",
@@ -279,11 +269,6 @@
   "Companion verbonden",
   "Companion connecté"
  ],
- "Companion · {0}": [
-  "Companion · {0}",
-  "Companion · {0}",
-  "Companion · {0}"
- ],
  "Companion-Info": [
   "Companion info",
   "Companion-info",
@@ -333,11 +318,6 @@
   "The remote repeater restarts and is unreachable for a few seconds; log in again afterwards.",
   "De remote-repeater herstart en is enkele seconden onbereikbaar; daarna opnieuw inloggen.",
   "Le répéteur distant redémarre et reste injoignable quelques secondes ; se reconnecter ensuite."
- ],
- "Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert und reboot_device werden abgelehnt.": [
-  "The AI may only read. connect_device, login_repeater, set_repeater_param, send_advert and reboot_device are rejected.",
-  "De AI mag alleen lezen. connect_device, login_repeater, set_repeater_param, send_advert en reboot_device worden geweigerd.",
-  "L’IA peut uniquement lire. connect_device, login_repeater, set_repeater_param, send_advert et reboot_device sont refusés."
  ],
  "Die USB-Verbindung bricht beim Neustart ab.": [
   "The USB connection drops during the restart.",
@@ -398,11 +378,6 @@
   "Settings",
   "Instellingen",
   "Paramètres"
- ],
- "Erkenne Gerät …": [
-  "Detecting device …",
-  "Apparaat herkennen …",
-  "Détection de l’appareil …"
  ],
  "Erlauben": [
   "Allow",
@@ -504,11 +479,6 @@
   "JSON exporteren",
   "Exporter en JSON"
  ],
- "JSON-Backup erstellen": [
-  "Create JSON backup",
-  "JSON-back-up maken",
-  "Créer une sauvegarde JSON"
- ],
  "Jede steuernde Aktion erscheint hier als Rückfrage und läuft erst nach deinem OK (Zeitlimit 90 s).": [
   "Every controlling action appears here as a prompt and only runs after your OK (90 s time limit).",
   "Elke sturende actie verschijnt hier als vraag en loopt pas na jouw OK (tijdslimiet 90 s).",
@@ -533,11 +503,6 @@
   "AI bridge on",
   "AI-brug aan",
   "Pont IA actif"
- ],
- "KI-Brücke aus": [
-  "AI bridge off",
-  "AI-brug uit",
-  "Pont IA inactif"
  ],
  "Kein Port gefunden": [
   "No port found",
@@ -589,11 +554,6 @@
   "Configuratie",
   "Configuration"
  ],
- "Konfigurator für MeshCore-/ZephCore-Repeater. Lizenz: GPL-3.0. Keine Gewähr – Änderungen an Funkparametern nur im Rahmen der geltenden Vorschriften.": [
-  "Configurator for MeshCore/ZephCore repeaters. Licence: GPL-3.0. No warranty – change radio parameters only within applicable regulations.",
-  "Configurator voor MeshCore-/ZephCore-repeaters. Licentie: GPL-3.0. Geen garantie – radioparameters alleen binnen de geldende regels wijzigen.",
-  "Configurateur pour répéteurs MeshCore/ZephCore. Licence : GPL-3.0. Sans garantie – ne modifier les paramètres radio que dans le cadre de la réglementation."
- ],
  "Kontakte": [
   "Contacts",
   "Contacten",
@@ -613,11 +573,6 @@
   "Critical parameter.",
   "Kritieke parameter.",
   "Paramètre critique."
- ],
- "Lese Werte…": [
-  "Reading values…",
-  "Waarden lezen…",
-  "Lecture des valeurs…"
  ],
  "Lese {0} ({1}/{2})": [
   "Reading {0} ({1}/{2})",
@@ -694,11 +649,6 @@
   "MCP-configuratie kopiëren",
   "Copier la configuration MCP"
  ],
- "MeshCore-/PEmesh-kompatibel: alle Variablen und Regionen. Der private Schlüssel wird nie exportiert, das Gast-Passwort als „XXX“ geschwärzt.": [
-  "MeshCore/PEmesh compatible: all variables and regions. The private key is never exported; the guest password is redacted as “XXX”.",
-  "MeshCore-/PEmesh-compatibel: alle variabelen en regio's. De privésleutel wordt nooit geëxporteerd, het gastwachtwoord als „XXX” gemaskeerd.",
-  "Compatible MeshCore/PEmesh : toutes les variables et régions. La clé privée n’est jamais exportée, le mot de passe invité est masqué en « XXX »."
- ],
  "MeshCore-Node": [
   "MeshCore node",
   "MeshCore-node",
@@ -769,11 +719,6 @@
   "Nog niets ingelezen.",
   "Rien lu pour l’instant."
  ],
- "Node, Funk, Firmware": [
-  "Node, radio, firmware",
-  "Node, radio, firmware",
-  "Nœud, radio, firmware"
- ],
  "Normale Aktionen laufen ohne Rückfrage. Kritische (Funkparameter, Sendeleistung, Weiterleitung, Neustart) brauchen trotzdem immer dein OK.": [
   "Normal actions run without asking. Critical ones (radio parameters, TX power, forwarding, reboot) always need your OK.",
   "Normale acties lopen zonder vraag. Kritieke (radioparameters, zendvermogen, doorsturen, herstart) hebben altijd jouw OK nodig.",
@@ -819,11 +764,6 @@
   "Pad-hashmodus",
   "Mode de hachage du chemin"
  ],
- "Pfad-Hash-Modus auf {0} setzen?": [
-  "Set path hash mode to {0}?",
-  "Pad-hashmodus op {0} zetten?",
-  "Régler le mode de hachage sur {0} ?"
- ],
  "Port": [
   "Port",
   "Poort",
@@ -843,11 +783,6 @@
   "Remote admin via LoRa",
   "Remote-admin via LoRa",
   "Admin à distance via LoRa"
- ],
- "Remote-Admin über {0}": [
-  "Remote admin via {0}",
-  "Remote-admin via {0}",
-  "Admin à distance via {0}"
  ],
  "Remote-Repeater": [
   "Remote repeater",
@@ -879,11 +814,6 @@
   "Repeater via USB verbinden of via companion inloggen",
   "Connecter un répéteur via USB ou se connecter via le companion"
  ],
- "Repeater · USB direkt": [
-  "Repeater · USB direct",
-  "Repeater · USB direct",
-  "Répéteur · USB direct"
- ],
  "Repeater „{0}“ wirklich neu starten?": [
   "Really restart repeater “{0}”?",
   "Repeater „{0}” echt herstarten?",
@@ -914,11 +844,6 @@
   "Taal",
   "Langue"
  ],
- "Sprache, Design, Info": [
-  "Language, design, info",
-  "Taal, ontwerp, info",
-  "Langue, design, infos"
- ],
  "Stand: {0}": [
   "As of: {0}",
   "Stand: {0}",
@@ -939,20 +864,10 @@
   "Komt deze code overeen met de weergave op de node?",
   "Ce code correspond-il à celui affiché sur le nœud ?"
  ],
- "Streng sequentiell: Der nächste Befehl startet erst nach Antwort oder Timeout. ↑/↓ blättert im Verlauf.": [
-  "Strictly sequential: the next command starts only after a reply or timeout. ↑/↓ browses the history.",
-  "Strikt sequentieel: het volgende commando start pas na antwoord of time-out. ↑/↓ bladert door de geschiedenis.",
-  "Strictement séquentiel : la commande suivante ne part qu’après réponse ou délai. ↑/↓ parcourt l’historique."
- ],
  "Stromversorgung": [
   "Power supply",
   "Voeding",
   "Alimentation"
- ],
- "Suchen (Name oder Key)": [
-  "Search (name or key)",
-  "Zoeken (naam of sleutel)",
-  "Rechercher (nom ou clé)"
  ],
  "Suche…": [
   "Scanning…",
@@ -1043,11 +958,6 @@
   "Connection",
   "Verbinding",
   "Connexion"
- ],
- "Verbindung, CLI & System": [
-  "Connection, CLI & system",
-  "Verbinding, CLI & systeem",
-  "Connexion, CLI & système"
  ],
  "Verbunden": [
   "Connected",
@@ -1269,11 +1179,6 @@
   "Nog {0} verzoeken wachten.",
   "{0} autres requêtes en attente."
  ],
- "Ändert eine Einstellung des Companion-Nodes (wird dort gespeichert): Größe der Pfad-Hashes in gefluteten Paketen (0 = 1 Byte, 1 = 2 Byte, 2 = 3 Byte).": [
-  "Changes a setting of the companion node (stored on the device): size of path hashes in flooded packets (0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes).",
-  "Wijzigt een instelling van de companion-node (daar opgeslagen): grootte van pad-hashes in floodpakketten (0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes).",
-  "Modifie un réglage du nœud companion (enregistré sur l’appareil) : taille des hachages de chemin des paquets flood (0 = 1 octet, 1 = 2 octets, 2 = 3 octets)."
- ],
  "Änderungen am Repeater": [
   "Changes to the repeater",
   "Wijzigingen aan de repeater",
@@ -1283,11 +1188,6 @@
   "Over LoRa each value is a separate radio query (a few seconds per value).",
   "Via LoRa is elke waarde een eigen radiovraag (enkele seconden per waarde).",
   "Via LoRa, chaque valeur est une requête radio distincte (quelques secondes chacune)."
- ],
- "Über meshchōsei": [
-  "About meshchōsei",
-  "Over meshchōsei",
-  "À propos de meshchōsei"
  ],
  "Übernehmen": [
   "Apply",
@@ -1313,11 +1213,6 @@
   "max. {0} characters",
   "max. {0} tekens",
   "max. {0} caractères"
- ],
- "Lizenz, Quellcode und Versionshinweise: Menü „Über & Lizenz“.": [
-  "License, source code and version notes: menu “About & License”.",
-  "Licentie, broncode en versie-informatie: menu „Over & licentie”.",
-  "Licence, code source et notes de version : menu « À propos & licence »."
  ],
  "meshchōsei für Linux": [
   "meshchōsei for Linux",
@@ -1554,11 +1449,6 @@
   "Remote via companion",
   "À distance via compagnon"
  ],
- "Firmware per USB (UF2)": [
-  "Firmware via USB (UF2)",
-  "Firmware via USB (UF2)",
-  "Firmware par USB (UF2)"
- ],
  "nRF52-Repeater mit UF2-Bootloader: Der Repeater meldet sich als USB-Laufwerk, die .uf2-Datei wird darauf kopiert. Danach startet er mit der neuen Firmware neu; Einstellungen bleiben erhalten.": [
   "nRF52 repeaters with UF2 bootloader: the repeater shows up as a USB drive and the .uf2 file is copied onto it. It then reboots with the new firmware; settings are kept.",
   "nRF52-repeaters met UF2-bootloader: de repeater verschijnt als USB-schijf en het .uf2-bestand wordt erop gekopieerd. Daarna herstart hij met de nieuwe firmware; instellingen blijven behouden.",
@@ -1594,85 +1484,15 @@
   "Wacht op schijf…",
   "Attente du lecteur…"
  ],
- "2. Bootloader starten („start dfu“)": [
-  "2. Start bootloader (“start dfu”)",
-  "2. Bootloader starten („start dfu”)",
-  "2. Lancer le bootloader (« start dfu »)"
- ],
- "2. Bootloader starten: Reset-Taste des Repeaters zweimal schnell drücken (MeshCore) bzw. „start dfu“ per USB (ZephCore). Das Laufwerk erscheint dann hier.": [
-  "2. Start the bootloader: double-press the repeater’s reset button (MeshCore) or “start dfu” via USB (ZephCore). The drive will then appear here.",
-  "2. Bootloader starten: de resetknop van de repeater twee keer snel indrukken (MeshCore) of „start dfu” via USB (ZephCore). De schijf verschijnt dan hier.",
-  "2. Lancer le bootloader : appuyez deux fois rapidement sur le bouton reset du répéteur (MeshCore) ou « start dfu » en USB (ZephCore). Le lecteur apparaît alors ici."
- ],
- "Kein UF2-Laufwerk eingehängt. Erscheint es nicht automatisch, im Dateimanager einhängen.": [
-  "No UF2 drive mounted. If it does not appear automatically, mount it in the file manager.",
-  "Geen UF2-schijf gekoppeld. Verschijnt hij niet automatisch, koppel hem dan in de bestandsbeheerder.",
-  "Aucun lecteur UF2 monté. S’il n’apparaît pas automatiquement, montez-le dans le gestionnaire de fichiers."
- ],
- "UF2-Laufwerk: {0}": [
-  "UF2 drive: {0}",
-  "UF2-schijf: {0}",
-  "Lecteur UF2 : {0}"
- ],
  "Kopiere…": [
   "Copying…",
   "Kopiëren…",
   "Copie…"
  ],
- "3. Firmware aufspielen": [
-  "3. Flash firmware",
-  "3. Firmware installeren",
-  "3. Installer le firmware"
- ],
- "BLE-OTA (Nordic DFU)": [
-  "BLE OTA (Nordic DFU)",
-  "BLE-OTA (Nordic DFU)",
-  "OTA BLE (Nordic DFU)"
- ],
- "„start ota“ versetzt einen nRF52-Repeater in den Bluetooth-Update-Modus (geht auch remote). Das Hochladen per BLE übernimmt die meshchōsei-Android-App (Menü „OTA-Update“) oder nRF Connect – unter Linux bietet meshchōsei dafür UF2 per USB.": [
-  "“start ota” puts an nRF52 repeater into Bluetooth update mode (also works remotely). The BLE upload is done by the meshchōsei Android app (menu “OTA update”) or nRF Connect – on Linux, meshchōsei offers UF2 via USB instead.",
-  "„start ota” zet een nRF52-repeater in de Bluetooth-updatemodus (werkt ook op afstand). Het uploaden via BLE doet de meshchōsei-Android-app (menu „OTA-update”) of nRF Connect – onder Linux biedt meshchōsei daarvoor UF2 via USB.",
-  "« start ota » met un répéteur nRF52 en mode mise à jour Bluetooth (fonctionne aussi à distance). L’envoi par BLE se fait avec l’app Android meshchōsei (menu « Mise à jour OTA ») ou nRF Connect – sous Linux, meshchōsei propose l’UF2 par USB."
- ],
- "OTA-Modus starten („start ota“)": [
-  "Start OTA mode (“start ota”)",
-  "OTA-modus starten („start ota”)",
-  "Lancer le mode OTA (« start ota »)"
- ],
- "Diese Firmware unterstützt kein BLE-OTA.": [
-  "This firmware does not support BLE OTA.",
-  "Deze firmware ondersteunt geen BLE-OTA.",
-  "Ce firmware ne prend pas en charge l’OTA BLE."
- ],
- "ESP32: Update über WLAN/Browser bzw. MCUmgr – siehe Antwort.": [
-  "ESP32: update via Wi-Fi/browser or MCUmgr – see reply.",
-  "ESP32: update via wifi/browser of MCUmgr – zie antwoord.",
-  "ESP32 : mise à jour via Wi-Fi/navigateur ou MCUmgr – voir la réponse."
- ],
- "OTA-Modus aktiv{0}. Jetzt mit der Android-App oder nRF Connect in Bluetooth-Reichweite aktualisieren.": [
-  "OTA mode active{0}. Now update with the Android app or nRF Connect within Bluetooth range.",
-  "OTA-modus actief{0}. Werk nu bij met de Android-app of nRF Connect binnen Bluetooth-bereik.",
-  "Mode OTA actif{0}. Mettez maintenant à jour avec l’app Android ou nRF Connect à portée Bluetooth."
- ],
- "Vor einem Update ein Backup erstellen (Menü „Backup“). Während des Kopierens das Kabel nicht trennen. Bricht ein Update ab, bleibt der Bootloader erhalten – einfach erneut aufspielen.": [
-  "Create a backup before updating (menu “Backup”). Do not unplug the cable while copying. If an update fails, the bootloader remains – simply flash again.",
-  "Maak vóór een update een back-up (menu „Back-up”). Koppel de kabel niet los tijdens het kopiëren. Mislukt een update, dan blijft de bootloader behouden – gewoon opnieuw installeren.",
-  "Faites une sauvegarde avant la mise à jour (menu « Sauvegarde »). Ne débranchez pas le câble pendant la copie. Si une mise à jour échoue, le bootloader reste intact – il suffit de recommencer."
- ],
  "Bootloader starten?": [
   "Start bootloader?",
   "Bootloader starten?",
   "Lancer le bootloader ?"
- ],
- "Firmware aufspielen?": [
-  "Flash firmware?",
-  "Firmware installeren?",
-  "Installer le firmware ?"
- ],
- "OTA-Modus starten?": [
-  "Start OTA mode?",
-  "OTA-modus starten?",
-  "Lancer le mode OTA ?"
  ],
  "„{0}“ startet im UF2-Bootloader neu und ist bis zum Aufspielen nicht erreichbar.": [
   "“{0}” reboots into the UF2 bootloader and is unreachable until flashed.",
@@ -1684,40 +1504,10 @@
   "„{0}” wordt naar schijf {1} gekopieerd. Daarna herstart de repeater.",
   "« {0} » sera copié sur le lecteur {1}. Le répéteur redémarre ensuite."
  ],
- "„{0}“ wechselt in den Bluetooth-Update-Modus (ZephCore startet dafür neu) und ist bis zum Update bzw. Neustart nicht normal erreichbar.": [
-  "“{0}” switches to Bluetooth update mode (ZephCore reboots for this) and is not normally reachable until the update or a restart.",
-  "„{0}” schakelt over naar de Bluetooth-updatemodus (ZephCore herstart hiervoor) en is tot de update of herstart niet normaal bereikbaar.",
-  "« {0} » passe en mode mise à jour Bluetooth (ZephCore redémarre pour cela) et n’est plus joignable normalement jusqu’à la mise à jour ou un redémarrage."
- ],
  "Abgelehnt: {0}": [
   "Refused: {0}",
   "Geweigerd: {0}",
   "Refusé : {0}"
- ],
- "Kein UF2-Laufwerk erschienen – ggf. im Dateimanager einhängen.": [
-  "No UF2 drive appeared – mount it in the file manager if needed.",
-  "Geen UF2-schijf verschenen – koppel hem zo nodig in de bestandsbeheerder.",
-  "Aucun lecteur UF2 n’est apparu – montez-le si besoin dans le gestionnaire de fichiers."
- ],
- "Kopiert – der Repeater startet mit der neuen Firmware neu. Danach neu verbinden.": [
-  "Copied – the repeater reboots with the new firmware. Reconnect afterwards.",
-  "Gekopieerd – de repeater herstart met de nieuwe firmware. Daarna opnieuw verbinden.",
-  "Copié – le répéteur redémarre avec le nouveau firmware. Reconnectez-vous ensuite."
- ],
- "Laufwerk verschwunden – der Repeater startet vermutlich bereits neu. Danach neu verbinden und Version prüfen.": [
-  "Drive disappeared – the repeater is probably already rebooting. Reconnect afterwards and check the version.",
-  "Schijf verdwenen – de repeater herstart waarschijnlijk al. Daarna opnieuw verbinden en versie controleren.",
-  "Lecteur disparu – le répéteur redémarre probablement déjà. Reconnectez-vous ensuite et vérifiez la version."
- ],
- "Kopieren fehlgeschlagen: {0}": [
-  "Copy failed: {0}",
-  "Kopiëren mislukt: {0}",
-  "Échec de la copie : {0}"
- ],
- "(keine Antwort – ZephCore startet dabei sofort neu)": [
-  "(no reply – ZephCore reboots immediately)",
-  "(geen antwoord – ZephCore herstart direct)",
-  "(pas de réponse – ZephCore redémarre immédiatement)"
  ],
  "Wert fehlt": [
   "Value missing",
@@ -1824,16 +1614,6 @@
   "Leesfout",
   "Erreur de lecture"
  ],
- "In der Nähe": [
-  "Nearby",
-  "In de buurt",
-  "À proximité"
- ],
- "Repeater live in Reichweite": [
-  "Repeaters live in range",
-  "Repeaters live binnen bereik",
-  "Répéteurs à portée en direct"
- ],
  "Sprache & Design": [
   "Language & theme",
   "Taal & thema",
@@ -1854,25 +1634,10 @@
   "Beheerder & gast wijzigen",
   "Modifier admin & invité"
  ],
- "Firmware / OTA": [
-  "Firmware / OTA",
-  "Firmware / OTA",
-  "Firmware / OTA"
- ],
- "UF2 per USB, BLE-OTA": [
-  "UF2 via USB, BLE OTA",
-  "UF2 via USB, BLE-OTA",
-  "UF2 par USB, OTA BLE"
- ],
  "CLI-Konsole · {0}": [
   "CLI console · {0}",
   "CLI-console · {0}",
   "Console CLI · {0}"
- ],
- "App-/KI-Abfragen zeigen": [
-  "Show app/AI queries",
-  "App-/AI-opvragingen tonen",
-  "Afficher les requêtes app/IA"
  ],
  "Enter sendet · ↑/↓ Verlauf · Tab übernimmt den ersten Vorschlag · Esc leert. Streng sequentiell: der nächste Befehl startet erst nach Antwort oder Timeout.": [
   "Enter sends · ↑/↓ history · Tab takes the first suggestion · Esc clears. Strictly sequential: the next command starts only after a reply or timeout.",
@@ -2178,5 +1943,1110 @@
   "Copy failed.",
   "Kopiëren mislukt.",
   "Échec de la copie."
+ ],
+ "Lizenz, Quellcode und Fehler melden: Menü „Über“.": [
+  "Licence, source code and bug reports: menu “About”.",
+  "Licentie, broncode en fout melden: menu „Over”.",
+  "Licence, code source et signalement de bugs : menu « À propos »."
+ ],
+ "Farbpalette": [
+  "Colour palette",
+  "Kleurenpalet",
+  "Palette de couleurs"
+ ],
+ "ZIP & UF2 über USB flashen": [
+  "Flash ZIP & UF2 via USB",
+  "ZIP & UF2 via USB flashen",
+  "Flasher ZIP & UF2 par USB"
+ ],
+ "Firmware-UF2 über USB flashen": [
+  "Flash firmware UF2 via USB",
+  "Firmware-UF2 via USB flashen",
+  "Flasher l’UF2 du firmware par USB"
+ ],
+ "Chip-Architektur": [
+  "Chip architecture",
+  "Chiparchitectuur",
+  "Architecture de la puce"
+ ],
+ "unbekannt": [
+  "unknown",
+  "onbekend",
+  "inconnu"
+ ],
+ "Vor einem Update ein Backup erstellen (Menü „Backup“). Während des Flashens das USB-Kabel nicht trennen. Bricht ein Update ab, bleibt der Bootloader erhalten – einfach erneut aufspielen.": [
+  "Create a backup before updating (menu “Backup”). Do not unplug the USB cable while flashing. If an update is interrupted, the bootloader stays intact – simply flash again.",
+  "Maak vóór een update een back-up (menu „Back-up”). Koppel de USB-kabel niet los tijdens het flashen. Breekt een update af, dan blijft de bootloader behouden – gewoon opnieuw flashen.",
+  "Faites une sauvegarde avant la mise à jour (menu « Sauvegarde »). Ne débranchez pas le câble USB pendant le flashage. Si une mise à jour est interrompue, le bootloader reste intact – il suffit de reflasher."
+ ],
+ "nRF52-DFU-ZIP nativ über USB flashen": [
+  "Flash nRF52 DFU ZIP natively via USB",
+  "nRF52-DFU-ZIP native via USB flashen",
+  "Flasher le ZIP DFU nRF52 nativement par USB"
+ ],
+ "nRF52-DFU-Paket wählen (.zip)": [
+  "Choose nRF52 DFU package (.zip)",
+  "nRF52-DFU-pakket kiezen (.zip)",
+  "Choisir le paquet DFU nRF52 (.zip)"
+ ],
+ "DFU-Paket jetzt flashen": [
+  "Flash DFU package now",
+  "DFU-pakket nu flashen",
+  "Flasher le paquet DFU maintenant"
+ ],
+ "DFU-Paket flashen?": [
+  "Flash DFU package?",
+  "DFU-pakket flashen?",
+  "Flasher le paquet DFU ?"
+ ],
+ "Nur nRF52-DFU-Pakete (mit manifest.json) und .uf2-Dateien werden direkt unterstützt.": [
+  "Only nRF52 DFU packages (with manifest.json) and .uf2 files are supported directly.",
+  "Alleen nRF52-DFU-pakketten (met manifest.json) en .uf2-bestanden worden direct ondersteund.",
+  "Seuls les paquets DFU nRF52 (avec manifest.json) et les fichiers .uf2 sont pris en charge directement."
+ ],
+ "Nicht unterstützt": [
+  "Not supported",
+  "Niet ondersteund",
+  "Non pris en charge"
+ ],
+ "nRF52840-Repeater (z. B. Wio Tracker L1, ThinkNode M1, Heltec T114, RAK4631): Das DFU-Paket (manifest.json + .dat + .bin) wird direkt von meshchōsei über USB-Seriell an den Bootloader übertragen – ohne Zusatzprogramme.": [
+  "nRF52840 repeaters (e.g. Wio Tracker L1, ThinkNode M1, Heltec T114, RAK4631): meshchōsei sends the DFU package (manifest.json + .dat + .bin) directly to the bootloader over USB serial – no extra tools needed.",
+  "nRF52840-repeaters (bijv. Wio Tracker L1, ThinkNode M1, Heltec T114, RAK4631): meshchōsei stuurt het DFU-pakket (manifest.json + .dat + .bin) rechtstreeks via USB-serieel naar de bootloader – zonder extra programma's.",
+  "Répéteurs nRF52840 (p. ex. Wio Tracker L1, ThinkNode M1, Heltec T114, RAK4631) : meshchōsei transmet le paquet DFU (manifest.json + .dat + .bin) directement au bootloader via l’USB série – sans outil supplémentaire."
+ ],
+ "Leere Datei": [
+  "Empty file",
+  "Leeg bestand",
+  "Fichier vide"
+ ],
+ "Laufwerk während des Kopierens verschwunden ({0} %)": [
+  "Drive disappeared while copying ({0} %)",
+  "Schijf verdween tijdens het kopiëren ({0} %)",
+  "Le lecteur a disparu pendant la copie ({0} %)"
+ ],
+ "SLIP: 0xDB am Ende": [
+  "SLIP: 0xDB at end",
+  "SLIP: 0xDB aan het einde",
+  "SLIP : 0xDB en fin"
+ ],
+ "SLIP: 0xDB ohne 0xDC/0xDD": [
+  "SLIP: 0xDB without 0xDC/0xDD",
+  "SLIP: 0xDB zonder 0xDC/0xDD",
+  "SLIP : 0xDB sans 0xDC/0xDD"
+ ],
+ "Unvollständige Quittung": [
+  "Incomplete acknowledgement",
+  "Onvolledige bevestiging",
+  "Accusé de réception incomplet"
+ ],
+ "Leere Quittung": [
+  "Empty acknowledgement",
+  "Lege bevestiging",
+  "Accusé de réception vide"
+ ],
+ "{0} fehlt im ZIP": [
+  "{0} is missing from the ZIP",
+  "{0} ontbreekt in de ZIP",
+  "{0} manque dans le ZIP"
+ ],
+ "„{0}“ ist leer": [
+  "“{0}” is empty",
+  "„{0}” is leeg",
+  "« {0} » est vide"
+ ],
+ "Keine Quittung vom Bootloader ({0}) – ist das Board im DFU-Modus?": [
+  "No acknowledgement from the bootloader ({0}) – is the board in DFU mode?",
+  "Geen bevestiging van de bootloader ({0}) – staat het board in DFU-modus?",
+  "Aucun accusé du bootloader ({0}) – la carte est-elle en mode DFU ?"
+ ],
+ "Hinweis: Quittung {0} statt {1} ({2})": [
+  "Note: acknowledgement {0} instead of {1} ({2})",
+  "Let op: bevestiging {0} in plaats van {1} ({2})",
+  "Remarque : accusé {0} au lieu de {1} ({2})"
+ ],
+ "START: Anwendung {0} B": [
+  "START: application {0} B",
+  "START: applicatie {0} B",
+  "START : application {0} o"
+ ],
+ "Flash wird gelöscht ({0} ms)…": [
+  "Erasing flash ({0} ms)…",
+  "Flash wordt gewist ({0} ms)…",
+  "Effacement de la flash ({0} ms)…"
+ ],
+ "INIT: {0} B Init-Paket": [
+  "INIT: {0} B init packet",
+  "INIT: {0} B init-pakket",
+  "INIT : paquet d’init {0} o"
+ ],
+ "DATA: {0} B in {1} Paketen": [
+  "DATA: {0} B in {1} packets",
+  "DATA: {0} B in {1} pakketten",
+  "DATA : {0} o en {1} paquets"
+ ],
+ "STOP quittiert – Firmware wird aktiviert": [
+  "STOP acknowledged – activating firmware",
+  "STOP bevestigd – firmware wordt geactiveerd",
+  "STOP confirmé – activation du firmware"
+ ],
+ "Port {0} lässt sich nicht öffnen (belegt oder keine Rechte – Gruppe „dialout“?)": [
+  "Port {0} cannot be opened (busy or no permission – group “dialout”?)",
+  "Poort {0} kan niet worden geopend (bezet of geen rechten – groep „dialout”?)",
+  "Impossible d’ouvrir le port {0} (occupé ou droits manquants – groupe « dialout » ?)"
+ ],
+ "Schreibfehler auf {0}": [
+  "Write error on {0}",
+  "Schrijffout op {0}",
+  "Erreur d’écriture sur {0}"
+ ],
+ "Kein lesbares ZIP: {0}": [
+  "Not a readable ZIP: {0}",
+  "Geen leesbare ZIP: {0}",
+  "ZIP illisible : {0}"
+ ],
+ "manifest.json enthält kein Image (application/bootloader/softdevice)": [
+  "manifest.json contains no image (application/bootloader/softdevice)",
+  "manifest.json bevat geen image (application/bootloader/softdevice)",
+  "manifest.json ne contient aucune image (application/bootloader/softdevice)"
+ ],
+ "manifest.json verweist auf fehlende Datei „{0}“": [
+  "manifest.json refers to missing file “{0}”",
+  "manifest.json verwijst naar ontbrekend bestand „{0}”",
+  "manifest.json fait référence au fichier manquant « {0} »"
+ ],
+ "Paket enthält „{0}“ statt einer Anwendung – Bootloader-/SoftDevice-Updates flasht meshchōsei nicht.": [
+  "Package contains “{0}” instead of an application – meshchōsei does not flash bootloader/SoftDevice updates.",
+  "Pakket bevat „{0}” in plaats van een applicatie – meshchōsei flasht geen bootloader-/SoftDevice-updates.",
+  "Le paquet contient « {0} » au lieu d’une application – meshchōsei ne flashe pas les mises à jour bootloader/SoftDevice."
+ ],
+ "Das Paket ist für nRF52, angeschlossen ist ein {0}-Board. Nicht flashen!": [
+  "The package is for nRF52, but a {0} board is connected. Do not flash!",
+  "Het pakket is voor nRF52, aangesloten is een {0}-board. Niet flashen!",
+  "Le paquet est pour nRF52, mais une carte {0} est connectée. Ne pas flasher !"
+ ],
+ "nRF52 USB-DFU": [
+  "nRF52 USB DFU",
+  "nRF52 USB-DFU",
+  "DFU USB nRF52"
+ ],
+ "Repeater startet in den Bootloader/UF2-Modus neu…": [
+  "Repeater is restarting into bootloader/UF2 mode…",
+  "Repeater herstart in bootloader-/UF2-modus…",
+  "Le répéteur redémarre en mode bootloader/UF2…"
+ ],
+ "Abgelehnt: {0} – Bootloader per Doppel-Reset starten.": [
+  "Rejected: {0} – start the bootloader with a double reset.",
+  "Geweigerd: {0} – start de bootloader met een dubbele reset.",
+  "Refusé : {0} – lancez le bootloader par double reset."
+ ],
+ "Fertig: Das UF2-Laufwerk hat sich abgemeldet, der Repeater startet mit der neuen Firmware neu. Danach neu verbinden und Version prüfen.": [
+  "Done: the UF2 drive has unmounted, the repeater is restarting with the new firmware. Then reconnect and check the version.",
+  "Klaar: de UF2-schijf is afgemeld, de repeater herstart met de nieuwe firmware. Daarna opnieuw verbinden en versie controleren.",
+  "Terminé : le lecteur UF2 s’est démonté, le répéteur redémarre avec le nouveau firmware. Reconnectez-vous ensuite et vérifiez la version."
+ ],
+ "Kopiert, aber das Laufwerk ist noch eingehängt – der Bootloader hat die Datei evtl. abgelehnt (falscher Chip/Board?).": [
+  "Copied, but the drive is still mounted – the bootloader may have rejected the file (wrong chip/board?).",
+  "Gekopieerd, maar de schijf is nog gekoppeld – de bootloader heeft het bestand mogelijk geweigerd (verkeerde chip/board?).",
+  "Copié, mais le lecteur est toujours monté – le bootloader a peut-être refusé le fichier (mauvaise puce/carte ?)."
+ ],
+ "Flashen fehlgeschlagen: {0}": [
+  "Flashing failed: {0}",
+  "Flashen mislukt: {0}",
+  "Échec du flashage : {0}"
+ ],
+ "Repeater startet mit der neuen Firmware neu…": [
+  "Repeater is restarting with the new firmware…",
+  "Repeater herstart met de nieuwe firmware…",
+  "Le répéteur redémarre avec le nouveau firmware…"
+ ],
+ "Abgebrochen.": [
+  "Cancelled.",
+  "Afgebroken.",
+  "Annulé."
+ ],
+ "Repeater startet in den Bootloader/DFU-Modus neu…": [
+  "Repeater is restarting into bootloader/DFU mode…",
+  "Repeater herstart in bootloader-/DFU-modus…",
+  "Le répéteur redémarre en mode bootloader/DFU…"
+ ],
+ "Sende „start dfu“…": [
+  "Sending “start dfu”…",
+  "„start dfu” verzenden…",
+  "Envoi de « start dfu »…"
+ ],
+ "Warte auf den Bootloader-Port…": [
+  "Waiting for the bootloader port…",
+  "Wachten op de bootloader-poort…",
+  "Attente du port du bootloader…"
+ ],
+ "1200-bps-Touch → Bootloader…": [
+  "1200 bps touch → bootloader…",
+  "1200-bps-touch → bootloader…",
+  "Touch 1200 bps → bootloader…"
+ ],
+ "Bootloader-Port: {0}": [
+  "Bootloader port: {0}",
+  "Bootloader-poort: {0}",
+  "Port du bootloader : {0}"
+ ],
+ "Übertrage…": [
+  "Transferring…",
+  "Overdragen…",
+  "Transfert…"
+ ],
+ "Fertig – der Repeater startet mit der neuen Firmware neu. Danach neu verbinden und Version prüfen.": [
+  "Done – the repeater is restarting with the new firmware. Then reconnect and check the version.",
+  "Klaar – de repeater herstart met de nieuwe firmware. Daarna opnieuw verbinden en versie controleren.",
+  "Terminé – le répéteur redémarre avec le nouveau firmware. Reconnectez-vous ensuite et vérifiez la version."
+ ],
+ "Abgebrochen. Der Bootloader bleibt aktiv – einfach erneut flashen.": [
+  "Cancelled. The bootloader stays active – simply flash again.",
+  "Afgebroken. De bootloader blijft actief – gewoon opnieuw flashen.",
+  "Annulé. Le bootloader reste actif – il suffit de reflasher."
+ ],
+ "Firmware wird geflasht – das Menü ist bis zum Abschluss gesperrt.": [
+  "Firmware is being flashed – the menu is locked until it finishes.",
+  "Firmware wordt geflasht – het menu is vergrendeld tot het klaar is.",
+  "Flashage du firmware en cours – le menu est verrouillé jusqu’à la fin."
+ ],
+ "USB-Direkt-Repeater: Die Repeater-Firmware sendet über die USB-Konsole keine Live-LoRa-Pakete. Live-LoRa-Frames werden nur über einen verbundenen Companion-Node empfangen.": [
+  "Direct USB repeater: the repeater firmware does not send live LoRa packets over the USB console. Live LoRa frames are only received via a connected companion node.",
+  "USB-direct-repeater: de repeaterfirmware stuurt via de USB-console geen live LoRa-pakketten. Live LoRa-frames worden alleen via een verbonden companion-node ontvangen.",
+  "Répéteur USB direct : le firmware du répéteur n’envoie pas de paquets LoRa en direct sur la console USB. Les trames LoRa en direct ne sont reçues que via un nœud compagnon connecté."
+ ],
+ "Sendeleistung & Frequenz": [
+  "Transmit power & frequency",
+  "Zendvermogen & frequentie",
+  "Puissance d’émission & fréquence"
+ ],
+ "Vorbelegt mit „get tx“ und „get radio“ des Repeaters; zum Durchrechnen frei änderbar.": [
+  "Pre-filled from the repeater’s “get tx” and “get radio”; change freely to try values.",
+  "Vooraf ingevuld met „get tx” en „get radio” van de repeater; vrij aan te passen om door te rekenen.",
+  "Prérempli avec « get tx » et « get radio » du répéteur ; modifiable librement pour les calculs."
+ ],
+ "TX-Leistung (dBm)": [
+  "TX power (dBm)",
+  "TX-vermogen (dBm)",
+  "Puissance TX (dBm)"
+ ],
+ "Repeater: tx = {0} dBm · radio = {1}": [
+  "Repeater: tx = {0} dBm · radio = {1}",
+  "Repeater: tx = {0} dBm · radio = {1}",
+  "Répéteur : tx = {0} dBm · radio = {1}"
+ ],
+ "Board: {0} · Hardware-Max {1} dBm": [
+  "Board: {0} · hardware max {1} dBm",
+  "Board: {0} · hardware-max {1} dBm",
+  "Carte : {0} · max. matériel {1} dBm"
+ ],
+ "Antenne & Kabeldämpfung": [
+  "Antenna & cable loss",
+  "Antenne & kabelverlies",
+  "Antenne & perte de câble"
+ ],
+ "Antennengewinn (dBi)": [
+  "Antenna gain (dBi)",
+  "Antennewinst (dBi)",
+  "Gain d’antenne (dBi)"
+ ],
+ "Kabel- & Steckerdämpfung (dB)": [
+  "Cable & connector loss (dB)",
+  "Kabel- & connectorverlies (dB)",
+  "Perte câble & connecteurs (dB)"
+ ],
+ "EIRP / ERP & Grenzwert": [
+  "EIRP / ERP & limit",
+  "EIRP / ERP & grenswaarde",
+  "PIRE / PAR & limite"
+ ],
+ "Eingaben prüfen (TX, Gewinn, Dämpfung).": [
+  "Check inputs (TX, gain, loss).",
+  "Invoer controleren (TX, winst, verlies).",
+  "Vérifiez les saisies (TX, gain, perte)."
+ ],
+ "Effektiver Gewinn (G − L)": [
+  "Effective gain (G − L)",
+  "Effectieve winst (G − L)",
+  "Gain effectif (G − L)"
+ ],
+ "Für {0} MHz ist kein Grenzwert hinterlegt (außerhalb der bekannten Teilbänder).": [
+  "No limit stored for {0} MHz (outside the known sub-bands).",
+  "Voor {0} MHz is geen grenswaarde bekend (buiten de bekende subbanden).",
+  "Aucune limite enregistrée pour {0} MHz (hors des sous-bandes connues)."
+ ],
+ "Teilband": [
+  "Sub-band",
+  "Subband",
+  "Sous-bande"
+ ],
+ "Grenzwert": [
+  "Limit",
+  "Grenswaarde",
+  "Limite"
+ ],
+ "Max. TX-Einstellung": [
+  "Max. TX setting",
+  "Max. TX-instelling",
+  "Réglage TX max."
+ ],
+ "✓ Innerhalb des Grenzwerts (Reserve {0} dB).": [
+  "✓ Within the limit (margin {0} dB).",
+  "✓ Binnen de grenswaarde (marge {0} dB).",
+  "✓ Dans la limite (marge {0} dB)."
+ ],
+ "⚠ Grenzwert um {0} dB überschritten – TX auf max. {1} dBm reduzieren.": [
+  "⚠ Limit exceeded by {0} dB – reduce TX to max. {1} dBm.",
+  "⚠ Grenswaarde met {0} dB overschreden – TX verlagen naar max. {1} dBm.",
+  "⚠ Limite dépassée de {0} dB – réduisez TX à {1} dBm max."
+ ],
+ "TX am Repeater auf {0} dBm setzen": [
+  "Set repeater TX to {0} dBm",
+  "TX van de repeater op {0} dBm zetten",
+  "Régler TX du répéteur sur {0} dBm"
+ ],
+ "Gesetzlich zählt die abgestrahlte Leistung (ERP), nicht die Transceiver-Leistung. EU/DE: 869,4–869,65 MHz bis 27 dBm ERP (500 mW, 10 % Duty-Cycle), die übrigen 868-MHz-Teilbänder bis 14 dBm ERP (25 mW). Angaben ohne Gewähr – maßgeblich sind die Vorgaben der BNetzA bzw. der nationalen Behörde.": [
+  "Legally, the radiated power (ERP) counts, not the transceiver power. EU/DE: 869.4–869.65 MHz up to 27 dBm ERP (500 mW, 10 % duty cycle), the other 868 MHz sub-bands up to 14 dBm ERP (25 mW). No guarantee – the rules of your national regulator (in Germany the BNetzA) apply.",
+  "Wettelijk telt het uitgestraalde vermogen (ERP), niet het zendvermogen van de transceiver. EU/DE: 869,4–869,65 MHz tot 27 dBm ERP (500 mW, 10 % duty cycle), de overige 868-MHz-subbanden tot 14 dBm ERP (25 mW). Zonder garantie – bepalend zijn de regels van de nationale toezichthouder.",
+  "Légalement, c’est la puissance rayonnée (PAR) qui compte, pas celle du transceiver. UE/DE : 869,4–869,65 MHz jusqu’à 27 dBm PAR (500 mW, cycle de service 10 %), les autres sous-bandes 868 MHz jusqu’à 14 dBm PAR (25 mW). Sans garantie – les règles de l’autorité nationale font foi."
+ ],
+ "TX-Leistung setzen?": [
+  "Set TX power?",
+  "TX-vermogen instellen?",
+  "Régler la puissance TX ?"
+ ],
+ "„set tx {0}“ an „{1}“ senden?": [
+  "Send “set tx {0}” to “{1}”?",
+  "„set tx {0}” naar „{1}” sturen?",
+  "Envoyer « set tx {0} » à « {1} » ?"
+ ],
+ "TX auf {0} dBm gesetzt.": [
+  "TX set to {0} dBm.",
+  "TX ingesteld op {0} dBm.",
+  "TX réglé sur {0} dBm."
+ ],
+ "Prüfe Datei…": [
+  "Checking file…",
+  "Bestand controleren…",
+  "Vérification du fichier…"
+ ],
+ "Image": [
+  "Image",
+  "Image",
+  "Image"
+ ],
+ "Gerätetyp": [
+  "Device type",
+  "Apparaattype",
+  "Type d’appareil"
+ ],
+ "✓ Passt zum Board ({0}).": [
+  "✓ Matches the board ({0}).",
+  "✓ Past bij het board ({0}).",
+  "✓ Correspond à la carte ({0})."
+ ],
+ "Board unbekannt – Architektur nicht prüfbar. Erst verbinden oder sicher sein, dass das Paket passt.": [
+  "Board unknown – architecture cannot be checked. Connect first or make sure the package fits.",
+  "Board onbekend – architectuur niet te controleren. Eerst verbinden of zeker weten dat het pakket past.",
+  "Carte inconnue – architecture non vérifiable. Connectez-vous d’abord ou assurez-vous que le paquet convient."
+ ],
+ "USB-Port": [
+  "USB port",
+  "USB-poort",
+  "Port USB"
+ ],
+ "Ports neu suchen": [
+  "Rescan ports",
+  "Poorten opnieuw zoeken",
+  "Rechercher les ports"
+ ],
+ "Ein anderer Flash-Vorgang läuft gerade.": [
+  "Another flash operation is running.",
+  "Er loopt al een andere flashbewerking.",
+  "Un autre flashage est en cours."
+ ],
+ "Kein USB-Seriell-Port gefunden.": [
+  "No USB serial port found.",
+  "Geen USB-seriële poort gevonden.",
+  "Aucun port série USB trouvé."
+ ],
+ "Flashe…": [
+  "Flashing…",
+  "Flashen…",
+  "Flashage…"
+ ],
+ "Starte…": [
+  "Starting…",
+  "Starten…",
+  "Démarrage…"
+ ],
+ "„{0}“ wird über {1} geflasht. Die Verbindung zum Repeater wird dafür getrennt; während des Vorgangs das Kabel nicht ziehen.": [
+  "“{0}” will be flashed via {1}. The connection to the repeater will be closed for this; do not unplug the cable during the process.",
+  "„{0}” wordt via {1} geflasht. De verbinding met de repeater wordt daarvoor verbroken; trek de kabel er tijdens het proces niet uit.",
+  "« {0} » sera flashé via {1}. La connexion au répéteur sera fermée pour cela ; ne débranchez pas le câble pendant l’opération."
+ ],
+ "Achtung: Das Board ist unbekannt – die Architektur konnte nicht geprüft werden.": [
+  "Caution: the board is unknown – the architecture could not be checked.",
+  "Let op: het board is onbekend – de architectuur kon niet worden gecontroleerd.",
+  "Attention : la carte est inconnue – l’architecture n’a pas pu être vérifiée."
+ ],
+ "Flashen": [
+  "Flash",
+  "Flashen",
+  "Flasher"
+ ],
+ "UF2-Laufwerk erkannt": [
+  "UF2 drive detected",
+  "UF2-schijf herkend",
+  "Lecteur UF2 détecté"
+ ],
+ "Laufwerk": [
+  "Drive",
+  "Schijf",
+  "Lecteur"
+ ],
+ "Warte auf UF2-Laufwerk…": [
+  "Waiting for UF2 drive…",
+  "Wachten op UF2-schijf…",
+  "Attente du lecteur UF2…"
+ ],
+ "Kein UF2-Laufwerk erkannt.": [
+  "No UF2 drive detected.",
+  "Geen UF2-schijf herkend.",
+  "Aucun lecteur UF2 détecté."
+ ],
+ "Erneut suchen": [
+  "Search again",
+  "Opnieuw zoeken",
+  "Rechercher à nouveau"
+ ],
+ "In UF2-Bootloader starten": [
+  "Restart into UF2 bootloader",
+  "In UF2-bootloader starten",
+  "Démarrer en bootloader UF2"
+ ],
+ "Firmware jetzt flashen": [
+  "Flash firmware now",
+  "Firmware nu flashen",
+  "Flasher le firmware maintenant"
+ ],
+ "Kopiere… {0} % ({1} / {2} kB)": [
+  "Copying… {0} % ({1} / {2} kB)",
+  "Kopiëren… {0} % ({1} / {2} kB)",
+  "Copie… {0} % ({1} / {2} ko)"
+ ],
+ "Schreibe Puffer auf das Laufwerk (sync)…": [
+  "Writing buffers to the drive (sync)…",
+  "Buffers naar de schijf schrijven (sync)…",
+  "Écriture des tampons sur le lecteur (sync)…"
+ ],
+ "Warte, bis sich das Laufwerk abmeldet und der Repeater neu startet…": [
+  "Waiting for the drive to unmount and the repeater to restart…",
+  "Wachten tot de schijf zich afmeldt en de repeater herstart…",
+  "Attente du démontage du lecteur et du redémarrage du répéteur…"
+ ],
+ "In UF2-Bootloader starten?": [
+  "Restart into UF2 bootloader?",
+  "In UF2-bootloader starten?",
+  "Démarrer en bootloader UF2 ?"
+ ],
+ "Firmware jetzt flashen?": [
+  "Flash firmware now?",
+  "Firmware nu flashen?",
+  "Flasher le firmware maintenant ?"
+ ],
+ "Firmware wird gerade geflasht": [
+  "Firmware is being flashed",
+  "Firmware wordt geflasht",
+  "Flashage du firmware en cours"
+ ],
+ "Wird meshchōsei jetzt beendet, bricht der Flash ab. Der Bootloader bleibt erhalten, die Firmware muss danach aber erneut aufgespielt werden. Trotzdem beenden?": [
+  "Quitting meshchōsei now aborts the flash. The bootloader stays intact, but the firmware must be flashed again afterwards. Quit anyway?",
+  "Als meshchōsei nu wordt afgesloten, breekt het flashen af. De bootloader blijft behouden, maar de firmware moet daarna opnieuw worden geflasht. Toch afsluiten?",
+  "Quitter meshchōsei maintenant interrompt le flashage. Le bootloader reste intact, mais le firmware devra être reflashé. Quitter quand même ?"
+ ],
+ "Abbrechen und beenden": [
+  "Cancel and quit",
+  "Afbreken en afsluiten",
+  "Annuler et quitter"
+ ],
+ "Weiter flashen": [
+  "Keep flashing",
+  "Doorgaan met flashen",
+  "Continuer le flashage"
+ ],
+ "Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device und set_companion_config werden abgelehnt.": [
+  "The AI may only read. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device and set_companion_config are rejected.",
+  "De AI mag alleen lezen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device en set_companion_config worden geweigerd.",
+  "L’IA peut uniquement lire. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device et set_companion_config sont refusés."
+ ],
+ "Node-Konfiguration": [
+  "Node configuration",
+  "Node-configuratie",
+  "Configuration du nœud"
+ ],
+ "Name, Funk, TX, Position": [
+  "Name, radio, TX, position",
+  "Naam, radio, TX, positie",
+  "Nom, radio, TX, position"
+ ],
+ "Node, Kontakte, Nachrichten": [
+  "Node, contacts, messages",
+  "Node, contacten, berichten",
+  "Nœud, contacts, messages"
+ ],
+ "Name darf nicht leer sein": [
+  "Name must not be empty",
+  "Naam mag niet leeg zijn",
+  "Le nom ne doit pas être vide"
+ ],
+ "Name ist länger als 31 Byte (UTF-8)": [
+  "Name is longer than 31 bytes (UTF-8)",
+  "Naam is langer dan 31 bytes (UTF-8)",
+  "Le nom dépasse 31 octets (UTF-8)"
+ ],
+ "Frequenz muss zwischen 150 und 2500 MHz liegen": [
+  "Frequency must be between 150 and 2500 MHz",
+  "Frequentie moet tussen 150 en 2500 MHz liggen",
+  "La fréquence doit être comprise entre 150 et 2500 MHz"
+ ],
+ "Bandbreite muss zwischen 7 und 500 kHz liegen": [
+  "Bandwidth must be between 7 and 500 kHz",
+  "Bandbreedte moet tussen 7 en 500 kHz liggen",
+  "La bande passante doit être comprise entre 7 et 500 kHz"
+ ],
+ "Spreading Factor muss 5–12 sein": [
+  "Spreading factor must be 5–12",
+  "Spreading factor moet 5–12 zijn",
+  "Le spreading factor doit être 5–12"
+ ],
+ "Coding Rate muss 5–8 sein": [
+  "Coding rate must be 5–8",
+  "Coding rate moet 5–8 zijn",
+  "Le coding rate doit être 5–8"
+ ],
+ "Breiten- und Längengrad nur zusammen setzen": [
+  "Set latitude and longitude together",
+  "Breedte- en lengtegraad alleen samen instellen",
+  "Définir latitude et longitude ensemble"
+ ],
+ "Breitengrad muss zwischen −90 und 90 liegen": [
+  "Latitude must be between −90 and 90",
+  "Breedtegraad moet tussen −90 en 90 liggen",
+  "La latitude doit être comprise entre −90 et 90"
+ ],
+ "Längengrad muss zwischen −180 und 180 liegen": [
+  "Longitude must be between −180 and 180",
+  "Lengtegraad moet tussen −180 en 180 liggen",
+  "La longitude doit être comprise entre −180 et 180"
+ ],
+ "Pfad-Hash-Modus muss 0, 1 oder 2 sein": [
+  "Path hash mode must be 0, 1 or 2",
+  "Pad-hashmodus moet 0, 1 of 2 zijn",
+  "Le mode de hachage du chemin doit être 0, 1 ou 2"
+ ],
+ "Kontakt-Verhalten erst nach dem Einlesen der Node-Daten änderbar": [
+  "Contact behaviour can only be changed after reading the node data",
+  "Contactgedrag pas na het inlezen van de nodegegevens te wijzigen",
+  "Comportement des contacts modifiable seulement après lecture des données du nœud"
+ ],
+ "Chat": [
+  "Chat",
+  "Chat",
+  "Chat"
+ ],
+ "Room": [
+  "Room",
+  "Room",
+  "Room"
+ ],
+ "Sensor": [
+  "Sensor",
+  "Sensor",
+  "Capteur"
+ ],
+ "direkt": [
+  "direct",
+  "direct",
+  "direct"
+ ],
+ "Kein Companion-Node verbunden": [
+  "No companion node connected",
+  "Geen companion-node verbonden",
+  "Aucun nœud compagnon connecté"
+ ],
+ "Keine Änderung angegeben": [
+  "No change specified",
+  "Geen wijziging opgegeven",
+  "Aucune modification indiquée"
+ ],
+ "Kontakt nicht gefunden": [
+  "Contact not found",
+  "Contact niet gevonden",
+  "Contact introuvable"
+ ],
+ "Funkprofil": [
+  "Radio profile",
+  "Radioprofiel",
+  "Profil radio"
+ ],
+ "Position": [
+  "Position",
+  "Positie",
+  "Position"
+ ],
+ "Kontakt-Verhalten": [
+  "Contact behaviour",
+  "Contactgedrag",
+  "Comportement des contacts"
+ ],
+ "Eingabe": [
+  "Input",
+  "Invoer",
+  "Saisie"
+ ],
+ "Advert": [
+  "Advert",
+  "Advert",
+  "Advert"
+ ],
+ "Pfad": [
+  "Path",
+  "Pad",
+  "Chemin"
+ ],
+ "Kontakt": [
+  "Contact",
+  "Contact",
+  "Contact"
+ ],
+ "Auf dem Node speichern": [
+  "Save on the node",
+  "Op de node opslaan",
+  "Enregistrer sur le nœud"
+ ],
+ "Node-Name": [
+  "Node name",
+  "Nodenaam",
+  "Nom du nœud"
+ ],
+ "Name (höchstens 31 Byte)": [
+  "Name (max. 31 bytes)",
+  "Naam (max. 31 bytes)",
+  "Nom (31 octets max.)"
+ ],
+ "{0} / 31 Byte": [
+  "{0} / 31 bytes",
+  "{0} / 31 bytes",
+  "{0} / 31 octets"
+ ],
+ "Funkprofil (LoRa)": [
+  "Radio profile (LoRa)",
+  "Radioprofiel (LoRa)",
+  "Profil radio (LoRa)"
+ ],
+ "Aktuell: {0}": [
+  "Current: {0}",
+  "Huidig: {0}",
+  "Actuel : {0}"
+ ],
+ "Entspricht: {0}": [
+  "Matches: {0}",
+  "Komt overeen met: {0}",
+  "Correspond à : {0}"
+ ],
+ "Achtung: Mit einem anderen Funkprofil hört der Node das bisherige Mesh nicht mehr.": [
+  "Caution: with a different radio profile the node no longer hears the current mesh.",
+  "Let op: met een ander radioprofiel hoort de node het huidige mesh niet meer.",
+  "Attention : avec un autre profil radio, le nœud n’entend plus le mesh actuel."
+ ],
+ "TX-Leistung (dBm, −9 … {0})": [
+  "TX power (dBm, −9 … {0})",
+  "TX-vermogen (dBm, −9 … {0})",
+  "Puissance TX (dBm, −9 … {0})"
+ ],
+ "Die gesetzlichen Grenzwerte (ERP) berechnet das Menü „Antenne & EIRP“ im Repeater-Bereich.": [
+  "The legal limits (ERP) are calculated by the “Antenna & EIRP” menu in the repeater section.",
+  "De wettelijke grenswaarden (ERP) berekent het menu „Antenne & EIRP” in het repeatergedeelte.",
+  "Les limites légales (PAR) sont calculées par le menu « Antenne & PIRE » de la section répéteur."
+ ],
+ "Standort (Advert-Position)": [
+  "Location (advert position)",
+  "Locatie (advertpositie)",
+  "Emplacement (position de l’advert)"
+ ],
+ "Klick in die Karte übernimmt die Position.": [
+  "Click on the map to use that position.",
+  "Klik op de kaart om de positie over te nemen.",
+  "Cliquez sur la carte pour reprendre la position."
+ ],
+ "0 / 0 = keine Position im Advert.": [
+  "0 / 0 = no position in the advert.",
+  "0 / 0 = geen positie in de advert.",
+  "0 / 0 = pas de position dans l’advert."
+ ],
+ "Größe der Pfad-Hashes in gefluteten Paketen: 0 = 1 Byte, 1 = 2 Byte, 2 = 3 Byte.": [
+  "Size of path hashes in flooded packets: 0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes.",
+  "Grootte van de pad-hashes in geflode pakketten: 0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes.",
+  "Taille des hachages de chemin dans les paquets inondés : 0 = 1 octet, 1 = 2 octets, 2 = 3 octets."
+ ],
+ "Firmware meldet keinen Pfad-Hash-Modus.": [
+  "Firmware does not report a path hash mode.",
+  "Firmware meldt geen pad-hashmodus.",
+  "Le firmware n’indique pas de mode de hachage du chemin."
+ ],
+ "Kontakte & Advert": [
+  "Contacts & advert",
+  "Contacten & advert",
+  "Contacts & advert"
+ ],
+ "Eigenes Advert senden": [
+  "Send own advert",
+  "Eigen advert versturen",
+  "Envoyer son propre advert"
+ ],
+ "Zero-Hop": [
+  "Zero hop",
+  "Zero-hop",
+  "Zero-hop"
+ ],
+ "Advert gesendet.": [
+  "Advert sent.",
+  "Advert verstuurd.",
+  "Advert envoyé."
+ ],
+ "Kontakte im Companion ({0})": [
+  "Contacts in the companion ({0})",
+  "Contacten in de companion ({0})",
+  "Contacts du compagnon ({0})"
+ ],
+ "Suchen (Name oder Key)": [
+  "Search (name or key)",
+  "Zoeken (naam of key)",
+  "Rechercher (nom ou clé)"
+ ],
+ "Typ": [
+  "Type",
+  "Type",
+  "Type"
+ ],
+ "Keine Kontakte eingelesen.": [
+  "No contacts loaded.",
+  "Geen contacten ingelezen.",
+  "Aucun contact chargé."
+ ],
+ "Kein Kontakt passt zur Suche.": [
+  "No contact matches the search.",
+  "Geen contact komt overeen met de zoekopdracht.",
+  "Aucun contact ne correspond à la recherche."
+ ],
+ "Kontakt auswählen für Aktionen": [
+  "Select a contact for actions",
+  "Selecteer een contact voor acties",
+  "Sélectionnez un contact pour les actions"
+ ],
+ "Pfad zurücksetzen": [
+  "Reset path",
+  "Pad resetten",
+  "Réinitialiser le chemin"
+ ],
+ "Pfad zu „{0}“ zurücksetzen?": [
+  "Reset path to “{0}”?",
+  "Pad naar „{0}” resetten?",
+  "Réinitialiser le chemin vers « {0} » ?"
+ ],
+ "Kontakt „{0}“ löschen?": [
+  "Delete contact “{0}”?",
+  "Contact „{0}” verwijderen?",
+  "Supprimer le contact « {0} » ?"
+ ],
+ "Der Companion vergisst den gelernten Pfad; die nächste Nachricht an diesen Kontakt geht per Flood.": [
+  "The companion forgets the learned path; the next message to this contact is flooded.",
+  "De companion vergeet het geleerde pad; het volgende bericht aan dit contact gaat via flood.",
+  "Le compagnon oublie le chemin appris ; le prochain message vers ce contact passera par flood."
+ ],
+ "Der Kontakt wird im Companion-Node gelöscht. Er erscheint erst wieder nach seinem nächsten Advert.": [
+  "The contact is deleted from the companion node. It only reappears after its next advert.",
+  "Het contact wordt in de companion-node verwijderd. Het verschijnt pas weer na zijn volgende advert.",
+  "Le contact est supprimé du nœud compagnon. Il ne réapparaîtra qu’après son prochain advert."
+ ],
+ "Pfad zurückgesetzt.": [
+  "Path reset.",
+  "Pad gereset.",
+  "Chemin réinitialisé."
+ ],
+ "Kontakt gelöscht.": [
+  "Contact deleted.",
+  "Contact verwijderd.",
+  "Contact supprimé."
+ ],
+ "Empfangene Nachrichten ({0})": [
+  "Received messages ({0})",
+  "Ontvangen berichten ({0})",
+  "Messages reçus ({0})"
+ ],
+ "Verlauf leeren": [
+  "Clear history",
+  "Geschiedenis wissen",
+  "Effacer l’historique"
+ ],
+ "Kanäle": [
+  "Channels",
+  "Kanalen",
+  "Canaux"
+ ],
+ "Direkt": [
+  "Direct",
+  "Direct",
+  "Direct"
+ ],
+ "Vom Companion entschlüsselt und aus seiner Warteschlange abgeholt – meshchōsei sendet nichts. Der Verlauf gilt nur für diese Verbindung.": [
+  "Decrypted by the companion and fetched from its queue – meshchōsei sends nothing. The history only covers this connection.",
+  "Door de companion ontsleuteld en uit zijn wachtrij opgehaald – meshchōsei verstuurt niets. De geschiedenis geldt alleen voor deze verbinding.",
+  "Déchiffrés par le compagnon et récupérés de sa file d’attente – meshchōsei n’envoie rien. L’historique ne concerne que cette connexion."
+ ],
+ "Noch keine Nachrichten empfangen.": [
+  "No messages received yet.",
+  "Nog geen berichten ontvangen.",
+  "Aucun message reçu pour l’instant."
+ ],
+ "Kanal {0}": [
+  "Channel {0}",
+  "Kanaal {0}",
+  "Canal {0}"
+ ],
+ "Direkt von {0}": [
+  "Direct from {0}",
+  "Direct van {0}",
+  "Direct de {0}"
+ ],
+ "Ändern unter „Node-Konfiguration“.": [
+  "Change under “Node configuration”.",
+  "Wijzigen onder „Node-configuratie”.",
+  "Modifier sous « Configuration du nœud »."
+ ],
+ "Kontakte ({0})": [
+  "Contacts ({0})",
+  "Contacten ({0})",
+  "Contacts ({0})"
+ ],
+ "Nachrichten ({0})": [
+  "Messages ({0})",
+  "Berichten ({0})",
+  "Messages ({0})"
+ ],
+ "Neue Kontakte automatisch hinzufügen (Auto-Add)": [
+  "Add new contacts automatically (auto-add)",
+  "Nieuwe contacten automatisch toevoegen (auto-add)",
+  "Ajouter automatiquement les nouveaux contacts (auto-add)"
+ ],
+ "An: Der Node übernimmt jedes empfangene Advert automatisch in die Kontaktliste.": [
+  "On: the node automatically adds every received advert to its contact list.",
+  "Aan: de node neemt elke ontvangen advert automatisch op in de contactlijst.",
+  "Activé : le nœud ajoute automatiquement chaque advert reçu à sa liste de contacts."
+ ],
+ "Firmware meldet keine Auto-Add-Typen.": [
+  "Firmware reports no auto-add types.",
+  "Firmware meldt geen auto-add-typen.",
+  "Le firmware n’indique pas de types auto-add."
+ ],
+ "Trotzdem automatisch hinzufügen:": [
+  "Still add automatically:",
+  "Toch automatisch toevoegen:",
+  "Ajouter quand même automatiquement :"
+ ],
+ "Älteste überschreiben, wenn voll": [
+  "Overwrite oldest when full",
+  "Oudste overschrijven als vol",
+  "Écraser le plus ancien si plein"
+ ],
+ "Telemetrie teilen": [
+  "Share telemetry",
+  "Telemetrie delen",
+  "Partager la télémétrie"
+ ],
+ "Wer Telemetrie dieses Nodes abfragen darf: niemand, nur Favoriten oder alle.": [
+  "Who may request this node’s telemetry: nobody, favourites only or everyone.",
+  "Wie de telemetrie van deze node mag opvragen: niemand, alleen favorieten of iedereen.",
+  "Qui peut demander la télémétrie de ce nœud : personne, seulement les favoris ou tout le monde."
+ ],
+ "Akku & Status": [
+  "Battery & status",
+  "Accu & status",
+  "Batterie & état"
+ ],
+ "Standort": [
+  "Location",
+  "Locatie",
+  "Position"
+ ],
+ "Sensoren": [
+  "Sensors",
+  "Sensoren",
+  "Capteurs"
+ ],
+ "Niemand": [
+  "Nobody",
+  "Niemand",
+  "Personne"
+ ],
+ "Favoriten": [
+  "Favourites",
+  "Favorieten",
+  "Favoris"
+ ],
+ "BLE-Kopplungs-PIN": [
+  "BLE pairing PIN",
+  "BLE-koppelpincode",
+  "PIN d’appairage BLE"
+ ],
+ "Neue PIN (6 Ziffern)": [
+  "New PIN (6 digits)",
+  "Nieuwe pincode (6 cijfers)",
+  "Nouveau PIN (6 chiffres)"
+ ],
+ "Nach dem Ändern muss das Gerät per Bluetooth neu gekoppelt werden (alte Kopplung in den Bluetooth-Einstellungen entfernen).": [
+  "After changing it, the device must be paired again via Bluetooth (remove the old pairing in the Bluetooth settings).",
+  "Na het wijzigen moet het apparaat opnieuw via Bluetooth worden gekoppeld (oude koppeling in de Bluetooth-instellingen verwijderen).",
+  "Après la modification, l’appareil doit être réappairé en Bluetooth (supprimez l’ancien appairage dans les réglages Bluetooth)."
+ ],
+ "Identität (privater Schlüssel)": [
+  "Identity (private key)",
+  "Identiteit (privésleutel)",
+  "Identité (clé privée)"
+ ],
+ "Der private Schlüssel ist die Identität des Nodes. Wer ihn kennt, kann sich als dieser Node ausgeben. Er wird nie gespeichert, protokolliert oder an die KI-Brücke gegeben.": [
+  "The private key is the node’s identity. Anyone who knows it can impersonate this node. It is never stored, logged or passed to the AI bridge.",
+  "De privésleutel is de identiteit van de node. Wie hem kent, kan zich als deze node voordoen. Hij wordt nooit opgeslagen, gelogd of aan de AI-brug gegeven.",
+  "La clé privée est l’identité du nœud. Quiconque la connaît peut se faire passer pour ce nœud. Elle n’est jamais enregistrée, journalisée ni transmise au pont IA."
+ ],
+ "Privaten Schlüssel anzeigen (Export)…": [
+  "Show private key (export)…",
+  "Privésleutel tonen (export)…",
+  "Afficher la clé privée (export)…"
+ ],
+ "Schlüssel importieren (128 Hex-Zeichen)": [
+  "Import key (128 hex characters)",
+  "Sleutel importeren (128 hex-tekens)",
+  "Importer la clé (128 caractères hex)"
+ ],
+ "Schlüssel importieren…": [
+  "Import key…",
+  "Sleutel importeren…",
+  "Importer la clé…"
+ ],
+ "Privaten Schlüssel anzeigen?": [
+  "Show private key?",
+  "Privésleutel tonen?",
+  "Afficher la clé privée ?"
+ ],
+ "Der Schlüssel erscheint im Klartext auf dem Bildschirm. Nur anzeigen, wenn niemand mitliest und du ihn sicher aufbewahren willst (z. B. Passwort-Manager).": [
+  "The key appears in plain text on screen. Only show it if nobody is watching and you want to store it safely (e.g. a password manager).",
+  "De sleutel verschijnt in leesbare tekst op het scherm. Alleen tonen als niemand meekijkt en je hem veilig wilt bewaren (bijv. wachtwoordmanager).",
+  "La clé s’affiche en clair à l’écran. Ne l’affichez que si personne ne regarde et que vous voulez la conserver en lieu sûr (p. ex. gestionnaire de mots de passe)."
+ ],
+ "Unvollständige Antwort vom Node.": [
+  "Incomplete reply from the node.",
+  "Onvolledig antwoord van de node.",
+  "Réponse incomplète du nœud."
+ ],
+ "Die Firmware dieses Nodes erlaubt keinen Schlüssel-Export.": [
+  "This node’s firmware does not allow key export.",
+  "De firmware van deze node staat geen sleutelexport toe.",
+  "Le firmware de ce nœud n’autorise pas l’export de la clé."
+ ],
+ "Keine Antwort vom Companion.": [
+  "No reply from the companion.",
+  "Geen antwoord van de companion.",
+  "Pas de réponse du compagnon."
+ ],
+ "Privater Schlüssel von „{0}“": [
+  "Private key of “{0}”",
+  "Privésleutel van „{0}”",
+  "Clé privée de « {0} »"
+ ],
+ "Wird beim Schließen sofort verworfen.": [
+  "Discarded immediately when closed.",
+  "Wordt bij het sluiten direct verwijderd.",
+  "Effacée dès la fermeture."
+ ],
+ "Identität des Nodes ersetzen?": [
+  "Replace the node’s identity?",
+  "Identiteit van de node vervangen?",
+  "Remplacer l’identité du nœud ?"
+ ],
+ "Der Node übernimmt den neuen privaten Schlüssel und damit einen anderen Public Key. Andere Nodes kennen ihn danach unter der alten Identität nicht mehr: Direktnachrichten, Repeater-Logins (ACL) und Pfade müssen neu aufgebaut werden. Die alte Identität ist ohne Export unwiederbringlich verloren.": [
+  "The node takes over the new private key and thus a different public key. Other nodes will no longer know it under its old identity: direct messages, repeater logins (ACL) and paths must be rebuilt. Without an export the old identity is lost for good.",
+  "De node neemt de nieuwe privésleutel over en daarmee een andere public key. Andere nodes kennen hem daarna niet meer onder de oude identiteit: directe berichten, repeater-logins (ACL) en paden moeten opnieuw worden opgebouwd. Zonder export is de oude identiteit definitief verloren.",
+  "Le nœud adopte la nouvelle clé privée et donc une autre clé publique. Les autres nœuds ne le reconnaîtront plus sous son ancienne identité : messages directs, connexions aux répéteurs (ACL) et chemins devront être reconstruits. Sans export, l’ancienne identité est définitivement perdue."
+ ],
+ "Neue Identität übernommen. Public Key: {0}": [
+  "New identity applied. Public key: {0}",
+  "Nieuwe identiteit overgenomen. Public key: {0}",
+  "Nouvelle identité appliquée. Clé publique : {0}"
+ ],
+ "Identität ersetzen": [
+  "Replace identity",
+  "Identiteit vervangen",
+  "Remplacer l’identité"
+ ],
+ "Telemetrie-Modus muss 0, 1 oder 2 sein": [
+  "Telemetry mode must be 0, 1 or 2",
+  "Telemetriemodus moet 0, 1 of 2 zijn",
+  "Le mode de télémétrie doit être 0, 1 ou 2"
+ ],
+ "Auto-Add-Konfiguration ungültig": [
+  "Invalid auto-add configuration",
+  "Ongeldige auto-add-configuratie",
+  "Configuration auto-add invalide"
+ ],
+ "PIN muss sechsstellig sein (100000–999999) oder 0": [
+  "PIN must have six digits (100000–999999) or be 0",
+  "Pincode moet zes cijfers hebben (100000–999999) of 0 zijn",
+  "Le PIN doit comporter six chiffres (100000–999999) ou valoir 0"
+ ],
+ "in dieser Firmware deaktiviert": [
+  "disabled in this firmware",
+  "uitgeschakeld in deze firmware",
+  "désactivé dans ce firmware"
+ ],
+ "Room-Server": [
+  "Room servers",
+  "Room-servers",
+  "Serveurs Room"
+ ],
+ "Von meshchōsei automatisch eingehängt (udisksctl).": [
+  "Mounted automatically by meshchōsei (udisksctl).",
+  "Automatisch gekoppeld door meshchōsei (udisksctl).",
+  "Monté automatiquement par meshchōsei (udisksctl)."
+ ],
+ "In UF2-Bootloader starten & flashen": [
+  "Restart into UF2 bootloader & flash",
+  "In UF2-bootloader starten & flashen",
+  "Démarrer le bootloader UF2 & flasher"
+ ],
+ "Bootloader per Hand: Reset-Taste des Repeaters zweimal schnell drücken. meshchōsei hängt das Laufwerk automatisch ein, es erscheint dann hier.": [
+  "Bootloader by hand: press the repeater’s reset button twice quickly. meshchōsei mounts the drive automatically; it then appears here.",
+  "Bootloader handmatig: druk twee keer snel op de resetknop van de repeater. meshchōsei koppelt de schijf automatisch; die verschijnt dan hier.",
+  "Bootloader manuel : appuyez deux fois rapidement sur le bouton reset du répéteur. meshchōsei monte le lecteur automatiquement ; il apparaît alors ici."
+ ],
+ "Sobald das Laufwerk eingehängt ist, wird „{0}“ automatisch aufgespielt.": [
+  "As soon as the drive is mounted, “{0}” is flashed automatically.",
+  "Zodra de schijf gekoppeld is, wordt „{0}” automatisch geflasht.",
+  "Dès que le lecteur est monté, « {0} » est flashé automatiquement."
+ ],
+ "Kein UF2-Laufwerk erschienen – Reset-Taste zweimal schnell drücken oder USB-Kabel prüfen.": [
+  "No UF2 drive appeared – press reset twice quickly or check the USB cable.",
+  "Geen UF2-schijf verschenen – druk twee keer snel op reset of controleer de USB-kabel.",
+  "Aucun lecteur UF2 n’est apparu – appuyez deux fois rapidement sur reset ou vérifiez le câble USB."
+ ],
+ "Nodes": [
+  "Nodes",
+  "Nodes",
+  "Nœuds"
+ ],
+ "Rooms": [
+  "Rooms",
+  "Rooms",
+  "Rooms"
  ]
 }

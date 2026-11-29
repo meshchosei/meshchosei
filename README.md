@@ -49,9 +49,15 @@ Built-in hardware profiles (transceiver, max TX power, typical pigtail loss): He
 
 Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
 
-## Linux desktop (v2.0, preview – not released yet)
+## Linux desktop (v2.0)
 
-A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) shares the protocol, parser, hardware database, backup and translation code with the Android app. It connects via **USB serial** (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) or **Bluetooth LE** (BlueZ/D-Bus) and includes an optional **local AI bridge** (MCP server + JSON-RPC on `127.0.0.1`, token-protected, write actions guarded by in-app confirmation).
+A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download:** `meshchosei_2.0_amd64.deb` from the **[v2.0 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**.
+
+- **Connection:** USB serial (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) to a repeater or companion, or **Bluetooth LE** (BlueZ/D-Bus, PIN pairing in the app). Remote admin of repeaters over LoRa via a companion.
+- **Repeater:** configuration, neighbours, CLI console with help, backup (JSON), clock, passwords, **position & map** (OpenStreetMap), **antenna & EIRP calculator** (EU/DE sub-band limits).
+- **Companion node:** info, searchable contact list (reset path / delete), **decrypted channel and direct messages**, **node configuration** (name, radio profile with presets, TX power, position, path hash mode, telemetry sharing, auto-add, BLE PIN, private key import/export).
+- **Firmware flasher (nRF52840, no external tools):** UF2 via the bootloader drive (found and mounted automatically with `udisksctl`) and nRF52 DFU `.zip` natively over USB serial (Nordic serial DFU in Kotlin).
+- **AI bridge (MCP):** optional local MCP server + JSON-RPC on `127.0.0.1`, token-protected; every write action needs confirmation in the app (radio changes always). The private key is never available via MCP.
 
 ```bash
 ./gradlew :desktop:run                 # start (needs a full JDK with AWT, e.g. openjdk-21-jdk – not *-headless)
@@ -59,7 +65,14 @@ A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle 
 ./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0_amd64.deb
 ```
 
-Install without `sudo`: `su -`, then `dpkg -i meshchosei_2.0_amd64.deb` and `usermod -aG dialout <user>` (USB access; log out and back in).
+**Install** (Debian/Ubuntu, without `sudo`):
+
+```bash
+su -                                   # root shell
+dpkg -i meshchosei_2.0_amd64.deb       # installs to /opt/meshchosei/
+usermod -aG dialout <user>             # USB access to /dev/ttyUSB*, /dev/ttyACM*
+exit                                   # then log out and back in
+```
 
 Details (permissions, MCP setup for Claude Code / Claude Desktop / Gemini CLI): see the German section [Linux-Desktop](#linux-desktop) and [`STYLE_GUIDE.md` §6](STYLE_GUIDE.md).
 
@@ -156,7 +169,16 @@ Voraussetzungen: JDK 17, Android SDK 34 (minSdk 26 / Android 8.0).
 Weitere Dokumente: [`ROADMAP.md`](ROADMAP.md) (Versionen), [`STYLE_GUIDE.md`](STYLE_GUIDE.md) (Design- und Protokollregeln), [`PRIVACY.md`](PRIVACY.md) (Datenschutz).
 
 <a id="linux-desktop"></a>
-## Linux-Desktop (v2.0, Vorschau – noch nicht veröffentlicht)
+## Linux-Desktop (v2.0)
+
+**Download:** `meshchosei_2.0_amd64.deb` im **[Release v2.0](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**.
+
+**Funktionen:**
+- **Verbindung:** USB-Seriell (`/dev/ttyUSB*`, `/dev/ttyACM*`) zu Repeater oder Companion, oder **Bluetooth LE** (BlueZ, PIN-Kopplung in der App). Remote-Admin von Repeatern über LoRa per Companion.
+- **Repeater:** Konfiguration, Nachbarn, CLI-Konsole mit Hilfe, Backup (JSON), Uhrzeit, Passwörter, **Position & Karte** (OpenStreetMap), **Antenne & EIRP** (Grenzwerte der EU/DE-Teilbänder).
+- **Companion-Node:** Info, durchsuchbare Kontaktliste (Pfad zurücksetzen, Löschen), **entschlüsselte Kanal- und Direktnachrichten**, **Node-Konfiguration** (Name, Funkprofil mit Presets, Sendeleistung, Position, Pfad-Hash-Modus, Telemetrie teilen, Auto-Add, BLE-PIN, privaten Schlüssel importieren/exportieren).
+- **Firmware-Flasher (nRF52840, ohne Zusatzprogramme):** UF2 über das Bootloader-Laufwerk (wird automatisch per `udisksctl` eingehängt) und nRF52-DFU-`.zip` nativ über USB-Seriell (Nordic Serial DFU in Kotlin).
+- **KI-Brücke (MCP):** optionaler lokaler MCP-Server + JSON-RPC auf `127.0.0.1` mit Token; jede schreibende Aktion braucht eine Bestätigung in der App (Funkparameter immer). Der private Schlüssel ist über MCP nie erreichbar.
 
 Eigenständige Desktop-App im Querformat (Compose for Desktop) im Ordner `linux/` (Gradle-Modul `:desktop`). Sie kompiliert die Android-freien Dateien der App (Protokoll, Parser, Board-Datenbank, Backup, Bauhaus-Theme) direkt aus `app/src/main/java` mit und nutzt `i18n.json` (DE/EN/NL/FR) plus `linux/src/main/resources/desktop-i18n.json`. Die Android-App bleibt unverändert.
 
@@ -193,8 +215,8 @@ Im Menü unten (oder unter *Basis → KI-Brücke*) per Bauhaus-Schalter einschal
 | Gemini CLI | `~/.gemini/settings.json`: `{"mcpServers":{"meshchosei":{"httpUrl":"http://127.0.0.1:47913/mcp","headers":{"Authorization":"Bearer <TOKEN>"}}}}` |
 | Skripte | JSON-RPC direkt: `{"jsonrpc":"2.0","id":1,"method":"get_connection_status"}` |
 
-**Tools – lesen (sofort):** `list_ports`, `get_connection_status`, `get_repeater_config`, `get_companion_info`, `get_neighbors`, `get_logs`, `export_backup_json`.
-**Tools – steuern (geschützt):** `connect_device`, `login_repeater`, `set_repeater_param`, `send_advert`, `reboot_device`.
+**Tools – lesen (sofort):** `list_ports`, `get_connection_status`, `get_repeater_config`, `get_companion_info`, `get_neighbors`, `get_logs`, `export_backup_json`, `get_companion_config`, `get_companion_contacts`, `get_companion_messages`.
+**Tools – steuern (geschützt):** `connect_device`, `login_repeater`, `set_repeater_param`, `send_advert`, `reboot_device`, `set_companion_config` (Funkprofil und Sendeleistung immer mit Bestätigung).
 
 Schreibschutz-Stufen: *Nur lesen* · *Bestätigen* (Standard, jede steuernde Aktion als Rückfrage in der App) · *Freigeben* (kritische Aktionen wie Funkparameter, Sendeleistung, Weiterleitung, Neustart brauchen trotzdem immer ein OK). `prv.key` und Passwörter sind über die Brücke immer gesperrt; gespeicherte Repeater-Passwörter nutzt `login_repeater`, ohne sie der KI zu zeigen.
 

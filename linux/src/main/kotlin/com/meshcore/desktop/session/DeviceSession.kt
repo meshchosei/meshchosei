@@ -111,7 +111,7 @@ class DeviceSession(
             _state.value = SessionState(lastError = msg)
             return _state.value
         }
-        synchronized(lock) { transport = t; directReplySeen = false; deviceQuerySent = false }
+        synchronized(lock) { transport = t; directReplySeen = false; deviceQuerySent = false; channelsRequested = false }
         _state.update { it.copy(connecting = true, connected = true) }
         log(LogEntry.Direction.SYSTEM, "Verbunden: ${t.label}")
         t.info.takeIf { it.isNotEmpty() }?.let { log(LogEntry.Direction.SYSTEM, it) }
@@ -130,7 +130,7 @@ class DeviceSession(
             // Ein Companion (ZephCore-Text-Banner) beantwortet "ver" im Text-Modus ebenfalls – kein Direkt-Repeater
             if (_state.value.role == DeviceRole.COMPANION) break
             if (r.ok || directReplySeen) {
-                _state.update { it.copy(role = DeviceRole.DIRECT_REPEATER, firmware = r.reply ?: it.firmware, loginStatus = "USB direkt") }
+                _state.update { it.copy(role = DeviceRole.DIRECT_REPEATER, firmware = r.reply ?: it.firmware, loginStatus = "USB direkt", connecting = false) }
                 log(LogEntry.Direction.SYSTEM, "Direkt per USB verbundener Repeater erkannt")
                 readBoard()
                 return
@@ -153,7 +153,7 @@ class DeviceSession(
 
     private fun startCompanion() {
         if (_state.value.role == DeviceRole.DIRECT_REPEATER) return
-        _state.update { it.copy(role = DeviceRole.COMPANION, loginStatus = "Companion verbunden") }
+        _state.update { it.copy(role = DeviceRole.COMPANION, loginStatus = "Companion verbunden", connecting = false) }
         startHandshake(resetFirst = false)
     }
 
@@ -218,6 +218,7 @@ class DeviceSession(
         pending?.result?.complete(CliResult(pending!!.command, null, "Verbindung getrennt"))
         loginResult?.complete(false)
         log(LogEntry.Direction.SYSTEM, "Getrennt")
+        channelsRequested = false
         _state.value = SessionState()
         _liveScan.value = LiveScanState()
     }
@@ -247,7 +248,7 @@ class DeviceSession(
         if (_state.value.role == DeviceRole.DIRECT_REPEATER) return   // Störbytes eines direkten Repeaters
         framesSinceHandshake++
         if (_state.value.role == DeviceRole.UNKNOWN) {
-            _state.update { it.copy(role = DeviceRole.COMPANION, loginStatus = "Companion verbunden") }
+            _state.update { it.copy(role = DeviceRole.COMPANION, loginStatus = "Companion verbunden", connecting = false) }
             log(LogEntry.Direction.SYSTEM, "Companion-Node erkannt")
         }
         when (data[0]) {
@@ -255,9 +256,11 @@ class DeviceSession(
                 selfInfoSeen = true
                 val ci = CompanionProtocol.parseSelfInfo(data, _state.value.companion ?: CompanionNodeInfo())
                 if (ci == null) log(LogEntry.Direction.IN, "[Companion] SELF_INFO in unerwartetem Format: ${rawHex(data)}")
-                _state.update { it.copy(companion = ci ?: it.companion) }
+                _state.update { it.copy(companion = ci ?: it.companion, companionPosition = CompanionProtocol.parseSelfInfoPosition(data) ?: it.companionPosition) }
                 log(LogEntry.Direction.IN, "[Companion] SELF_INFO ${ci?.name ?: ""}")
-                requestContacts()
+                selfInfoReply?.complete(Unit)
+                // Nach einer Einstellungsänderung nur SELF_INFO neu lesen – nicht erneut alle Kontakte laden
+                if (selfInfoRefreshOnly) selfInfoRefreshOnly = false else requestContacts()
             }
             RepeaterProtocol.PACKET_DEVICE_INFO -> {
                 val ci = CompanionProtocol.parseDeviceInfo(data, _state.value.companion ?: CompanionNodeInfo())
@@ -267,6 +270,11 @@ class DeviceSession(
                     loginStatus = if (family != null && it.loginStatus == "Companion verbunden") "Verbunden ($family)" else it.loginStatus) }
                 log(LogEntry.Direction.IN, "[Companion] DEVICE_INFO ${ci?.model ?: ""} ${ci?.firmwareVersion ?: ""}".trimEnd())
                 sendFrame(byteArrayOf(CMD_GET_BATT_AND_STORAGE))
+                if (!channelsRequested) {
+                    channelsRequested = true
+                    scope.launch { delay(250); sendFrame(CompanionProtocol.buildGetAutoaddConfigFrame()) }
+                    requestChannelNames(ci?.maxChannels)
+                }
             }
             CompanionProtocol.RESP_CURR_TIME -> CompanionProtocol.parseCurrTime(data)?.let { secs -> clockReply?.complete(secs) }
             RESP_BATT_AND_STORAGE -> parseBatteryMv(data)?.let { mv ->
@@ -296,17 +304,38 @@ class DeviceSession(
             }
             RepeaterProtocol.PUSH_MSG_WAITING -> { log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data)!!); requestNextMessage(true) }
             RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> syncInFlightSinceMs = 0L
-            RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, _) -> onRemoteText(p, txt) }; requestNextMessage(false) }
-            RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> onRemoteText(p, txt) }; requestNextMessage(false) }
-            0x08.toByte(), 0x11.toByte(), 0x1B.toByte() -> requestNextMessage(false)
+            RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { onContactMessage(data); RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, _) -> onRemoteText(p, txt) }; requestNextMessage(false) }
+            RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { onContactMessage(data); RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> onRemoteText(p, txt) }; requestNextMessage(false) }
+            CompanionProtocol.RESP_CHANNEL_MSG, CompanionProtocol.RESP_CHANNEL_MSG_V3 -> {
+                CompanionProtocol.parseCompanionMessage(data)?.let(::storeMessage)
+                    ?: log(LogEntry.Direction.IN, "[Kanal] Nachricht in unerwartetem Format: ${rawHex(data)}", LogEntry.Category.LORA)
+                requestNextMessage(false)
+            }
+            0x1B.toByte() -> requestNextMessage(false)
+            CompanionProtocol.RESP_AUTOADD_CONFIG -> CompanionProtocol.parseAutoaddConfig(data)?.let { (cfg, hops) ->
+                _state.update { it.copy(companion = (it.companion ?: CompanionNodeInfo()).copy(autoaddConfig = cfg, autoaddMaxHops = hops)) }
+                autoaddReply?.complete(Unit)
+            }
+            // Privater Schlüssel: nur an den wartenden Export übergeben – NIE protokollieren oder im Zustand ablegen
+            CompanionProtocol.RESP_PRIVATE_KEY -> { privateKeyReply?.complete(KeyExport.Key(CompanionProtocol.parsePrivateKey(data) ?: ByteArray(0))) ?: log(LogEntry.Direction.IN, "[Companion] privater Schlüssel empfangen (nicht angefordert, verworfen)") }
+            CompanionProtocol.RESP_DISABLED -> {
+                privateKeyReply?.complete(KeyExport.Disabled)
+                companionAck?.complete(-15)
+                log(LogEntry.Direction.IN, "[Companion] Funktion in dieser Firmware deaktiviert")
+            }
+            CompanionProtocol.RESP_CHANNEL_INFO -> CompanionProtocol.parseChannelInfo(data)?.let { (idx, name) ->
+                if (name.isNotBlank()) _state.update { it.copy(channelNames = it.channelNames + (idx to name)) }
+            }
             RepeaterProtocol.PACKET_CLI_REPLY -> {
                 val r = String(data, 1, data.size - 1, StandardCharsets.UTF_8).trimEnd('\u0000', '\r', '\n')
                 log(LogEntry.Direction.IN, "[Companion] $r", LogEntry.Category.CLI)
                 deliver(r)
             }
-            RepeaterProtocol.PACKET_OK -> Unit
+            RepeaterProtocol.PACKET_OK -> companionAck?.complete(null)
             RepeaterProtocol.PACKET_ERROR -> {
                 val code = if (data.size > 1) data[1].toInt() and 0xFF else -1
+                companionAck?.complete(code)
+                privateKeyReply?.complete(KeyExport.Error(code))
                 log(LogEntry.Direction.IN, "[Fehler] Code=$code (${CompanionProtocol.errorName(code)}) auf ${CompanionProtocol.commandName(lastCompanionCmd)}")
                 if (_state.value.loggingIn && CompanionProtocol.errorBelongsToLogin(lastCompanionCmd)) loginResult?.complete(false)
             }
@@ -351,6 +380,178 @@ class DeviceSession(
         sendFrame(RepeaterProtocol.buildSyncNextMessageFrame())
     }
 
+    // ------------------------------------------------------------------ Companion: Nachrichten (passiv)
+
+    @Volatile private var channelsRequested = false
+
+    /** Kanalnamen einlesen (CMD_GET_CHANNEL je Index; nur Name, nie der Schlüssel). Höchstens 16 Kanäle. */
+    private fun requestChannelNames(maxChannels: Int?) {
+        val n = (maxChannels ?: 8).coerceIn(1, 16)
+        scope.launch {
+            for (i in 0 until n) {
+                if (!_state.value.companionActive) return@launch
+                sendFrame(CompanionProtocol.buildGetChannelFrame(i))
+                delay(120)
+            }
+        }
+    }
+
+    /** Direktnachricht (0x07/0x10) mit Text speichern – CLI-Antworten von Repeatern (txt_type 1) nicht. */
+    private fun onContactMessage(data: ByteArray) {
+        val m = CompanionProtocol.parseCompanionMessage(data) ?: return
+        if (m.txtType != CompanionProtocol.TXT_TYPE_CLI_DATA) storeMessage(m)
+    }
+
+    /** Entschlüsselte Nachricht im Verlauf ablegen und ins LoRa-Protokoll schreiben. */
+    private fun storeMessage(m: com.meshcore.repeater.model.CompanionMessage) {
+        _state.update { it.copy(messages = (it.messages + m).takeLast(MAX_MESSAGES)) }
+        log(LogEntry.Direction.IN, describeMessage(m, _state.value.channelNames, ::contactNameFor), LogEntry.Category.LORA)
+    }
+
+    override fun clearCompanionMessages() { _state.update { it.copy(messages = emptyList()) } }
+
+    // ------------------------------------------------------------------ Companion: Einstellungen schreiben
+
+    @Volatile private var companionAck: CompletableDeferred<Int?>? = null
+    @Volatile private var selfInfoReply: CompletableDeferred<Unit>? = null
+    @Volatile private var selfInfoRefreshOnly = false
+    private val companionCmdMutex = kotlinx.coroutines.sync.Mutex()
+
+    /** Binärkommando senden und auf OK (null) bzw. ERR (Fehlercode) warten; null-Ergebnis bei Timeout = „keine Antwort“. */
+    private suspend fun companionCommand(frame: ByteArray, label: String, timeoutMs: Long = 4000L): String? = companionCmdMutex.withLock {
+        val ack = CompletableDeferred<Int?>()
+        companionAck = ack
+        log(LogEntry.Direction.OUT, "[Companion] $label")
+        sendFrame(frame)
+        val r = withTimeoutOrNull(timeoutMs) { ack.await() }
+        companionAck = null
+        when {
+            r == null && !ack.isCompleted -> "keine Antwort vom Companion"
+            r == null -> null
+            r == -15 -> "in dieser Firmware deaktiviert"
+            else -> "Fehler ${CompanionProtocol.errorName(r)} (Code $r)"
+        }.also { err -> log(LogEntry.Direction.SYSTEM, "[Companion] $label: ${err ?: "OK"}") }
+    }
+
+    /** SELF_INFO neu anfordern (APP_START), ohne die Kontaktliste erneut zu laden. */
+    private suspend fun refreshSelfInfo() {
+        val r = CompletableDeferred<Unit>()
+        selfInfoReply = r; selfInfoRefreshOnly = true
+        sendFrame(RepeaterProtocol.buildAppStartFrame())
+        if (withTimeoutOrNull(3000L) { r.await() } == null) selfInfoRefreshOnly = false
+        selfInfoReply = null
+    }
+
+    override suspend fun refreshCompanionSettings() {
+        if (!_state.value.companionActive) return
+        refreshSelfInfo()
+        refreshCompanionInfo()
+    }
+
+    override suspend fun setCompanionConfig(change: CompanionConfigChange): CompanionWriteResult {
+        val s = _state.value
+        if (!s.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        val info = s.companion
+        val problems = CompanionConfigRules.validate(change, info)
+        if (problems.isNotEmpty()) return CompanionWriteResult(problems.map { "Eingabe" to it })
+        if (change.isEmpty) return CompanionWriteResult("Keine Änderung angegeben")
+        val out = mutableListOf<Pair<String, String?>>()
+        change.name?.let { out += "Name" to companionCommand(CompanionProtocol.buildSetAdvertNameFrame(it), "Name → „${it.trim()}“") }
+        change.radio?.let { r -> out += "Funkprofil" to companionCommand(CompanionProtocol.buildSetRadioParamsFrame(r.freqMhz, r.bwKhz, r.sf, r.cr), "Funkprofil → ${r.label}") }
+        change.txPowerDbm?.let { p -> out += "Sendeleistung" to companionCommand(CompanionProtocol.buildSetTxPowerFrame(p, info?.maxTxPowerDbm), "Sendeleistung → $p dBm") }
+        if (change.lat != null && change.lon != null)
+            out += "Position" to companionCommand(CompanionProtocol.buildSetAdvertLatLonFrame(change.lat, change.lon), "Position → %.6f, %.6f".format(java.util.Locale.US, change.lat, change.lon))
+        if (change.manualAddContacts != null || change.telemetryChanged) {
+            // CMD_SET_OTHER_PARAMS setzt alle Felder – nicht geänderte aus SELF_INFO übernehmen
+            val (b0, l0, e0) = CompanionProtocol.telemetryModesOf(info?.telemetryModes ?: 0)
+            val tel = CompanionProtocol.telemetryByte(change.telemetryBase ?: b0, change.telemetryLoc ?: l0, change.telemetryEnv ?: e0)
+            val manual = change.manualAddContacts ?: (info?.manualAddContacts == true)
+            out += (if (change.telemetryChanged) "Telemetrie" else "Kontakt-Verhalten") to companionCommand(
+                CompanionProtocol.buildSetOtherParamsFrame(manual, tel, info?.advertLocPolicy ?: 0, info?.multiAcks ?: 0),
+                listOfNotNull(change.manualAddContacts?.let { if (it) "Kontakte nur manuell hinzufügen" else "Kontakte automatisch hinzufügen" },
+                    if (change.telemetryChanged) "Telemetrie teilen → Akku ${tel and 3}, Standort ${(tel shr 2) and 3}, Sensoren ${(tel shr 4) and 3}" else null).joinToString(" · "))
+        }
+        change.autoaddConfig?.let { cfg ->
+            out += "Auto-Add" to companionCommand(CompanionProtocol.buildSetAutoaddConfigFrame(cfg, info?.autoaddMaxHops ?: 0), "Auto-Add-Typen → 0x%02X".format(cfg))
+            if (out.last().second == null) _state.update { it.copy(companion = it.companion?.copy(autoaddConfig = cfg)) }
+        }
+        // PIN nie ins Protokoll schreiben
+        change.devicePin?.let { pin -> out += "BLE-PIN" to companionCommand(CompanionProtocol.buildSetDevicePinFrame(pin), "BLE-PIN ändern") }
+        change.pathHashMode?.let { m -> out += "Pfad-Hash-Modus" to (if (setCompanionPathHashMode(m)) null else "nicht bestätigt (Firmware ohne Unterstützung?)") }
+        refreshSelfInfo()
+        return CompanionWriteResult(out)
+    }
+
+    // ------------------------------------------------------------------ Companion: privater Schlüssel (nur Oberfläche, nie MCP)
+
+    /** Ergebnis eines Schlüssel-Exports. [Key.bytes] nur kurz in der Oberfläche anzeigen, nie speichern oder protokollieren. */
+    sealed class KeyExport {
+        class Key(val bytes: ByteArray) : KeyExport()
+        object Disabled : KeyExport()
+        data class Error(val code: Int) : KeyExport()
+        object Timeout : KeyExport()
+    }
+
+    @Volatile private var privateKeyReply: CompletableDeferred<KeyExport>? = null
+    @Volatile private var autoaddReply: CompletableDeferred<Unit>? = null
+
+    /**
+     * `CMD_EXPORT_PRIVATE_KEY`. Absichtlich **nicht** Teil von [MeshBackend] – die KI-Brücke kann den Schlüssel so
+     * strukturell nicht abrufen. MeshCore baut den Export oft ohne ENABLE_PRIVATE_KEY_EXPORT (→ [KeyExport.Disabled]).
+     */
+    suspend fun exportCompanionPrivateKey(): KeyExport = companionCmdMutex.withLock {
+        if (!_state.value.companionActive) return@withLock KeyExport.Error(-1)
+        val r = CompletableDeferred<KeyExport>()
+        privateKeyReply = r
+        log(LogEntry.Direction.OUT, "[Companion] Privaten Schlüssel exportieren (Antwort wird nicht protokolliert)")
+        sendFrame(CompanionProtocol.buildExportPrivateKeyFrame())
+        val res = withTimeoutOrNull(4000L) { r.await() } ?: KeyExport.Timeout
+        privateKeyReply = null
+        log(LogEntry.Direction.SYSTEM, "[Companion] Schlüssel-Export: " + when (res) {
+            is KeyExport.Key -> if (res.bytes.size == CompanionProtocol.PRV_KEY_SIZE) "erhalten" else "unvollständig"
+            KeyExport.Disabled -> "in dieser Firmware deaktiviert"; is KeyExport.Error -> "Fehler ${CompanionProtocol.errorName(res.code)}"
+            KeyExport.Timeout -> "keine Antwort"
+        })
+        res
+    }
+
+    /**
+     * `CMD_IMPORT_PRIVATE_KEY` – ändert die Identität (Public Key) des Nodes. Danach SELF_INFO und Kontakte neu lesen.
+     * Ebenfalls nicht Teil von [MeshBackend].
+     */
+    suspend fun importCompanionPrivateKey(key: ByteArray): CompanionWriteResult {
+        if (!_state.value.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        if (key.size != CompanionProtocol.PRV_KEY_SIZE) return CompanionWriteResult(listOf("Eingabe" to "Privater Schlüssel muss 64 Byte (128 Hex-Zeichen) lang sein"))
+        val err = companionCommand(CompanionProtocol.buildImportPrivateKeyFrame(key), "Privaten Schlüssel importieren (Schlüssel nicht protokolliert)", 8000L)
+        if (err == null) { refreshSelfInfo(); refreshContacts() }
+        return CompanionWriteResult(listOf("Privater Schlüssel" to err))
+    }
+
+    override suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult {
+        if (!_state.value.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        return CompanionWriteResult(listOf("Advert" to companionCommand(CompanionProtocol.buildSendSelfAdvertFrame(flood), if (flood) "Advert senden (Flood)" else "Advert senden (Zero-Hop)")))
+    }
+
+    private fun contactByHex(pubKeyHex: String): MeshContact? =
+        _state.value.contacts.firstOrNull { it.pubKeyHex.equals(pubKeyHex.trim(), ignoreCase = true) }
+
+    override suspend fun resetContactPath(pubKeyHex: String): CompanionWriteResult {
+        if (!_state.value.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        val c = contactByHex(pubKeyHex) ?: return CompanionWriteResult("Kontakt nicht gefunden")
+        val err = companionCommand(CompanionProtocol.buildResetPathFrame(c.pubKey), "Pfad zurücksetzen: ${c.name}")
+        if (err == null) _state.update { st -> st.copy(contacts = st.contacts.map { if (it.pubKeyHex == c.pubKeyHex) it.copy(outPathLen = -1) else it }) }
+        return CompanionWriteResult(listOf("Pfad" to err))
+    }
+
+    override suspend fun removeContact(pubKeyHex: String): CompanionWriteResult {
+        if (!_state.value.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        val c = contactByHex(pubKeyHex) ?: return CompanionWriteResult("Kontakt nicht gefunden")
+        val err = companionCommand(CompanionProtocol.buildRemoveContactFrame(c.pubKey), "Kontakt löschen: ${c.name}")
+        if (err == null) _state.update { st -> st.copy(contacts = st.contacts.filterNot { it.pubKeyHex == c.pubKeyHex },
+            target = st.target?.takeIf { it.pubKeyHex != c.pubKeyHex }) }
+        return CompanionWriteResult(listOf("Kontakt" to err))
+    }
+
     private fun onRemoteText(prefix: ByteArray, txt: String) {
         val t = _state.value.target
         val fromTarget = t == null || t.pubKey.size < 6 || t.pubKey.copyOfRange(0, 6).contentEquals(prefix)
@@ -372,7 +573,7 @@ class DeviceSession(
             // Klartext-Banner eines Companions über USB (ZephCore: "=== ZephCore Companion ===") – die Sitzung ist
             // damit als Text-CLI gestartet und liefert keine Binärantworten → DTR-Reset, dann Binär-Handshake.
             val family = firmwareFamily(line)
-            _state.update { it.copy(role = DeviceRole.COMPANION, companionFirmware = family ?: it.companionFirmware, loginStatus = "Companion erkannt – Handshake…") }
+            _state.update { it.copy(role = DeviceRole.COMPANION, companionFirmware = family ?: it.companionFirmware, loginStatus = "Companion erkannt – Handshake…", connecting = false) }
             log(LogEntry.Direction.SYSTEM, "Companion-Node erkannt${family?.let { " ($it)" } ?: ""}")
             pending?.result?.complete(CliResult(pending!!.command, null, "Companion statt Repeater"))
             startHandshake(resetFirst = true)
@@ -791,16 +992,18 @@ class DeviceSession(
 
         private val contactOrder = compareByDescending<MeshContact> { it.isRepeater }.thenBy { it.name.lowercase() }
 
-        fun parseNeighbors(reply: String): List<Neighbor> = reply.lines().map { it.trim() }
-            .filter { it.isNotEmpty() && !it.equals("-none-", true) }
-            .map { line ->
-                val p = line.split(':')
-                Neighbor(
-                    keyPrefix = p.getOrNull(0).orEmpty(),
-                    heardSecondsAgo = p.getOrNull(1)?.trim()?.toLongOrNull(),
-                    snr = p.getOrNull(2)?.trim()?.toIntOrNull()?.let { it / 4.0 },
-                    raw = line
-                )
-            }
+        /** Siehe [NeighborsParser] (USB-Direkt-Konsole und LoRa-Antwort). */
+        fun parseNeighbors(reply: String): List<Neighbor> = NeighborsParser.parse(reply)
+
+        const val MAX_MESSAGES = 500
+
+        /** Protokollzeile, z. B. `[Kanal 0 · Public] Anna: Guten Morgen · 3 Hops · SNR +6.5 dB`. */
+        fun describeMessage(m: com.meshcore.repeater.model.CompanionMessage, channels: Map<Int, String>, nameOf: (String) -> String?): String {
+            val route = if (m.direct) "direkt" else "${m.hops ?: "?"} ${if (m.hops == 1) "Hop" else "Hops"}"
+            val snr = m.snr?.let { " · SNR %+.1f dB".format(java.util.Locale.US, it) } ?: ""
+            val head = if (m.channel) "[Kanal ${m.channelIdx}${channels[m.channelIdx]?.let { " · $it" } ?: ""}]"
+                else "[Direkt von ${m.senderPrefix?.let { p -> nameOf(p)?.let { "$it ($p)" } ?: p } ?: "?"}]"
+            return "$head ${m.text} · $route$snr"
+        }
     }
 }

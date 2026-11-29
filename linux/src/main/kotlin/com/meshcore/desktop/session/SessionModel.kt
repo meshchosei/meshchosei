@@ -48,6 +48,8 @@ data class SessionState(
     val companionFirmware: String? = null,
     /** Uhr des Companions minus echte Zeit in Sekunden (nach dem letzten Abgleich), null = unbekannt. */
     val companionClockSkewSecs: Long? = null,
+    /** Advert-Position des Companions (lat, lon) – nur für die Node-Konfiguration, nie im Debug-Bericht. */
+    val companionPosition: Pair<Double, Double>? = null,
     /** Akkuspannung des Companions (RESP_CODE_BATT_AND_STORAGE), null = unbekannt. */
     val companionBatteryMv: Int? = null,
     val contacts: List<MeshContact> = emptyList(),
@@ -61,6 +63,10 @@ data class SessionState(
     val repeaterConfig: Map<String, String> = emptyMap(),
     val configReadAtMs: Long = 0L,
     val neighbors: List<Neighbor> = emptyList(),
+    /** Vom Companion entschlüsselte Kanal-/Direktnachrichten dieser Verbindung (neueste zuletzt, höchstens 500). */
+    val messages: List<com.meshcore.repeater.model.CompanionMessage> = emptyList(),
+    /** Kanalnamen des Companions (Index → Name, nur belegte Kanäle; der Kanal-Schlüssel wird nie gelesen). */
+    val channelNames: Map<Int, String> = emptyMap(),
     val lastError: String? = null
 ) {
     /** Basis / Verbindung & System – immer aktiv. Companion-Bereich – aktiv mit verbundenem Companion. */
@@ -98,4 +104,18 @@ interface MeshBackend {
     suspend fun readNeighbors(): List<Neighbor>
     suspend fun exportBackupJson(): String
     fun logs(limit: Int = 200): List<LogEntry>
+
+    // ---- Companion-Node (Node-Konfiguration, Kontakte, Nachrichten) – Standard: nicht unterstützt (Test-Attrappen)
+    /** Setzt die angegebenen Felder auf dem Companion und liest danach SELF_INFO neu. */
+    suspend fun setCompanionConfig(change: CompanionConfigChange): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
+    /** Eigenes Advert des Companions senden (Flood oder Zero-Hop). */
+    suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
+    /** Pfad eines Kontakts zurücksetzen (nächste Nachricht per Flood). */
+    suspend fun resetContactPath(pubKeyHex: String): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
+    /** Kontakt im Companion löschen. */
+    suspend fun removeContact(pubKeyHex: String): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
+    /** Gespeicherten Nachrichtenverlauf dieser Verbindung leeren (nur in meshchōsei, nicht im Node). */
+    fun clearCompanionMessages() {}
+    /** Einstellungen des Companions neu einlesen (SELF_INFO + DEVICE_INFO + Akku). */
+    suspend fun refreshCompanionSettings() = refreshCompanionInfo()
 }

@@ -8,11 +8,13 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.SettingsInputAntenna
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsApplications
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Usb
@@ -51,7 +53,8 @@ enum class Screen(val section: MenuSection, val title: String, val subtitle: Str
     SETTINGS(MenuSection.BASIS, "Einstellungen", "Sprache & Design", Icons.Default.Settings),
     ABOUT(MenuSection.BASIS, "Über", "Version, Lizenz, Fehler melden", Icons.Default.Info),
 
-    COMPANION_INFO(MenuSection.COMPANION, "Companion-Info", "Node, Funk, Firmware", Icons.Default.Hub),
+    COMPANION_INFO(MenuSection.COMPANION, "Companion-Info", "Node, Kontakte, Nachrichten", Icons.Default.Hub),
+    COMPANION_CONFIG(MenuSection.COMPANION, "Node-Konfiguration", "Name, Funk, TX, Position", Icons.Default.SettingsApplications),
     REMOTE_LOGIN(MenuSection.COMPANION, "Repeater-Login", "Remote-Admin über LoRa", Icons.Default.Login),
 
     REPEATER_CONFIG(MenuSection.REPEATER, "Konfiguration", "Werte lesen & setzen", Icons.Default.Tune),
@@ -60,13 +63,18 @@ enum class Screen(val section: MenuSection, val title: String, val subtitle: Str
     BACKUP(MenuSection.REPEATER, "Backup", "JSON exportieren", Icons.Default.Backup),
     POSITION(MenuSection.REPEATER, "Position & Karte", "Koordinaten auf Karte wählen", Icons.Default.Map),
     CLOCK(MenuSection.REPEATER, "Uhrzeit", "Vom PC synchronisieren", Icons.Default.Schedule),
+    ANTENNA(MenuSection.REPEATER, "Antenne & EIRP", "Sendeleistung & Grenzwerte", Icons.Default.SettingsInputAntenna),
     PASSWORDS(MenuSection.REPEATER, "Passwörter", "Admin & Gast ändern", Icons.Default.Key),
-    OTA(MenuSection.REPEATER, "Firmware / OTA", "UF2 per USB, BLE-OTA", Icons.Default.SystemUpdate);
+    OTA(MenuSection.REPEATER, "Firmware", "ZIP & UF2 über USB flashen", Icons.Default.SystemUpdate);
 
     companion object {
         /** Ist der aktuelle Screen gesperrt (Link getrennt, Logout), fällt die Anzeige auf „Verbindung“ zurück. */
-        fun effective(selected: Screen, s: SessionState, otaHold: Boolean = false): Screen =
+        fun effective(selected: Screen, s: SessionState, otaHold: Boolean = false, flashing: Boolean = false): Screen = when {
+            // Während eines Flashs bleibt die Firmware-Ansicht fest stehen (Menü gesperrt)
+            flashing -> OTA
             // Ein Firmware-Update trennt den Repeater (Bootloader) – der OTA-Screen bleibt dabei stehen
-            if (selected.section.isActive(s) || (otaHold && selected == OTA)) selected else CONNECTION
+            selected.section.isActive(s) || (otaHold && selected == OTA) -> selected
+            else -> CONNECTION
+        }
     }
 }

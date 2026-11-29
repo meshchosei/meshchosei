@@ -13,7 +13,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /** Uhrzeit, Passwörter, UF2-Firmware und die neuen Menüpunkte. */
 class RepeaterAdminRulesTest {
@@ -104,16 +103,8 @@ class RepeaterAdminRulesTest {
         assertNull((RepeaterAdminRules.checkUf2(uf2(2, family = null)) as Uf2Check.Ok).info.familyName)
     }
 
-    @Test fun uf2DriveIsFoundViaProcMounts() {
-        val drive = tmp.newFolder("media", "andreas", "WIO BOOT")
-        File(drive, "INFO_UF2.TXT").writeText("UF2 Bootloader 0.9.2\nModel: Seeed Wio Tracker L1\nBoard-ID: nRF52840-WioL1-v1\n")
-        val other = tmp.newFolder("media", "andreas", "USBSTICK")
-        val mounts = "/dev/sda1 / ext4 rw 0 0\n/dev/sdb /media/andreas/WIO\\040BOOT vfat rw 0 0\n" +
-            "/dev/sdc /run/media/andreas/X vfat rw 0 0\n/dev/sdd /home/andreas/x vfat rw 0 0\n"
-        assertEquals(listOf("/media/andreas/WIO BOOT", "/run/media/andreas/X"), RepeaterAdminRules.mountPoints(mounts))
-        assertTrue(RepeaterAdminRules.isUf2Drive(drive))
-        assertFalse(RepeaterAdminRules.isUf2Drive(other))
-        assertEquals("nRF52840-WioL1-v1", RepeaterAdminRules.boardIdOf(File(drive, "INFO_UF2.TXT").readText()))
+    /** UF2-Laufwerke erkennt [com.meshcore.desktop.session.Uf2Flasher] (Uf2FlasherTest); hier nur die `start dfu`-Antwort. */
+    @Test fun startDfuReply() {
         assertTrue(RepeaterAdminRules.dfuStarted("OK - rebooting to UF2 DFU"))
         assertFalse(RepeaterAdminRules.dfuStarted("Err: no DFU bootloader on this chip - flash over SWD"))
     }
@@ -123,7 +114,7 @@ class RepeaterAdminRulesTest {
     @Test fun newMenuItemsSitInTheRightSections() {
         assertEquals(MenuSection.BASIS, Screen.ABOUT.section)
         // „In der Nähe“ steht im Repeater-Login, kein eigener Menüpunkt
-        assertEquals(listOf(Screen.COMPANION_INFO, Screen.REMOTE_LOGIN), Screen.values().filter { it.section == MenuSection.COMPANION })
+        assertEquals(listOf(Screen.COMPANION_INFO, Screen.COMPANION_CONFIG, Screen.REMOTE_LOGIN), Screen.values().filter { it.section == MenuSection.COMPANION })
         assertEquals(listOf(Screen.CLOCK, Screen.PASSWORDS, Screen.OTA).map { it.section }.toSet(), setOf(MenuSection.REPEATER))
         // OTA bleibt offen, solange ein Update läuft (Repeater im Bootloader = getrennt)
         val disconnected = SessionState()
@@ -132,5 +123,19 @@ class RepeaterAdminRulesTest {
         assertEquals(Screen.CONNECTION, Screen.effective(Screen.PASSWORDS, disconnected, otaHold = true))
         assertEquals(Screen.ABOUT, Screen.effective(Screen.ABOUT, disconnected))
         assertEquals(Screen.CLOCK, Screen.effective(Screen.CLOCK, SessionState(connected = true, role = DeviceRole.DIRECT_REPEATER)))
+    }
+
+    /** CLI-Konsole (wie alle Repeater-Menüpunkte) erst mit USB-direkt verbundenem oder eingeloggtem Repeater. */
+    @Test fun cliConsoleStaysLockedWithCompanionOnly() {
+        val companionOnly = SessionState(connected = true, role = DeviceRole.COMPANION)
+        val targetNotLoggedIn = companionOnly.copy(target = FakeBackend.contact("Berg"))
+        for (s in listOf(SessionState(), companionOnly, targetNotLoggedIn)) {
+            assertFalse(MenuSection.REPEATER.isActive(s))
+            assertEquals(Screen.CONNECTION, Screen.effective(Screen.CLI, s))
+            assertTrue(Screen.values().filter { it.section == MenuSection.REPEATER }.none { Screen.effective(it, s) == it })
+        }
+        assertTrue(MenuSection.COMPANION.isActive(companionOnly))
+        assertEquals(Screen.CLI, Screen.effective(Screen.CLI, targetNotLoggedIn.copy(loggedIn = true)))
+        assertEquals(Screen.CLI, Screen.effective(Screen.CLI, SessionState(connected = true, role = DeviceRole.DIRECT_REPEATER)))
     }
 }

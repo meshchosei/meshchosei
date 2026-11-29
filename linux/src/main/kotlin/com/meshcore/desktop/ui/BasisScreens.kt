@@ -9,17 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -31,7 +29,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +46,9 @@ import kotlinx.coroutines.delay
 import com.meshcore.repeater.ui.components.BrailleSpinner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -299,11 +299,19 @@ enum class LogView(val label: String) {
         RADIO -> e.category == LogEntry.Category.LORA
         ALL -> true
     }
+
+    companion object {
+        /** Ein USB-Direkt-Repeater streamt keine binären 0x88-LoRa-Pakete – nur ein Companion liefert Live-Frames. */
+        const val DIRECT_RADIO_HINT = "USB-Direkt-Repeater: Die Repeater-Firmware sendet über die USB-Konsole keine Live-LoRa-Pakete. Live-LoRa-Frames werden nur über einen verbundenen Companion-Node empfangen."
+        fun showDirectRadioHint(view: LogView, role: com.meshcore.desktop.session.DeviceRole): Boolean =
+            view == RADIO && role == com.meshcore.desktop.session.DeviceRole.DIRECT_REPEATER
+    }
 }
 
 @Composable
 fun LogScreen(app: AppController, filter: ((LogEntry) -> Boolean)? = null, modifier: Modifier = Modifier.fillMaxSize(), showCategoryFilter: Boolean = true) {
     val version by app.session.logVersion.collectAsState()
+    val role = app.session.state.collectAsState().value.role
     // System-Protokoll: standardmäßig System + LoRa-Funk; die CLI-Befehle stehen in der CLI-Konsole
     var view by remember { mutableStateOf(LogView.SYSTEM_AND_RADIO) }
     val entries = remember(version, view) {
@@ -329,6 +337,10 @@ fun LogScreen(app: AppController, filter: ((LogEntry) -> Boolean)? = null, modif
             }
             Text(tr("{0} Einträge", entries.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = if (showCategoryFilter) Modifier else Modifier.weight(1f))
             TextButton(onClick = { app.session.clearLogs() }, shape = BauhausCornerShape) { Text(tr("Leeren")) }
+        }
+        if (showCategoryFilter && LogView.showDirectRadioHint(view, role)) {
+            Text(tr(LogView.DIRECT_RADIO_HINT), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
         }
         SelectionContainer {
             ScrollLazyList(Modifier.fillMaxSize().padding(start = 12.dp, end = 2.dp, top = 4.dp, bottom = 4.dp), state = listState) {
@@ -402,7 +414,7 @@ fun AiBridgeScreen(app: AppController) {
                 }
                 Gap(10)
                 HintText(when (policy) {
-                    WritePolicy.READ_ONLY -> tr("Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert und reboot_device werden abgelehnt.")
+                    WritePolicy.READ_ONLY -> tr("Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device und set_companion_config werden abgelehnt.")
                     WritePolicy.CONFIRM -> tr("Jede steuernde Aktion erscheint hier als Rückfrage und läuft erst nach deinem OK (Zeitlimit 90 s).")
                     WritePolicy.ALLOW -> tr("Normale Aktionen laufen ohne Rückfrage. Kritische (Funkparameter, Sendeleistung, Weiterleitung, Neustart) brauchen trotzdem immer dein OK.")
                 })
@@ -492,7 +504,7 @@ fun SettingsScreen(app: AppController, themeMode: String, onThemeChange: (String
                         SegmentButton(label, lang == code, {
                             lang = code; app.settings.language = code
                             I18n.language = LanguageCode.effective(code, java.util.Locale.getDefault().language)
-                        }, Modifier.weight(1f))
+                        }, Modifier.weight(if (code == "system") 1.6f else 1f))   // „System“ ungekürzt
                     }
                 }
             }
@@ -512,6 +524,10 @@ fun SettingsScreen(app: AppController, themeMode: String, onThemeChange: (String
                         SegmentButton(label, themeMode == code, { onThemeChange(code) }, Modifier.weight(1f))
                     }
                 }
+                Gap(12)
+                Text(tr("Farbpalette"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Gap(6)
+                PalettePicker(onChange = { app.settings.palette = it })
             }
         }
         ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
@@ -520,7 +536,40 @@ fun SettingsScreen(app: AppController, themeMode: String, onThemeChange: (String
                 KeyValueRow("Java", System.getProperty("java.version"))
                 KeyValueRow(tr("Bluetooth"), if (remember { BleTransport.isAvailable() }) tr("BlueZ erreichbar") else tr("kein BlueZ-Adapter"))
                 Gap(8)
-                HintText(tr("Lizenz, Quellcode und Versionshinweise: Menü „Über & Lizenz“."))
+                HintText(tr("Lizenz, Quellcode und Fehler melden: Menü „Über“."))
+            }
+        }
+    }
+}
+
+
+/**
+ * Bauhaus-Farbpaletten wie in der Android-App (BauhausPalette): je drei Farbbalken (Primär/Sekundär/Tertiär →
+ * Signalrot/Kobalt/Ocker im Theme). Die Wahl wirkt sofort auf Buttons, Schalter, Markierungen und Akzente
+ * (LocalBauhausPalette) und wird über [onChange] gespeichert.
+ */
+@Composable
+fun PalettePicker(onChange: (com.meshcore.repeater.ui.theme.BauhausPalette) -> Unit) {
+    val state = com.meshcore.repeater.ui.theme.LocalBauhausPalette.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.meshcore.repeater.ui.theme.BauhausPalette.values().forEach { pal ->
+            val selected = state.value == pal
+            Column(
+                Modifier.weight(1f)
+                    .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, BauhausCornerShape)
+                    .clickable { state.value = pal; onChange(pal) }
+                    .semantics { contentDescription = "palette-${pal.name}"; this.selected = selected }
+                    .padding(8.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().height(10.dp)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().background(pal.primary))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(pal.secondary))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(pal.tertiary))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(pal.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

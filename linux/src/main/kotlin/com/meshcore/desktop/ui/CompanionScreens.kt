@@ -2,7 +2,6 @@ package com.meshcore.desktop.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,15 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,8 +51,10 @@ fun CompanionInfoScreen(app: AppController) {
     val s by app.session.state.collectAsState()
     val bc = LocalBauhausColors.current
     val c = s.companion
+    var tab by remember { mutableStateOf(0) }   // 0 = Kontakte, 1 = Nachrichten
     Row(horizontalArrangement = CardSpacing) {
-        BauhausCard(Modifier.weight(1f), title = tr("Companion-Node"), edge = bc.cobalt) {
+      ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
+        BauhausCard(title = tr("Companion-Node"), edge = bc.cobalt) {
             KeyValueRow(tr("Name"), c?.name)
             KeyValueRow(tr("Public Key"), c?.publicKeyHex?.chunked(16)?.joinToString("\n"), mono = true)
             KeyValueRow(tr("Modell"), c?.model)
@@ -73,14 +69,23 @@ fun CompanionInfoScreen(app: AppController) {
             KeyValueRow(tr("Protokoll"), c?.protocolVersion?.toString())
             KeyValueRow(tr("Verbindung"), s.portLabel, mono = true)
         }
-        BauhausCard(Modifier.weight(1f), title = tr("Funk"), edge = bc.cobalt) {
+        BauhausCard(title = tr("Funk"), edge = bc.cobalt) {
             KeyValueRow(tr("Frequenz"), c?.freqMhz?.let { String.format(Locale.US, "%.3f MHz", it) })
             KeyValueRow(tr("Bandbreite"), c?.bwKhz?.let { String.format(Locale.US, "%.1f kHz", it) })
             KeyValueRow("SF / CR", if (c?.sf != null) "SF${c.sf} · 4/${c.cr}" else null)
             KeyValueRow(tr("Sendeleistung"), c?.txPowerDbm?.let { "$it dBm (max ${c.maxTxPowerDbm ?: "?"})" })
             KeyValueRow(tr("Kontakte"), "${s.contacts.size}${c?.maxContacts?.let { " / $it" } ?: ""}")
             KeyValueRow(tr("davon Repeater"), s.contacts.count { it.isRepeater }.toString())
+            HintText(tr("Ändern unter „Node-Konfiguration“."))
         }
+      }
+      androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = CardSpacing) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.meshcore.repeater.ui.components.SegmentButton(tr("Kontakte ({0})", s.contacts.size), tab == 0, { tab = 0 }, Modifier.weight(1f), color = bc.cobalt)
+            com.meshcore.repeater.ui.components.SegmentButton(tr("Nachrichten ({0})", s.messages.size), tab == 1, { tab = 1 }, Modifier.weight(1f), color = bc.cobalt)
+        }
+        if (tab == 0) CompanionContactsCard(app, Modifier.fillMaxWidth().weight(1f)) else CompanionMessagesCard(app, Modifier.fillMaxWidth().weight(1f))
+      }
     }
 }
 
@@ -197,28 +202,16 @@ fun EmptyBox(text: String) {
 
 
 
-/** Pfad-Hash-Modus des Companions (Einstellung): Anzeige und Umschalten 0/1/2 mit Bestätigung. */
+/** Pfad-Hash-Modus des Companions (Einstellung): Anzeige und direktes Umschalten 0/1/2. */
 @Composable
 private fun PathHashModeRow(app: AppController, mode: Int?) {
     val bc = LocalBauhausColors.current
     val scope = rememberCoroutineScope()
-    var ask by remember { mutableStateOf<Int?>(null) }
     KeyValueRow(tr("Pfad-Hash-Modus"), mode?.let { tr("{0} ({1}-Byte-Hashes)", it, it + 1) })
     if (mode == null) return
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(0, 1, 2).forEach { m -> com.meshcore.repeater.ui.components.SegmentButton("$m", mode == m, { if (m != mode) ask = m }, Modifier.weight(1f)) }
+        listOf(0, 1, 2).forEach { m -> com.meshcore.repeater.ui.components.SegmentButton("$m", mode == m, { if (m != mode) scope.launch { app.session.setCompanionPathHashMode(m) } }, Modifier.weight(1f)) }
     }
-    ask?.let { m -> ConfirmPathHashDialog(m, onDismiss = { ask = null }) { ask = null; scope.launch { app.session.setCompanionPathHashMode(m) } } }
 }
 
-@Composable
-private fun ConfirmPathHashDialog(mode: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss, shape = BauhausCornerShape,
-        title = { Text(tr("Pfad-Hash-Modus auf {0} setzen?", mode)) },
-        text = { Text(tr("Ändert eine Einstellung des Companion-Nodes (wird dort gespeichert): Größe der Pfad-Hashes in gefluteten Paketen (0 = 1 Byte, 1 = 2 Byte, 2 = 3 Byte).")) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text(tr("Übernehmen"), fontWeight = FontWeight.Bold) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Abbrechen")) } }
-    )
-}

@@ -31,6 +31,10 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
 
     /** Läuft ein Firmware-Update (Bootloader/Laufwerk)? Hält den OTA-Screen offen, obwohl der Repeater getrennt ist. */
     val otaHold = MutableStateFlow(false)
+    /** Gewollter Neustart in Bootloader/UF2/OTA: Statustext für den OTA-Screen (null = kein Übergang). */
+    val otaRebooting = MutableStateFlow<com.meshcore.desktop.session.Txt?>(null)
+    /** UF2-/DFU-Flash im App-Scope – überlebt Seitenwechsel; [FirmwareFlashController.running] sperrt Menü und Schließen. */
+    val flash = com.meshcore.desktop.session.FirmwareFlashController(session, scope, otaRebooting)
 
     /** Anonymisierter Debug-Bericht für „Fehler melden“ (nur auf Klick, nie automatisch gesendet). */
     fun buildDebugReport(): String = com.meshcore.desktop.session.DesktopDebugReport.build(
@@ -40,7 +44,7 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
             os = listOf(System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch")).joinToString(" "),
             java = "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
             desktop = listOfNotNull(System.getenv("XDG_CURRENT_DESKTOP"), System.getenv("XDG_SESSION_TYPE")).joinToString(" / ").ifBlank { "—" },
-            language = settings.language, theme = settings.themeMode,
+            language = settings.language, theme = "${settings.themeMode} / ${settings.palette.name}",
             bluetooth = if (runCatching { com.meshcore.desktop.transport.BleTransport.isAvailable() }.getOrDefault(false)) "BlueZ erreichbar" else "kein BlueZ-Adapter",
             bridgeRunning = bridge.status.value.running,
             state = session.state.value,
@@ -60,6 +64,7 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
     fun start() { autoRead.attach(); if (settings.bridgeEnabled) bridge.start(settings.bridgePort) }
 
     fun shutdown() {
+        flash.cancel()
         autoRead.cancel(silent = true)
         confirmations.denyAll()
         com.meshcore.desktop.transport.BleTransport.shutdownPairing()

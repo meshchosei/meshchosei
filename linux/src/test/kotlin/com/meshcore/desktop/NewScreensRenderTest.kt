@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -30,7 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Die neuen Screens (Über, In der Nähe, Uhrzeit, Passwörter, OTA) und der umgebaute Login/„Wert setzen“ rendern im
+ * Die neuen Screens (Über, „In der Nähe“-Karte im Login, Uhrzeit, Passwörter, Firmware, Antenne & EIRP) und „Wert setzen“ rendern im
  * Querformat ohne Layout-Absturz (z. B. Intrinsic-Messung mit LazyColumn, Gewichte in unbegrenzter Höhe).
  */
 class NewScreensRenderTest {
@@ -118,6 +120,45 @@ class NewScreensRenderTest {
     @Test fun ota() {
         show { OtaScreen(app, null) }
         rule.onNodeWithText("1. Firmware-Datei wählen (.uf2)").assertExists()
+        // Ohne UF2-Laufwerk und .uf2-Datei bleibt „Firmware jetzt flashen“ gesperrt
+        rule.onNodeWithText("Firmware jetzt flashen").assertIsNotEnabled()
+        rule.onNodeWithText("Erneut suchen").assertExists()
+        rule.onNodeWithText("nRF52-DFU-Paket wählen (.zip)").assertExists()
+        // Nur nRF52-USB-Flash ohne externe Programme: UF2 oben, nRF52-DFU-ZIP darunter, keine BLE-OTA-Karte
+        val uf2Top = rule.onNodeWithText("FIRMWARE-UF2 ÜBER USB FLASHEN").fetchSemanticsNode().boundsInRoot.top
+        val zipTop = rule.onNodeWithText("NRF52-DFU-ZIP NATIV ÜBER USB FLASHEN").fetchSemanticsNode().boundsInRoot.top
+        org.junit.Assert.assertTrue(uf2Top < zipTop)
+        for (t in listOf("esptool", "nrfutil", "ESP32")) org.junit.Assert.assertTrue(t, rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("FIRMWARE PER BLUETOOTH (BLE-OTA)").assertDoesNotExist()
+        rule.onNodeWithText("OTA-Modus starten („start ota“)").assertDoesNotExist()
+        rule.onNodeWithText("Chip-Architektur").assertExists()
+        org.junit.Assert.assertEquals("Firmware", com.meshcore.desktop.ui.Screen.OTA.title)
+    }
+
+    @Test fun companionConfigAndInfoWithContactsAndMessages() {
+        show { com.meshcore.desktop.ui.CompanionConfigScreen(app) }
+        rule.onNodeWithText("FUNKPROFIL (LORA)").assertExists()
+        rule.onNodeWithText("PFAD-HASH-MODUS").assertExists()
+    }
+
+    @Test fun companionInfoTabs() {
+        show { com.meshcore.desktop.ui.CompanionInfoScreen(app) }
+        rule.onNodeWithText("Kontakte (0)").assertExists()
+        // Filterleiste: kein gequetschtes Leer-Kästchen vor „Alle“ – Suchfeld eigene Zeile, fünf gleich hohe Chips
+        val chips = listOf("Alle", "Repeater", "Nodes", "Rooms", "Sensoren").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        org.junit.Assert.assertEquals(1, chips.map { it.height }.distinct().size)
+        org.junit.Assert.assertEquals(1, chips.map { it.top }.distinct().size)
+        val search = rule.onNodeWithText("Suchen (Name oder Key)").fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("Suchfeld über den Chips", search.bottom <= chips.first().top)
+        rule.onNodeWithText("Nachrichten (0)").performClick()
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithText("Noch keine Nachrichten empfangen.").assertExists()
+    }
+
+    @Test fun antennaEirp() {
+        show { com.meshcore.desktop.ui.AntennaScreen(app) }
+        rule.onNodeWithText("EIRP / ERP & GRENZWERT").assertExists()
+        rule.onNodeWithText("ANTENNE & KABELDÄMPFUNG").assertExists()
     }
 
     @Test fun configWithReferenceControls() {

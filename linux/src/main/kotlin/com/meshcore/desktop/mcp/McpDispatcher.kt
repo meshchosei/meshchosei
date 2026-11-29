@@ -86,7 +86,8 @@ class McpDispatcher(private val tools: McpTools) {
 
         const val INSTRUCTIONS = "meshchōsei steuert MeshCore/ZephCore-Repeater über USB oder einen Companion-Node. " +
             "Erst get_connection_status lesen. Lese-Tools sind frei; steuernde Tools (connect_device, login_repeater, " +
-            "set_repeater_param, send_advert, reboot_device) müssen ggf. vom Menschen in der App bestätigt werden. " +
+            "set_repeater_param, send_advert, reboot_device, set_companion_config) müssen ggf. vom Menschen in der App bestätigt werden. " +
+            "Companion-Node: get_companion_config, get_companion_contacts und get_companion_messages (vom Node entschlüsselte Kanal-/Direktnachrichten) lesen. " +
             "Über LoRa ist jede Abfrage langsam (Sekunden) – nur benötigte Werte lesen. Funkparameter eines Remote-Repeaters " +
             "nie ohne ausdrücklichen Wunsch ändern: Er wäre danach nicht mehr erreichbar."
     }

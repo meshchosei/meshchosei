@@ -1,12 +1,11 @@
 package com.meshcore.desktop.session
 
-import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
 
 /**
- * Reine Regeln für die Repeater-Menüs „Uhrzeit“, „Passwörter“ und „Firmware / OTA“ (unit-getestet, RepeaterAdminRulesTest).
+ * Reine Regeln für die Repeater-Menüs „Uhrzeit“, „Passwörter“ und „Firmware“ (UF2-Laufwerke: [Uf2Flasher]) (unit-getestet, RepeaterAdminRulesTest).
  * Quellen: MeshCore `src/helpers/CommonCLI.cpp`, ZephCore `zephcore/helpers/CommonCLI.cpp`.
  */
 object RepeaterAdminRules {
@@ -108,22 +107,6 @@ object RepeaterAdminRules {
         if (!m.contains("nrf52")) return false
         return m.contains(fam.removePrefix("0x"))
     }
-
-    /** UF2-Bootloader-Laufwerk: Wurzel enthält `INFO_UF2.TXT`. */
-    fun isUf2Drive(dir: File): Boolean = File(dir, "INFO_UF2.TXT").isFile
-
-    /** Eingehängte Laufwerke aus `/proc/mounts` (Mountpunkte, `\040` = Leerzeichen). */
-    fun mountPoints(procMounts: String): List<String> = procMounts.lines().mapNotNull { l ->
-        val p = l.split(' ')
-        if (p.size < 3) null else p[1].replace("\\040", " ")
-    }.filter { it.startsWith("/media/") || it.startsWith("/run/media/") || it.startsWith("/mnt/") }
-
-    /** Alle eingehängten UF2-Bootloader-Laufwerke. */
-    fun findUf2Drives(procMounts: String = runCatching { File("/proc/mounts").readText() }.getOrDefault("")): List<File> =
-        mountPoints(procMounts).map(::File).filter(::isUf2Drive)
-
-    /** `Board-ID: …`-Zeile aus INFO_UF2.TXT. */
-    fun boardIdOf(infoUf2: String): String? = infoUf2.lines().firstOrNull { it.startsWith("Board-ID:", true) }?.substringAfter(':')?.trim()
 
     /** `start dfu` (nur ZephCore nRF52: „OK - rebooting to UF2 DFU“). */
     const val START_DFU = "start dfu"

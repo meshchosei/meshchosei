@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,21 +45,14 @@ import com.meshcore.desktop.session.NearbyFilter
 import com.meshcore.desktop.session.NearbyRepeaters
 import com.meshcore.desktop.session.RepeaterAdminRules
 import com.meshcore.repeater.i18n.tr
-import com.meshcore.repeater.model.BoardDatabase
-import com.meshcore.repeater.model.DfuScanRules
 import com.meshcore.repeater.model.LiveRepeater
 import com.meshcore.repeater.model.LiveScanRules
 import com.meshcore.repeater.ui.components.BusyButton
 import com.meshcore.repeater.ui.components.MeshchoseiColors
 import com.meshcore.repeater.ui.theme.BauhausCornerShape
 import com.meshcore.repeater.ui.theme.LocalBauhausColors
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -267,7 +258,7 @@ internal fun NearbyRow(r: LiveRepeater, name: String, nowMs: Long, sel: Boolean,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OneLine("SNR %+.1f dB".format(java.util.Locale.US, r.snr), snrColorOf(r.snr.toDouble()))
+                OneLine("SNR %+.1f dB".format(java.util.Locale.US, r.snr), snrColor(r.snr.toDouble()))
                 OneLine("RSSI ${r.rssi} dBm")
                 OneLine(if (r.remoteSnr.isNaN()) "⇄ —" else "⇄ %+.1f dB".format(java.util.Locale.US, r.remoteSnr), MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -275,12 +266,6 @@ internal fun NearbyRow(r: LiveRepeater, name: String, nowMs: Long, sel: Boolean,
     }
 }
 
-@Composable
-private fun snrColorOf(snr: Double): Color = when {
-    snr >= 5 -> LocalBauhausColors.current.successGreen
-    snr >= -5 -> LocalBauhausColors.current.ochre
-    else -> LocalBauhausColors.current.signalRed
-}
 
 // ============================================================================ Uhrzeit (Repeater)
 
@@ -449,155 +434,3 @@ fun PasswordScreen(app: AppController) {
     }
 }
 
-// ============================================================================ Firmware / OTA (Repeater)
-
-@Composable
-fun OtaScreen(app: AppController, window: Frame?) {
-    val s by app.session.state.collectAsState()
-    val auto by app.autoRead.state.collectAsState()
-    val bc = LocalBauhausColors.current
-    val scope = rememberCoroutineScope()
-    val board = BoardDatabase.match(auto.diagnostics["board"] ?: s.board)
-    val nrf = board?.mcu?.contains("nRF52", true)
-    val zeph = (auto.diagnostics["ver"] ?: s.firmware).contains("zeph", true)
-    val direct = s.role == DeviceRole.DIRECT_REPEATER
-
-    var file by remember { mutableStateOf<File?>(null) }
-    var check by remember { mutableStateOf<RepeaterAdminRules.Uf2Check?>(null) }
-    var phase by remember { mutableStateOf<String?>(null) }
-    var msg by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
-    var drive by remember { mutableStateOf<File?>(null) }
-    var confirm by remember { mutableStateOf<String?>(null) }   // "dfu" | "flash" | "ota"
-    var otaReply by remember { mutableStateOf<String?>(null) }
-
-    // UF2-Laufwerk beobachten (Bootloader-Modus nach „start dfu“ bzw. Doppel-Reset)
-    LaunchedEffect(Unit) { while (true) { drive = withContext(Dispatchers.IO) { RepeaterAdminRules.findUf2Drives().firstOrNull() }; delay(1500) } }
-    // Mit gültiger Datei bleibt der Screen offen, auch wenn der Repeater für den Bootloader die Verbindung trennt
-    val holdNeeded = check is RepeaterAdminRules.Uf2Check.Ok || phase != null || drive != null
-    LaunchedEffect(holdNeeded) { app.otaHold.value = holdNeeded }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.otaHold.value = false } }
-
-    fun pick() {
-        val d = FileDialog(window, tr("Firmware wählen (.uf2)"), FileDialog.LOAD)
-        d.setFilenameFilter { _, n -> n.endsWith(".uf2", true) }
-        d.isVisible = true
-        val f = d.file?.let { File(d.directory, it) } ?: return
-        file = f; msg = null
-        check = runCatching { RepeaterAdminRules.checkUf2(f.readBytes()) }.getOrElse { RepeaterAdminRules.Uf2Check.Bad(it.message ?: "Lesefehler") }
-    }
-
-    Row(horizontalArrangement = CardSpacing) {
-        ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
-            BauhausCard(title = tr("Gerät"), edge = bc.successGreen) {
-                KeyValueRow(tr("Repeater"), s.repeaterName)
-                KeyValueRow(tr("Firmware"), auto.diagnostics["ver"] ?: s.firmware.ifBlank { null })
-                KeyValueRow(tr("Hardware"), board?.let { "${it.displayName} · ${it.mcu}" } ?: (auto.diagnostics["board"] ?: s.board).ifBlank { null })
-                auto.diagnostics["get bootloader.ver"]?.let { KeyValueRow(tr("Bootloader"), it) }
-                KeyValueRow(tr("Verbindung"), if (direct) tr("USB direkt") else tr("Remote über Companion"))
-            }
-        }
-        ScrollColumn(Modifier.weight(1f), verticalArrangement = CardSpacing) {
-            BauhausCard(title = tr("BLE-OTA (Nordic DFU)"), edge = bc.cobalt) {
-                HintText(tr("„start ota“ versetzt einen nRF52-Repeater in den Bluetooth-Update-Modus (geht auch remote). Das Hochladen per BLE übernimmt die meshchōsei-Android-App (Menü „OTA-Update“) oder nRF Connect – unter Linux bietet meshchōsei dafür UF2 per USB."))
-                Gap()
-                BusyButton(busy = phase == "ota", onClick = { confirm = "ota" }, containerColor = bc.cobalt, busyText = tr("Sende…"),
-                    enabled = s.repeaterActive && phase == null && nrf != false, modifier = Modifier.fillMaxWidth()) { Text(tr("OTA-Modus starten („start ota“)")) }
-                otaReply?.let { r ->
-                    val p = DfuScanRules.parseOtaReply(r)
-                    Gap(8)
-                    HintText(tr("Antwort: {0}", r))
-                    when {
-                        p.unsupported -> HintText(tr("Diese Firmware unterstützt kein BLE-OTA."), bc.signalRed)
-                        p.nonNordic -> HintText(tr("ESP32: Update über WLAN/Browser bzw. MCUmgr – siehe Antwort."), bc.ochre)
-                        p.ok -> HintText(tr("OTA-Modus aktiv{0}. Jetzt mit der Android-App oder nRF Connect in Bluetooth-Reichweite aktualisieren.", listOfNotNull(p.name, p.mac).joinToString(" · ").let { if (it.isEmpty()) "" else " ($it)" }), bc.successGreen)
-                    }
-                }
-            }
-            BauhausCard(title = tr("Firmware per USB (UF2)"), edge = bc.signalRed) {
-                HintText(tr("nRF52-Repeater mit UF2-Bootloader: Der Repeater meldet sich als USB-Laufwerk, die .uf2-Datei wird darauf kopiert. Danach startet er mit der neuen Firmware neu; Einstellungen bleiben erhalten."))
-                if (nrf == false) { Gap(6); HintText(tr("Dieses Board ist kein nRF52 – UF2 wird nicht unterstützt."), bc.signalRed) }
-                Gap()
-                OutlinedButton(onClick = { pick() }, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth()) { Text(file?.name ?: tr("1. Firmware-Datei wählen (.uf2)")) }
-                when (val c = check) {
-                    is RepeaterAdminRules.Uf2Check.Ok -> {
-                        Gap(4)
-                        HintText(tr("{0} Blöcke · {1} kB · {2}", c.info.blocks, c.info.payloadBytes / 1024, c.info.familyName ?: tr("Familie unbekannt")),
-                            if (RepeaterAdminRules.familyMatches(c.info, board?.mcu) == false) bc.signalRed else bc.successGreen)
-                        if (RepeaterAdminRules.familyMatches(c.info, board?.mcu) == false) HintText(tr("Die Datei passt nicht zum Chip des Repeaters ({0}).", board?.mcu ?: "?"), bc.signalRed)
-                    }
-                    is RepeaterAdminRules.Uf2Check.Bad -> { Gap(4); HintText(tr(c.reason), bc.signalRed) }
-                    null -> Unit
-                }
-                Gap(10)
-                val fileOk = check is RepeaterAdminRules.Uf2Check.Ok && (check as RepeaterAdminRules.Uf2Check.Ok).let { RepeaterAdminRules.familyMatches(it.info, board?.mcu) != false }
-                if (drive == null) {
-                    if (zeph && direct) {
-                        BusyButton(busy = phase == "dfu", onClick = { confirm = "dfu" }, containerColor = bc.signalRed, busyText = tr("Warte auf Laufwerk…"),
-                            enabled = fileOk && s.repeaterActive && phase == null, modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("2. Bootloader starten („start dfu“)"), fontWeight = FontWeight.Bold) }
-                    } else {
-                        HintText(tr("2. Bootloader starten: Reset-Taste des Repeaters zweimal schnell drücken (MeshCore) bzw. „start dfu“ per USB (ZephCore). Das Laufwerk erscheint dann hier."))
-                    }
-                    Gap(6); HintText(tr("Kein UF2-Laufwerk eingehängt. Erscheint es nicht automatisch, im Dateimanager einhängen."))
-                } else {
-                    val info = runCatching { File(drive, "INFO_UF2.TXT").readText() }.getOrDefault("")
-                    StatusChip(tr("UF2-Laufwerk: {0}", drive!!.absolutePath), bc.successGreen)
-                    RepeaterAdminRules.boardIdOf(info)?.let { Gap(4); HintText("Board-ID: $it") }
-                    Gap(8)
-                    BusyButton(busy = phase == "flash", onClick = { confirm = "flash" }, containerColor = bc.signalRed, busyText = tr("Kopiere…"),
-                        enabled = fileOk && phase == null, modifier = Modifier.fillMaxWidth().height(CONTROL_HEIGHT)) { Text(tr("3. Firmware aufspielen"), fontWeight = FontWeight.Bold) }
-                }
-                msg?.let { (m, err) -> Gap(8); HintText(m, if (err) bc.signalRed else bc.successGreen) }
-            }
-            BauhausCard(title = tr("Hinweis")) {
-                HintText(tr("Vor einem Update ein Backup erstellen (Menü „Backup“). Während des Kopierens das Kabel nicht trennen. Bricht ein Update ab, bleibt der Bootloader erhalten – einfach erneut aufspielen."))
-            }
-        }
-    }
-
-    confirm?.let { which ->
-        AlertDialog(
-            onDismissRequest = { confirm = null }, shape = BauhausCornerShape,
-            title = { Text(when (which) { "dfu" -> tr("Bootloader starten?"); "flash" -> tr("Firmware aufspielen?"); else -> tr("OTA-Modus starten?") }) },
-            text = { Text(when (which) {
-                "dfu" -> tr("„{0}“ startet im UF2-Bootloader neu und ist bis zum Aufspielen nicht erreichbar.", s.repeaterName)
-                "flash" -> tr("„{0}“ wird auf das Laufwerk {1} kopiert. Der Repeater startet danach neu.", file?.name ?: "", drive?.absolutePath ?: "")
-                else -> tr("„{0}“ wechselt in den Bluetooth-Update-Modus (ZephCore startet dafür neu) und ist bis zum Update bzw. Neustart nicht normal erreichbar.", s.repeaterName)
-            }) },
-            confirmButton = { TextButton(onClick = {
-                confirm = null; msg = null
-                when (which) {
-                    "dfu" -> { phase = "dfu"; scope.launch {
-                        val r = app.session.runCli(RepeaterAdminRules.START_DFU, 3000L)
-                        if (r.reply != null && !RepeaterAdminRules.dfuStarted(r.reply)) { msg = tr("Abgelehnt: {0}", r.reply) to true; phase = null; return@launch }
-                        // Laufwerk abwarten (bis 60 s)
-                        var waited = 0
-                        while (drive == null && waited++ < 40) delay(1500)
-                        if (drive == null) msg = tr("Kein UF2-Laufwerk erschienen – ggf. im Dateimanager einhängen.") to true
-                        phase = null
-                    } }
-                    "flash" -> { phase = "flash"; scope.launch {
-                        val f = file; val d = drive
-                        msg = runCatching {
-                            withContext(Dispatchers.IO) {
-                                val out = File(d, "firmware.uf2")
-                                java.io.FileOutputStream(out).use { o -> f!!.inputStream().use { it.copyTo(o) }; o.flush(); runCatching { o.fd.sync() } }
-                            }
-                            tr("Kopiert – der Repeater startet mit der neuen Firmware neu. Danach neu verbinden.") to false
-                        }.getOrElse {
-                            // Der Bootloader startet oft schon vor dem Schließen neu – das Laufwerk verschwindet mitten im Schreiben.
-                            if (RepeaterAdminRules.findUf2Drives().isEmpty()) tr("Laufwerk verschwunden – der Repeater startet vermutlich bereits neu. Danach neu verbinden und Version prüfen.") to false
-                            else tr("Kopieren fehlgeschlagen: {0}", it.message ?: "") to true
-                        }
-                        phase = null
-                    } }
-                    else -> { phase = "ota"; scope.launch {
-                        val r = app.session.runCli("start ota", 6000L)
-                        otaReply = r.reply ?: tr("(keine Antwort – ZephCore startet dabei sofort neu)")
-                        phase = null
-                    } }
-                }
-            }) { Text(tr("Ausführen"), color = bc.signalRed, fontWeight = FontWeight.Bold) } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text(tr("Abbrechen")) } }
-        )
-    }
-}

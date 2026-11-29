@@ -83,8 +83,10 @@ fun main(args: Array<String>) {
 
     application {
         val windowState = rememberWindowState(size = DpSize(1200.dp, 760.dp), position = WindowPosition(Alignment.Center))
+        // Während eines Firmware-Flashs nicht einfach beenden – erst nachfragen
+        var askClose by remember { mutableStateOf(false) }
         Window(
-            onCloseRequest = { app.shutdown(); exitApplication() },
+            onCloseRequest = { if (app.flash.running.value) askClose = true else { app.shutdown(); exitApplication() } },
             state = windowState,
             title = "meshchōsei ${AppVersion.NAME}",
             icon = painterResource("meshchosei.png")
@@ -96,13 +98,22 @@ fun main(args: Array<String>) {
                 // „System“: Linux-Erkennung (Portal → gsettings → xfconf); nur ohne Ergebnis isSystemInDarkTheme()
                 if (m == ThemeMode.SYSTEM && systemDark != null) (if (systemDark) ThemeMode.DARK else ThemeMode.LIGHT) else m
             }
+            // Farbpalette (Android: LocalBauhausPalette) – gespeichert in den Einstellungen, live umschaltbar
+            val palette = remember { mutableStateOf(settings.palette) }
+            CompositionLocalProvider(com.meshcore.repeater.ui.theme.LocalBauhausPalette provides palette) {
             BauhausTheme(themeMode = mode) {
                 // Ohne Surface/Scaffold wäre LocalContentColor = Color.Black: jedes Text() ohne eigene Farbe wäre im
                 // Dunkelmodus schwarz auf Carbon. Deshalb Standard-Schriftfarbe = onBackground (hell im Dark Mode).
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
                     AppRoot(app, window, theme) { theme = it; settings.themeMode = it }
+                    if (askClose) com.meshcore.desktop.ui.FlashCloseDialog(
+                        onQuit = { askClose = false; app.shutdown(); exitApplication() },
+                        onStay = { askClose = false },
+                        stillRunning = app.flash.running
+                    )
                     com.meshcore.desktop.ui.FirstStartDisclaimer(settings, onQuit = { app.shutdown(); exitApplication() })
                 }
+            }
             }
         }
     }
@@ -117,13 +128,15 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
     var bridgeEnabled by remember { mutableStateOf(app.settings.bridgeEnabled) }
     // Automatischer Screen-Wechsel nach Verbinden/Login (AutoReadController)
     val nav by app.autoRead.navigation.collectAsState()
-    LaunchedEffect(nav) { nav?.let { selected = it; app.autoRead.consumeNavigation() } }
+    val flashing by app.flash.running.collectAsState()
+    // Während eines Flashs keine automatische Navigation (die Anfrage wird verworfen)
+    LaunchedEffect(nav) { nav?.let { if (!flashing) selected = it; app.autoRead.consumeNavigation() } }
     val otaHold by app.otaHold.collectAsState()
-    val screen = Screen.effective(selected, s, otaHold)
+    val screen = Screen.effective(selected, s, otaHold, flashing)
     val bc = LocalBauhausColors.current
 
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Sidebar(s, screen, bridge, bridgeEnabled, onSelect = { selected = it }, onBridgeToggle = { bridgeEnabled = it; app.setBridgeEnabled(it) })
+        Sidebar(s, screen, bridge, bridgeEnabled, flashLock = flashing, onSelect = { if (!flashing) selected = it }, onBridgeToggle = { bridgeEnabled = it; app.setBridgeEnabled(it) })
         Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
         Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 24.dp, vertical = 18.dp)) {
             // Kopfzeile des Inhalts: Titel mit Bereichsfarbe + Status-Chips
@@ -149,6 +162,7 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
                     Screen.AI_BRIDGE -> AiBridgeScreen(app)
                     Screen.SETTINGS -> SettingsScreen(app, theme, onThemeChange)
                     Screen.COMPANION_INFO -> CompanionInfoScreen(app)
+                    Screen.COMPANION_CONFIG -> com.meshcore.desktop.ui.CompanionConfigScreen(app)
                     Screen.REMOTE_LOGIN -> RemoteLoginScreen(app)
                     Screen.REPEATER_CONFIG -> RepeaterConfigScreen(app, onOpenMap = { selected = Screen.POSITION })
                     Screen.NEIGHBORS -> NeighborsScreen(app)
@@ -158,6 +172,7 @@ fun AppRoot(app: AppController, window: java.awt.Frame, theme: String, onThemeCh
                     Screen.POSITION -> com.meshcore.desktop.ui.PositionScreen(app)
                     Screen.CLOCK -> RepeaterClockScreen(app)
                     Screen.PASSWORDS -> PasswordScreen(app)
+                    Screen.ANTENNA -> com.meshcore.desktop.ui.AntennaScreen(app)
                     Screen.OTA -> OtaScreen(app, window)
                 }
             }

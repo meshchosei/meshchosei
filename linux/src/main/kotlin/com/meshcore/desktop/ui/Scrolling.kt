@@ -115,12 +115,16 @@ fun ScrollColumn(
 ) {
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
+    // Nur wenn die Spalte selbst den Fokus hat: ↑/↓/Pos1/Ende aus einem Textfeld darin (z. B. TX im EIRP-Rechner)
+    // sollen nicht die ganze Spalte mitscrollen
+    var selfFocused by remember { mutableStateOf(false) }
     // Layout-Spalte (Seitenmenü, Screen-Spalten): bleibt fokussierbar für die Tasten, aber ohne sichtbaren Fokusrahmen
     Box(modifier) {
         Column(
             Modifier.fillMaxSize()
-                .focusRequester(fr).focusable()
+                .focusRequester(fr).onFocusChanged { selfFocused = it.isFocused }.focusable()
                 .onKeyEvent { e ->
+                    if (!selfFocused) return@onKeyEvent false
                     val k = ListKeyNav.keyOf(e) ?: return@onKeyEvent false
                     scope.launch { state.animateScrollTo(ListKeyNav.nextScroll(k, state.value, state.maxValue, state.viewportSize)) }
                     true
@@ -144,13 +148,15 @@ fun ScrollLazyList(
 ) {
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
+    var selfFocused by remember { mutableStateOf(false) }
     // Protokoll/Transkript: fokussierbar für die Tasten, ohne sichtbaren Fokusrahmen
     Box(modifier) {
         LazyColumn(
             state = state,
             modifier = Modifier.fillMaxSize()
-                .focusRequester(fr).focusable()
+                .focusRequester(fr).onFocusChanged { selfFocused = it.isFocused }.focusable()
                 .onKeyEvent { e ->
+                    if (!selfFocused) return@onKeyEvent false
                     val k = ListKeyNav.keyOf(e) ?: return@onKeyEvent false
                     val n = state.layoutInfo.totalItemsCount
                     val visible = state.layoutInfo.visibleItemsInfo.size

@@ -27,8 +27,9 @@ class McpToolsTest {
 
     @Test fun exposesAllRequiredToolsWithCorrectAccess() {
         val t = tools(FakeBackend())
-        val read = setOf("list_ports", "get_connection_status", "get_repeater_config", "get_companion_info", "get_neighbors", "get_logs", "export_backup_json")
-        val write = setOf("connect_device", "login_repeater", "set_repeater_param", "send_advert", "reboot_device")
+        val read = setOf("list_ports", "get_connection_status", "get_repeater_config", "get_companion_info", "get_neighbors", "get_logs", "export_backup_json",
+            "get_companion_config", "get_companion_contacts", "get_companion_messages")
+        val write = setOf("connect_device", "login_repeater", "set_repeater_param", "send_advert", "reboot_device", "set_companion_config")
         assertEquals(read + write, t.tools.map { it.name }.toSet())
         t.tools.forEach { assertEquals(it.name, if (it.name in read) ToolAccess.READ else ToolAccess.WRITE, it.access) }
         t.tools.forEach { assertEquals("object", it.inputSchema.getString("type")) }
@@ -161,7 +162,7 @@ class McpToolsTest {
         assertEquals("meshchosei", init.getJSONObject("result").getJSONObject("serverInfo").getString("name"))
         assertNull(rpc(d, """{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
         val list = JSONObject(rpc(d, """{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""))
-        assertEquals(12, list.getJSONObject("result").getJSONArray("tools").length())
+        assertEquals(16, list.getJSONObject("result").getJSONArray("tools").length())   // 12 + 4 Companion-Werkzeuge
         val tool = list.getJSONObject("result").getJSONArray("tools").getJSONObject(0)
         assertTrue(tool.has("inputSchema"))
         assertTrue(tool.getJSONObject("annotations").has("readOnlyHint"))
@@ -214,5 +215,88 @@ class McpToolsTest {
         assertFalse(com.meshcore.desktop.mcp.BridgeServer.isAuthorized(null, "abc123"))
         assertFalse(com.meshcore.desktop.mcp.BridgeServer.isAuthorized("abc123", "abc123"))
         assertFalse(com.meshcore.desktop.mcp.BridgeServer.isAuthorized("Bearer ", ""))
+    }
+
+    // ---------------------------------------------------------------- Companion-Node
+
+    private class CompanionBackend : FakeBackend(com.meshcore.desktop.session.SessionState(connected = true, transport = com.meshcore.desktop.transport.TransportKind.BLE,
+        role = com.meshcore.desktop.session.DeviceRole.COMPANION,
+        companion = com.meshcore.repeater.model.CompanionNodeInfo(name = "Test", publicKeyHex = "7a".repeat(32), txPowerDbm = 14, maxTxPowerDbm = 22,
+            freqMhz = 869.618, bwKhz = 62.5, sf = 8, cr = 8, pathHashMode = 1, manualAddContacts = false, telemetryModes = 0),
+        companionPosition = 52.37 to 9.73,
+        companionBatteryMv = 4073, contacts = listOf(contact("Funkturm"), contact("Anna", "0102030405").copy(type = 1)),
+        channelNames = mapOf(0 to "Public"),
+        messages = listOf(com.meshcore.repeater.model.CompanionMessage(channel = true, channelIdx = 0, hops = 3, text = "Anna: Guten Morgen", snr = 6.5, receivedAtMs = 0L),
+            com.meshcore.repeater.model.CompanionMessage(channel = false, senderPrefix = "010203040500", direct = true, text = "Hallo", receivedAtMs = 1L)))) {
+        val changes = mutableListOf<com.meshcore.desktop.session.CompanionConfigChange>()
+        override suspend fun setCompanionConfig(change: com.meshcore.desktop.session.CompanionConfigChange): com.meshcore.desktop.session.CompanionWriteResult {
+            changes += change
+            return com.meshcore.desktop.session.CompanionWriteResult(listOf("Name" to null))
+        }
+    }
+
+    @Test fun companionConfigIsReadableWithoutSecrets() {
+        val r = json(call(tools(CompanionBackend(), WritePolicy.READ_ONLY), "get_companion_config"))
+        assertEquals("Test", r.getString("name"))
+        assertEquals(869.618, r.getJSONObject("radio").getDouble("freq_mhz"), 1e-9)
+        assertTrue(r.getJSONObject("radio").getString("preset").startsWith("EU 869.618"))
+        assertEquals(14, r.getInt("tx_power_dbm")); assertEquals(1, r.getInt("path_hash_mode")); assertEquals(4073, r.getInt("battery_mv"))
+        assertEquals(52.37, r.getDouble("lat"), 1e-9); assertEquals(2, r.getInt("contacts"))
+        assertEquals("Public", r.getJSONArray("channels").getJSONObject(0).getString("name"))
+        val text = r.toString()
+        for (secret in listOf("secret", "pin", "prv")) assertFalse(secret, text.contains(secret, ignoreCase = true))
+        assertTrue(asked.isEmpty())
+        assertTrue(call(tools(FakeBackend()), "get_companion_config").isError)   // kein Companion
+    }
+
+    @Test fun setCompanionConfigIsGuardedAndRadioIsCritical() {
+        val b = CompanionBackend()
+        // nur lesen: abgelehnt, nichts gesendet
+        assertTrue(call(tools(b, WritePolicy.READ_ONLY), "set_companion_config", JSONObject().put("name", "Neu")).isError)
+        assertTrue(b.changes.isEmpty())
+        // ALLOW: Name läuft ohne Rückfrage …
+        assertFalse(call(tools(b, WritePolicy.ALLOW), "set_companion_config", JSONObject().put("name", "Neu")).isError)
+        assertEquals("Neu", b.changes.single().name); assertTrue(asked.isEmpty())
+        // … Funkprofil ist kritisch: Bestätigung trotz ALLOW
+        assertFalse(call(tools(b, WritePolicy.ALLOW), "set_companion_config",
+            JSONObject().put("freq_mhz", 869.525).put("bw_khz", 250).put("sf", 11).put("cr", 5)).isError)
+        assertEquals(com.meshcore.desktop.mcp.Risk.CRITICAL, asked.single().risk)
+        assertTrue(asked.single().summary.contains("869.525 MHz / 250 kHz / SF11 / CR5"))
+        assertEquals(com.meshcore.desktop.session.RadioParams(869.525, 250.0, 11, 5), b.changes.last().radio)
+        // abgelehnte Bestätigung: nicht gesetzt
+        val n = b.changes.size
+        assertTrue(call(tools(b, approve = false), "set_companion_config", JSONObject().put("tx_power_dbm", 20)).isError)
+        assertEquals(n, b.changes.size)
+    }
+
+    @Test fun setCompanionConfigValidatesInput() {
+        val b = CompanionBackend()
+        val t = tools(b, WritePolicy.ALLOW)
+        assertTrue(json(call(t, "set_companion_config", JSONObject().put("freq_mhz", 869.5))).getString("error").contains("vollständig"))
+        assertTrue(json(call(t, "set_companion_config", JSONObject().put("tx_power_dbm", 30))).getString("error").contains("22 dBm"))
+        assertTrue(json(call(t, "set_companion_config", JSONObject().put("lat", 52.0))).getString("error").contains("zusammen"))
+        assertTrue(json(call(t, "set_companion_config", JSONObject().put("path_hash_mode", 3))).getString("error").contains("0, 1 oder 2"))
+        assertTrue(call(t, "set_companion_config", JSONObject()).isError)
+        assertTrue(b.changes.isEmpty()); assertTrue(asked.isEmpty())
+    }
+
+    @Test fun companionContactsAndMessages() {
+        val t = tools(CompanionBackend(), WritePolicy.READ_ONLY)
+        val all = json(call(t, "get_companion_contacts"))
+        assertEquals(2, all.getInt("total"))
+        val rep = json(call(t, "get_companion_contacts", JSONObject().put("type", "repeater")))
+        assertEquals(1, rep.getInt("matching")); assertEquals("Funkturm", rep.getJSONArray("contacts").getJSONObject(0).getString("name"))
+        assertEquals("repeater", rep.getJSONArray("contacts").getJSONObject(0).getString("type"))
+        assertEquals(1, json(call(t, "get_companion_contacts", JSONObject().put("query", "ann"))).getInt("matching"))
+
+        val msgs = json(call(t, "get_companion_messages")).getJSONArray("messages")
+        assertEquals(2, msgs.length())
+        val ch = msgs.getJSONObject(0)
+        assertEquals("channel", ch.getString("kind")); assertEquals("Public", ch.getString("channel_name")); assertEquals("Anna", ch.getString("sender"))
+        assertEquals("Guten Morgen", ch.getString("text")); assertEquals(3, ch.getInt("hops"))
+        val dm = msgs.getJSONObject(1)
+        assertEquals("direct", dm.getString("kind")); assertEquals("Anna", dm.getString("sender_name")); assertEquals("direct", dm.getString("route"))
+        assertEquals(1, json(call(t, "get_companion_messages", JSONObject().put("kind", "direct"))).getJSONArray("messages").length())
+        assertTrue(asked.isEmpty())
     }
 }

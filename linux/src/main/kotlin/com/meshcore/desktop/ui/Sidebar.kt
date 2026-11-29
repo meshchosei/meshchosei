@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +34,6 @@ import com.meshcore.desktop.mcp.BridgeStatus
 import com.meshcore.desktop.session.DeviceRole
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.SessionState
-import com.meshcore.desktop.transport.TransportKind
 import com.meshcore.repeater.i18n.tr
 import com.meshcore.repeater.ui.components.BauhausSwitch
 import com.meshcore.repeater.ui.theme.BauhausCornerShape
@@ -61,7 +58,9 @@ fun Sidebar(
     bridge: BridgeStatus,
     bridgeEnabled: Boolean,
     onSelect: (Screen) -> Unit,
-    onBridgeToggle: (Boolean) -> Unit
+    onBridgeToggle: (Boolean) -> Unit,
+    /** Firmware-Flash läuft: alle anderen Menüpunkte gesperrt, ruhiger Hinweis oben. */
+    flashLock: Boolean = false,
 ) {
     Column(
         Modifier.width(272.dp).fillMaxHeight().background(MaterialTheme.colorScheme.background)
@@ -80,10 +79,15 @@ fun Sidebar(
             }
         }
 
+        if (flashLock) {
+            Text(tr(FLASH_LOCK_HINT), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, end = 14.dp, top = 8.dp).fillMaxWidth()
+                    .border(1.dp, LocalBauhausColors.current.ochre, BauhausCornerShape).padding(horizontal = 10.dp, vertical = 6.dp))
+        }
         ScrollColumn(Modifier.weight(1f).padding(start = 12.dp, end = 2.dp)) {
             for (section in MenuSection.values()) {
                 Spacer(Modifier.height(8.dp))
-                SectionGroup(section, state, current, onSelect)
+                SectionGroup(section, state, current, flashLock, onSelect)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -107,6 +111,9 @@ fun Sidebar(
         }
     }
 }
+
+/** Hinweis im Seitenmenü, solange ein Firmware-Flash läuft. */
+const val FLASH_LOCK_HINT = "Firmware wird geflasht – das Menü ist bis zum Abschluss gesperrt."
 
 /** Status-Badges oben rechts: blau Node, grün Repeater, gelb KI-Brücke – jeweils nur, wenn aktiv. */
 enum class HeaderBadge(val label: String) { NODE("Node OK"), REPEATER("Repeater OK"), BRIDGE("KI-Brücke an") }
@@ -135,7 +142,7 @@ fun badgeFor(s: SessionState, blue: Color, green: Color, ochre: Color, grey: Col
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SectionGroup(section: MenuSection, state: SessionState, current: Screen, onSelect: (Screen) -> Unit) {
+private fun SectionGroup(section: MenuSection, state: SessionState, current: Screen, flashLock: Boolean, onSelect: (Screen) -> Unit) {
     val active = section.isActive(state)
     val edge = section.color()
     // Bauhaus-Kante (5 dp, volle Bereichsfarbe wenn aktiv, sonst Kontur) per drawBehind statt IntrinsicSize –
@@ -153,7 +160,7 @@ private fun SectionGroup(section: MenuSection, state: SessionState, current: Scr
                 if (!active) Text("●", fontSize = 8.sp, color = MaterialTheme.colorScheme.outline)
             }
             for (screen in Screen.values().filter { it.section == section }) {
-                val item: @Composable () -> Unit = { MenuItem(screen, selected = screen == current, enabled = active, edge = edge, onClick = { onSelect(screen) }) }
+                val item: @Composable () -> Unit = { MenuItem(screen, selected = screen == current, enabled = active && (!flashLock || screen == current), edge = edge, onClick = { onSelect(screen) }) }
                 if (active) item() else TooltipArea(
                     tooltip = {
                         Text(tr(section.lockedHint), fontSize = 12.sp, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, BauhausCornerShape)

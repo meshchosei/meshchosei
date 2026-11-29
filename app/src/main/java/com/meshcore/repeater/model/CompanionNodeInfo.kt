@@ -6,7 +6,8 @@ package com.meshcore.repeater.model
  * Trennen geleert.
  *
  * Bewusst **nicht** übernommen: die BLE-PIN (DEVICE_INFO Byte 4–7) und die GPS-Position des Companions
- * (SELF_INFO Byte 36–43, meist der Standort des Nutzers).
+ * (SELF_INFO Byte 36–43, meist der Standort des Nutzers) – die liest nur die Node-Konfiguration getrennt über
+ * [com.meshcore.repeater.service.CompanionProtocol.parseSelfInfoPosition].
  */
 data class CompanionNodeInfo(
     // RESP_SELF_INFO
@@ -18,6 +19,14 @@ data class CompanionNodeInfo(
     val bwKhz: Double? = null,
     val sf: Int? = null,
     val cr: Int? = null,
+    /** SELF_INFO: multi_acks, advert_loc_policy, Telemetrie-Bits, manual_add_contacts (für CMD_SET_OTHER_PARAMS). */
+    val multiAcks: Int? = null,
+    val advertLocPolicy: Int? = null,
+    val telemetryModes: Int? = null,
+    val manualAddContacts: Boolean? = null,
+    /** CMD_GET_AUTOADD_CONFIG: Auto-Add-Bits und maximale Hops (null = Firmware ohne Unterstützung / nicht gelesen). */
+    val autoaddConfig: Int? = null,
+    val autoaddMaxHops: Int? = null,
     // RESP_DEVICE_INFO
     val protocolVersion: Int? = null,
     val maxContacts: Int? = null,

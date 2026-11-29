@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,10 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,14 +43,10 @@ import com.meshcore.desktop.AppController
 import com.meshcore.desktop.mcp.Risk
 import com.meshcore.desktop.mcp.WriteGuard
 import com.meshcore.desktop.session.DeviceRole
-import com.meshcore.desktop.session.DeviceSession
-import com.meshcore.desktop.session.LogEntry
 import com.meshcore.desktop.session.RepeaterBackup
 import com.meshcore.repeater.ui.components.SegmentButton
-import com.meshcore.repeater.ui.components.BauhausSwitch
 import com.meshcore.desktop.session.RepeaterValueRules
 import com.meshcore.repeater.i18n.tr
-import com.meshcore.repeater.service.MeshCoreBackup
 import com.meshcore.repeater.ui.components.BusyButton
 import com.meshcore.repeater.ui.theme.BauhausCornerShape
 import com.meshcore.repeater.ui.theme.LocalBauhausColors
@@ -312,13 +301,6 @@ fun NeighborsScreen(app: AppController) {
     }
 }
 
-@Composable
-private fun snrColor(snr: Double?) = when {
-    snr == null -> MaterialTheme.colorScheme.onSurfaceVariant
-    snr >= 5 -> LocalBauhausColors.current.successGreen
-    snr >= -5 -> LocalBauhausColors.current.ochre
-    else -> LocalBauhausColors.current.signalRed
-}
 
 fun formatAgo(secs: Long): String = when {
     secs < 120 -> tr("vor {0} s", secs)

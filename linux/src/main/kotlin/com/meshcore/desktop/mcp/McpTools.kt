@@ -101,6 +101,115 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
                 .put("other_contacts", contacts.count { !it.isRepeater }))
         },
         McpTool(
+            "get_companion_config",
+            "Alle aktuellen Einstellungen des verbundenen Companion-Nodes: Name, Funkprofil (Frequenz, Bandbreite, SF, CR), Sendeleistung, Advert-Position, Pfad-Hash-Modus, Kontakt-Verhalten, Akku, Kontaktanzahl und Kanalnamen. Kanal-Schlüssel, BLE-PIN und privater Schlüssel werden nie ausgegeben.",
+            ToolAccess.READ, schema()
+        ) {
+            val s = backend.state.value
+            if (!s.companionActive) return@McpTool ToolResult.error("Kein Companion-Node verbunden.")
+            val c = s.companion
+            ToolResult(JSONObject()
+                .put("name", c?.name).put("public_key", c?.publicKeyHex).put("model", c?.model).put("firmware", c?.firmwareVersion)
+                .put("radio", JSONObject().putOpt("freq_mhz", c?.freqMhz).putOpt("bw_khz", c?.bwKhz).putOpt("sf", c?.sf).putOpt("cr", c?.cr)
+                    .putOpt("preset", com.meshcore.desktop.session.CompanionConfigRules.presetOf(c)?.label))
+                .putOpt("tx_power_dbm", c?.txPowerDbm).putOpt("max_tx_power_dbm", c?.maxTxPowerDbm)
+                .putOpt("lat", s.companionPosition?.first).putOpt("lon", s.companionPosition?.second)
+                .putOpt("path_hash_mode", c?.pathHashMode)
+                .putOpt("manual_add_contacts", c?.manualAddContacts)
+                .putOpt("telemetry", c?.telemetryModes?.let { com.meshcore.repeater.service.CompanionProtocol.telemetryModesOf(it) }?.let { (b, l, e) ->
+                    val n = listOf("deny", "favourites", "all")
+                    JSONObject().put("base", n.getOrElse(b) { "$b" }).put("location", n.getOrElse(l) { "$l" }).put("sensors", n.getOrElse(e) { "$e" })
+                })
+                .putOpt("autoadd_config", c?.autoaddConfig).putOpt("autoadd_max_hops", c?.autoaddMaxHops)
+                .putOpt("battery_mv", s.companionBatteryMv)
+                .put("contacts", s.contacts.size).putOpt("max_contacts", c?.maxContacts)
+                .put("channels", JSONArray(s.channelNames.toSortedMap().map { (i, n) -> JSONObject().put("index", i).put("name", n) }))
+                .put("messages_received", s.messages.size))
+        },
+        McpTool(
+            "set_companion_config",
+            "Setzt Einstellungen des Companion-Nodes: name, Funkprofil (freq_mhz + bw_khz + sf + cr nur zusammen), tx_power_dbm, lat + lon (zusammen), path_hash_mode (0–2), manual_add_contacts. Nur angegebene Felder werden geändert. Funkprofil und Sendeleistung brauchen immer eine Bestätigung in der App (der Node kann danach das bisherige Mesh nicht mehr hören).",
+            ToolAccess.WRITE,
+            schema(props = JSONObject()
+                .put("name", JSONObject().put("type", "string").put("description", "Node-Name, höchstens 31 Byte UTF-8"))
+                .put("freq_mhz", JSONObject().put("type", "number").put("description", "z. B. 869.618"))
+                .put("bw_khz", JSONObject().put("type", "number").put("description", "z. B. 62.5"))
+                .put("sf", JSONObject().put("type", "integer").put("minimum", 5).put("maximum", 12))
+                .put("cr", JSONObject().put("type", "integer").put("minimum", 5).put("maximum", 8).put("description", "5–8 für 4/5 … 4/8"))
+                .put("tx_power_dbm", JSONObject().put("type", "integer"))
+                .put("lat", JSONObject().put("type", "number"))
+                .put("lon", JSONObject().put("type", "number"))
+                .put("path_hash_mode", JSONObject().put("type", "integer").put("minimum", 0).put("maximum", 2))
+                .put("manual_add_contacts", JSONObject().put("type", "boolean").put("description", "true = neue Kontakte nur manuell übernehmen")))
+        ) { a ->
+            val s = backend.state.value
+            if (!s.companionActive) return@McpTool ToolResult.error("Kein Companion-Node verbunden.")
+            val change = companionChangeOf(a)
+            if (change.isEmpty) return@McpTool ToolResult.error("Keine Änderung angegeben.")
+            val problems = com.meshcore.desktop.session.CompanionConfigRules.validate(change, s.companion)
+            if (problems.isNotEmpty()) return@McpTool ToolResult.error(problems.joinToString("; "))
+            val req = WriteRequest("set_companion_config", "${change.summary()}  →  Companion ${s.companion?.name ?: ""}".trimEnd(),
+                if (change.critical) Risk.CRITICAL else Risk.NORMAL,
+                if (change.radio != null) "Mit einem anderen Funkprofil hört der Node das bisherige Mesh nicht mehr." else null)
+            guarded(req) {
+                val r = backend.setCompanionConfig(change)
+                val res = JSONObject().put("ok", r.ok).put("results", JSONArray(r.results.map { (f, e) -> JSONObject().put("field", f).put("ok", e == null).putOpt("error", e) }))
+                if (r.ok) ToolResult(res) else ToolResult(res, isError = true)
+            }
+        },
+        McpTool(
+            "get_companion_contacts",
+            "Kontakte im Companion-Node: Name, Typ (chat/repeater/room/sensor), Key-Präfix, Pfad (Flood/direkt/Hops), letztes Advert. Optional nach Typ oder Name/Key filtern.",
+            ToolAccess.READ,
+            schema(props = JSONObject()
+                .put("type", JSONObject().put("type", "string").put("enum", JSONArray(listOf("all", "chat", "repeater", "room", "sensor"))))
+                .put("query", JSONObject().put("type", "string").put("description", "Teil von Name oder Public Key"))
+                .put("refresh", JSONObject().put("type", "boolean").put("description", "Kontaktliste vorher neu laden"))
+                .put("limit", JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 500).put("description", "Standard 200")))
+        ) { a ->
+            val s = backend.state.value
+            if (!s.companionActive) return@McpTool ToolResult.error("Kein Companion-Node verbunden.")
+            val all = if (a.optBoolean("refresh", false)) backend.refreshContacts() else s.contacts
+            val type = a.optString("type", "all").lowercase()
+            val q = a.optString("query", "").trim()
+            val list = all.filter { c ->
+                (type == "all" || com.meshcore.desktop.session.CompanionConfigRules.contactType(c.type).lowercase() == type) &&
+                    (q.isEmpty() || c.name.contains(q, true) || c.pubKeyHex.startsWith(q, true))
+            }
+            val limit = a.optInt("limit", 200).coerceIn(1, 500)
+            ToolResult(JSONObject().put("total", all.size).put("matching", list.size).put("contacts", JSONArray(list.take(limit).map { c ->
+                JSONObject().put("name", c.name).put("type", com.meshcore.desktop.session.CompanionConfigRules.contactType(c.type).lowercase())
+                    .put("key_prefix", c.pubKeyHex.take(12)).put("path", com.meshcore.desktop.session.CompanionConfigRules.pathText(c.outPathLen))
+                    .putOpt("last_advert", c.lastAdvertTimestamp.takeIf { it > 0 }?.let { java.time.Instant.ofEpochSecond(it).toString() })
+            })))
+        },
+        McpTool(
+            "get_companion_messages",
+            "Vom Companion-Node empfangene und entschlüsselte Kanal- und Direktnachrichten dieser Verbindung (Zeit, Kanal bzw. Absender, Hops, SNR, Text). Rein lesend – es wird nichts gesendet.",
+            ToolAccess.READ,
+            schema(props = JSONObject()
+                .put("kind", JSONObject().put("type", "string").put("enum", JSONArray(listOf("all", "channel", "direct"))))
+                .put("channel", JSONObject().put("type", "integer").put("description", "Nur dieser Kanal-Index"))
+                .put("limit", JSONObject().put("type", "integer").put("minimum", 1).put("maximum", 500).put("description", "Neueste n, Standard 100")))
+        ) { a ->
+            val s = backend.state.value
+            val kind = a.optString("kind", "all")
+            val ch = if (a.has("channel")) a.optInt("channel") else null
+            val list = s.messages.filter { m ->
+                (kind == "all" || (kind == "channel") == m.channel) && (ch == null || m.channelIdx == ch)
+            }.takeLast(a.optInt("limit", 100).coerceIn(1, 500))
+            ToolResult(JSONObject().put("total", s.messages.size).put("messages", JSONArray(list.map { m ->
+                JSONObject().put("received", java.time.Instant.ofEpochMilli(m.receivedAtMs).toString())
+                    .put("kind", if (m.channel) "channel" else "direct")
+                    .putOpt("channel_index", m.channelIdx).putOpt("channel_name", m.channelIdx?.let { s.channelNames[it] })
+                    .putOpt("sender", m.sender).putOpt("sender_key_prefix", m.senderPrefix)
+                    .putOpt("sender_name", m.senderPrefix?.let { p -> s.contacts.firstOrNull { it.pubKeyHex.startsWith(p, true) }?.name })
+                    .put("route", if (m.direct) "direct" else "flood").putOpt("hops", m.hops).putOpt("snr_db", m.snr)
+                    .putOpt("sent_at", m.senderTimestamp.takeIf { it > 0 }?.let { java.time.Instant.ofEpochSecond(it).toString() })
+                    .put("text", m.body)
+            })))
+        },
+        McpTool(
             "get_neighbors",
             "Nachbarliste des aktiven Repeaters (`neighbors`): direkt gehörte Repeater mit Key-Präfix, Sekunden seit zuletzt gehört und SNR (dB).",
             ToolAccess.READ, schema()
@@ -236,6 +345,25 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
         } catch (e: Exception) {
             ToolResult.error("Interner Fehler: ${e.message ?: e.javaClass.simpleName}")
         }
+    }
+
+    /** MCP-Argumente → Änderung (fehlende Felder = unverändert). Funkprofil nur vollständig. */
+    private fun companionChangeOf(a: JSONObject): com.meshcore.desktop.session.CompanionConfigChange {
+        val radioKeys = listOf("freq_mhz", "bw_khz", "sf", "cr")
+        val radio = when {
+            radioKeys.all { a.has(it) } -> com.meshcore.desktop.session.RadioParams(a.getDouble("freq_mhz"), a.getDouble("bw_khz"), a.getInt("sf"), a.getInt("cr"))
+            radioKeys.any { a.has(it) } -> throw IllegalArgumentException("Funkprofil nur vollständig angeben: freq_mhz, bw_khz, sf und cr")
+            else -> null
+        }
+        return com.meshcore.desktop.session.CompanionConfigChange(
+            name = a.optString("name", "").takeIf { a.has("name") },
+            radio = radio,
+            txPowerDbm = if (a.has("tx_power_dbm")) a.getInt("tx_power_dbm") else null,
+            lat = if (a.has("lat")) a.getDouble("lat") else null,
+            lon = if (a.has("lon")) a.getDouble("lon") else null,
+            pathHashMode = if (a.has("path_hash_mode")) a.getInt("path_hash_mode") else null,
+            manualAddContacts = if (a.has("manual_add_contacts")) a.getBoolean("manual_add_contacts") else null,
+        )
     }
 
     private suspend fun guarded(req: WriteRequest, block: suspend () -> ToolResult): ToolResult =

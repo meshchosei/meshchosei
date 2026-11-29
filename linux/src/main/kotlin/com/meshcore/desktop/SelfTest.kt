@@ -24,8 +24,6 @@ object SelfTest {
             javax.net.ssl.SSLContext.getDefault().supportedSSLParameters.cipherSuites.any { it.contains("ECDHE") }
     }.getOrDefault(false)
 
-    fun missingClasses(): List<String> = REQUIRED.keys.filter { runCatching { Class.forName(it) }.isFailure }
-
     /** `--selftest --net`: lädt eine OSM-Kachel (prüft HTTPS + User-Agent im installierten Paket). Nur auf Anfrage. */
     fun fetchOneTile(): String = runCatching {
         val c = java.net.URL(com.meshcore.desktop.session.SlippyMap.tileUrl(5, 17, 10)).openConnection() as java.net.HttpURLConnection

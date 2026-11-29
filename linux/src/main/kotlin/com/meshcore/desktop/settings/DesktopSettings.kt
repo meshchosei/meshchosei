@@ -27,11 +27,20 @@ interface DesktopSettings {
     var themeMode: String
         get() = get("theme_mode") ?: "DARK"
         set(v) = put("theme_mode", v)
+    /** Bauhaus-Farbpalette wie in der Android-App (BAUHAUS, TACTICAL, NORDIC, STEALTH); Unbekanntes → BAUHAUS. */
+    var palette: com.meshcore.repeater.ui.theme.BauhausPalette
+        get() = runCatching { com.meshcore.repeater.ui.theme.BauhausPalette.valueOf(get("bauhaus_palette") ?: "") }.getOrDefault(com.meshcore.repeater.ui.theme.BauhausPalette.BAUHAUS)
+        set(v) = put("bauhaus_palette", v.name)
 
     /** Nach Verbinden/Login automatisch wechseln und einlesen (Standard: an). */
     var autoRead: Boolean
         get() = get("auto_read") != "false"
         set(v) = put("auto_read", v.toString())
+
+    /** Zuletzt genutztes Verzeichnis der Firmware-Dateiauswahl (.uf2 und .zip teilen es). */
+    var firmwareLastDir: String?
+        get() = get(FIRMWARE_LAST_DIR_KEY)
+        set(v) = put(FIRMWARE_LAST_DIR_KEY, v)
 
     // ---- KI-Brücke ----
     var bridgeEnabled: Boolean
@@ -50,6 +59,8 @@ interface DesktopSettings {
 
     companion object {
         const val DEFAULT_BRIDGE_PORT = 47913
+        /** Schlüssel bleibt „uf2_last_dir“, damit das bisher gespeicherte Verzeichnis erhalten bleibt. */
+        const val FIRMWARE_LAST_DIR_KEY = "uf2_last_dir"
         fun newToken(): String {
             val b = ByteArray(24); SecureRandom().nextBytes(b)
             return b.joinToString("") { "%02x".format(it) }

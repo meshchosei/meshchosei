@@ -214,3 +214,12 @@ fun CompactTextField(
     CompactTextField(shown, { v -> tfv = v; if (v.text != value) onValueChange(v.text) }, modifier, enabled, readOnly, textStyle, label, placeholder,
         isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, shape)
 }
+
+/** SNR-Farbe (Nachbarn, Repeater in Reichweite): ≥ 5 dB grün, ≥ −5 dB ocker, sonst rot; unbekannt grau. */
+@Composable
+fun snrColor(snr: Double?): Color = when {
+    snr == null -> MaterialTheme.colorScheme.onSurfaceVariant
+    snr >= 5 -> LocalBauhausColors.current.successGreen
+    snr >= -5 -> LocalBauhausColors.current.ochre
+    else -> LocalBauhausColors.current.signalRed
+}

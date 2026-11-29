@@ -1,5 +1,6 @@
 package com.meshcore.repeater.service
 
+import com.meshcore.repeater.model.CompanionMessage
 import com.meshcore.repeater.model.CompanionNodeInfo
 import com.meshcore.repeater.model.LiveRepeater
 import java.nio.charset.StandardCharsets
@@ -105,12 +106,19 @@ object CompanionProtocol {
 
     /**
      * `RESP_SELF_INFO`: `[0x05][adv_type][tx_power][max_tx][pub_key(32)][lat(4)][lon(4)][multi_acks][loc_policy]
-     * [telemetry][manual_add][freq×1000(4)][bw×1000(4)][sf][cr][name…]`. lat/lon werden übersprungen.
+     * [telemetry][manual_add][freq×1000(4)][bw×1000(4)][sf][cr][name…]`. lat/lon werden übersprungen (siehe
+     * [parseSelfInfoPosition]).
      */
     fun parseSelfInfo(f: ByteArray, current: CompanionNodeInfo = CompanionNodeInfo()): CompanionNodeInfo? {
         if (f.size < 4 + PUB_KEY_SIZE || f[0] != RESP_SELF_INFO) return null
         val key = RepeaterProtocol.bytesToHex(f.copyOfRange(4, 4 + PUB_KEY_SIZE))
         var c = current.copy(txPowerDbm = f[2].toInt(), maxTxPowerDbm = f[3].toInt(), publicKeyHex = key)
+        if (f.size >= 48) {
+            c = c.copy(
+                multiAcks = f[44].toInt() and 0xFF, advertLocPolicy = f[45].toInt() and 0xFF,
+                telemetryModes = f[46].toInt() and 0xFF, manualAddContacts = f[47].toInt() != 0
+            )
+        }
         if (f.size >= 58) {
             c = c.copy(
                 freqMhz = RepeaterProtocol.getLe32(f, 48) / 1000.0,
@@ -120,6 +128,15 @@ object CompanionProtocol {
             )
         }
         return c
+    }
+
+    /**
+     * Advert-Position aus `RESP_SELF_INFO` (Byte 36–43, int32 ×1e6, vorzeichenbehaftet) → (lat, lon), null bei zu kurzem
+     * Frame. Getrennt von [parseSelfInfo], damit der Standort nie in [CompanionNodeInfo] (Debug-Bericht, Protokoll) landet.
+     */
+    fun parseSelfInfoPosition(f: ByteArray): Pair<Double, Double>? {
+        if (f.size < 44 || f[0] != RESP_SELF_INFO) return null
+        return RepeaterProtocol.getLe32(f, 36).toInt() / 1_000_000.0 to RepeaterProtocol.getLe32(f, 40).toInt() / 1_000_000.0
     }
 
     /**
@@ -184,6 +201,207 @@ object CompanionProtocol {
         return byteArrayOf(CMD_SET_PATH_HASH_MODE, 0, mode.toByte())
     }
 
+
+    // ---- Companion-Konfiguration (v2.0 Linux) – Formate wörtlich MeshCore companion_radio/MyMesh.cpp, ZephCore gleich ----
+    const val CMD_SEND_SELF_ADVERT = 0x07.toByte()
+    const val CMD_SET_ADVERT_NAME = 0x08.toByte()
+    const val CMD_SET_RADIO_PARAMS = 0x0B.toByte()
+    const val CMD_SET_RADIO_TX_POWER = 0x0C.toByte()
+    const val CMD_RESET_PATH = 0x0D.toByte()
+    const val CMD_SET_ADVERT_LATLON = 0x0E.toByte()
+    const val CMD_REMOVE_CONTACT = 0x0F.toByte()
+    const val CMD_GET_CHANNEL = 0x1F.toByte()
+    const val CMD_SET_OTHER_PARAMS = 0x26.toByte()
+    const val RESP_CHANNEL_INFO = 0x12.toByte()
+    /** Firmware kürzt den Namen auf `node_name[32]` inkl. Nullbyte. */
+    const val MAX_NAME_BYTES = 31
+
+    /** `[0x08][Name UTF-8, ≤ 31 Byte]` – an einer Zeichengrenze gekürzt. */
+    fun buildSetAdvertNameFrame(name: String): ByteArray {
+        val n = name.trim()
+        require(n.isNotEmpty()) { "Name darf nicht leer sein" }
+        return byteArrayOf(CMD_SET_ADVERT_NAME) + truncateUtf8(n, MAX_NAME_BYTES)
+    }
+
+    /**
+     * `[0x0B][freq MHz×1000 uint32][bw kHz×1000 uint32][sf][cr]` – Grenzen wie die Firmware: 150–2500 MHz, 7–500 kHz,
+     * SF 5–12, CR 5–8. Das optionale „repeat“-Byte (Client-Repeat, v9+) wird nicht gesendet (= aus).
+     */
+    fun buildSetRadioParamsFrame(freqMhz: Double, bwKhz: Double, sf: Int, cr: Int): ByteArray {
+        require(freqMhz in 150.0..2500.0) { "Frequenz muss zwischen 150 und 2500 MHz liegen" }
+        require(bwKhz in 7.0..500.0) { "Bandbreite muss zwischen 7 und 500 kHz liegen" }
+        require(sf in 5..12) { "Spreading Factor muss 5–12 sein" }
+        require(cr in 5..8) { "Coding Rate muss 5–8 sein (4/5 … 4/8)" }
+        val f = ByteArray(11)
+        f[0] = CMD_SET_RADIO_PARAMS
+        RepeaterProtocol.putLe32(f, 1, Math.round(freqMhz * 1000.0))
+        RepeaterProtocol.putLe32(f, 5, Math.round(bwKhz * 1000.0))
+        f[9] = sf.toByte(); f[10] = cr.toByte()
+        return f
+    }
+
+    /** `[0x0C][dBm int8]` – Firmware erlaubt −9 … MAX_LORA_TX_POWER (aus SELF_INFO). */
+    fun buildSetTxPowerFrame(dbm: Int, maxDbm: Int? = null): ByteArray {
+        require(dbm >= -9) { "Sendeleistung muss mindestens −9 dBm sein" }
+        require(dbm <= (maxDbm ?: 30)) { "Sendeleistung über dem Maximum des Nodes (${maxDbm ?: 30} dBm)" }
+        return byteArrayOf(CMD_SET_RADIO_TX_POWER, dbm.toByte())
+    }
+
+    /** `[0x0E][lat×1e6 int32][lon×1e6 int32]` (vorzeichenbehaftet, LE). */
+    fun buildSetAdvertLatLonFrame(lat: Double, lon: Double): ByteArray {
+        require(lat in -90.0..90.0) { "Breitengrad muss zwischen −90 und 90 liegen" }
+        require(lon in -180.0..180.0) { "Längengrad muss zwischen −180 und 180 liegen" }
+        val f = ByteArray(9)
+        f[0] = CMD_SET_ADVERT_LATLON
+        RepeaterProtocol.putLe32(f, 1, Math.round(lat * 1_000_000.0).toInt().toLong() and 0xFFFFFFFFL)
+        RepeaterProtocol.putLe32(f, 5, Math.round(lon * 1_000_000.0).toInt().toLong() and 0xFFFFFFFFL)
+        return f
+    }
+
+    /** `[0x07][1 = Flood, 0 = Zero-Hop]` */
+    fun buildSendSelfAdvertFrame(flood: Boolean): ByteArray = byteArrayOf(CMD_SEND_SELF_ADVERT, if (flood) 1 else 0)
+
+    /** `[0x0D][pub_key(32)]` – Pfad des Kontakts vergessen (nächste Nachricht geht per Flood). */
+    fun buildResetPathFrame(pubKey: ByteArray): ByteArray {
+        require(pubKey.size == PUB_KEY_SIZE) { "Public Key muss 32 Byte lang sein" }
+        return byteArrayOf(CMD_RESET_PATH) + pubKey
+    }
+
+    /** `[0x0F][pub_key(32)]` – Kontakt im Companion löschen. */
+    fun buildRemoveContactFrame(pubKey: ByteArray): ByteArray {
+        require(pubKey.size == PUB_KEY_SIZE) { "Public Key muss 32 Byte lang sein" }
+        return byteArrayOf(CMD_REMOVE_CONTACT) + pubKey
+    }
+
+    /**
+     * `[0x26][manual_add][telemetry][advert_loc_policy][multi_acks]` – setzt immer alle vier Felder, daher die
+     * übrigen aus SELF_INFO übernehmen (sonst würden Telemetrie/Standort-Policy überschrieben).
+     */
+    fun buildSetOtherParamsFrame(manualAddContacts: Boolean, telemetryModes: Int, advertLocPolicy: Int, multiAcks: Int): ByteArray =
+        byteArrayOf(CMD_SET_OTHER_PARAMS, if (manualAddContacts) 1 else 0, telemetryModes.toByte(), advertLocPolicy.toByte(), multiAcks.toByte())
+
+    /** `[0x1F][Kanal-Index]` */
+    fun buildGetChannelFrame(idx: Int): ByteArray = byteArrayOf(CMD_GET_CHANNEL, idx.toByte())
+
+    /**
+     * `RESP_CODE_CHANNEL_INFO [0x12][idx][name(32)][secret(16)]` → Index und Name. Der Kanal-Schlüssel wird bewusst
+     * nie gelesen oder zurückgegeben. Leerer Name = unbenutzter Kanal-Platz.
+     */
+    fun parseChannelInfo(f: ByteArray): Pair<Int, String>? {
+        if (f.size < 2 + 32 || f[0] != RESP_CHANNEL_INFO) return null
+        return (f[1].toInt() and 0xFF) to cString(f, 2, 32)
+    }
+
+    // ---- BLE-PIN, Telemetrie, Auto-Add, privater Schlüssel (v2.0 Linux, Formate wie MyMesh.cpp / ZephCore) ----
+    const val CMD_EXPORT_PRIVATE_KEY = 0x17.toByte()
+    const val CMD_IMPORT_PRIVATE_KEY = 0x18.toByte()
+    const val CMD_SET_DEVICE_PIN = 0x25.toByte()
+    const val CMD_SET_AUTOADD_CONFIG = 0x3A.toByte()
+    const val CMD_GET_AUTOADD_CONFIG = 0x3B.toByte()
+    const val RESP_PRIVATE_KEY = 0x0E.toByte()
+    const val RESP_DISABLED = 0x0F.toByte()
+    const val RESP_AUTOADD_CONFIG = 0x19.toByte()
+    const val PRV_KEY_SIZE = 64
+
+    /** Telemetrie-Freigabe je Kategorie (TELEM_MODE_*): 0 = niemand, 1 = nur Favoriten (Kontakt-Flags), 2 = alle. */
+    const val TELEM_DENY = 0
+    const val TELEM_FAVOURITES = 1
+    const val TELEM_ALL = 2
+
+    /** Auto-Add-Bits (CMD_SET_AUTOADD_CONFIG): gelten, wenn „Kontakte manuell hinzufügen“ an ist. */
+    const val AUTO_ADD_OVERWRITE_OLDEST = 0x01
+    const val AUTO_ADD_CHAT = 0x02
+    const val AUTO_ADD_REPEATER = 0x04
+    const val AUTO_ADD_ROOM = 0x08
+    const val AUTO_ADD_SENSOR = 0x10
+
+    /** `[0x25][PIN uint32 LE]` – 0 (= Firmware-Standard) oder genau sechsstellig 100000–999999. */
+    fun buildSetDevicePinFrame(pin: Int): ByteArray {
+        require(pin == 0 || pin in 100_000..999_999) { "PIN muss sechsstellig sein (100000–999999) oder 0" }
+        val f = ByteArray(5); f[0] = CMD_SET_DEVICE_PIN
+        RepeaterProtocol.putLe32(f, 1, pin.toLong())
+        return f
+    }
+
+    /** Telemetrie-Byte für CMD_SET_OTHER_PARAMS / SELF_INFO: `env << 4 | loc << 2 | base`. */
+    fun telemetryByte(base: Int, loc: Int, env: Int): Int {
+        require(listOf(base, loc, env).all { it in 0..2 }) { "Telemetrie-Modus muss 0, 1 oder 2 sein" }
+        return (env shl 4) or (loc shl 2) or base
+    }
+
+    /** Telemetrie-Byte → (Akku & Status, Standort, Sensoren). */
+    fun telemetryModesOf(b: Int): Triple<Int, Int, Int> = Triple(b and 0x03, (b shr 2) and 0x03, (b shr 4) and 0x03)
+
+    /** `[0x3A][autoadd_config][max_hops]` (max_hops ≤ 64). */
+    fun buildSetAutoaddConfigFrame(config: Int, maxHops: Int): ByteArray {
+        require(config in 0..0x1F) { "Auto-Add-Konfiguration ungültig" }
+        return byteArrayOf(CMD_SET_AUTOADD_CONFIG, config.toByte(), maxHops.coerceIn(0, 64).toByte())
+    }
+
+    fun buildGetAutoaddConfigFrame(): ByteArray = byteArrayOf(CMD_GET_AUTOADD_CONFIG)
+
+    /** `RESP_CODE_AUTOADD_CONFIG [0x19][config][max_hops]` → (config, max_hops). */
+    fun parseAutoaddConfig(f: ByteArray): Pair<Int, Int>? =
+        if (f.size >= 3 && f[0] == RESP_AUTOADD_CONFIG) (f[1].toInt() and 0xFF) to (f[2].toInt() and 0xFF) else null
+
+    fun buildExportPrivateKeyFrame(): ByteArray = byteArrayOf(CMD_EXPORT_PRIVATE_KEY)
+
+    /** `[0x18][64 Byte Schlüssel]` – die Firmware prüft den Schlüssel (validatePrivateKey) und antwortet OK/ERR. */
+    fun buildImportPrivateKeyFrame(key: ByteArray): ByteArray {
+        require(key.size == PRV_KEY_SIZE) { "Privater Schlüssel muss 64 Byte (128 Hex-Zeichen) lang sein" }
+        return byteArrayOf(CMD_IMPORT_PRIVATE_KEY) + key
+    }
+
+    /** `RESP_CODE_PRIVATE_KEY [0x0E][64 Byte]` → Schlüssel, sonst null. Nie protokollieren! */
+    fun parsePrivateKey(f: ByteArray): ByteArray? =
+        if (f.size >= 1 + PRV_KEY_SIZE && f[0] == RESP_PRIVATE_KEY) f.copyOfRange(1, 1 + PRV_KEY_SIZE) else null
+
+    /** 128 Hex-Zeichen (Leerzeichen, `:` und Zeilenumbrüche erlaubt) → 64 Byte, sonst null. */
+    fun parsePrivateKeyHex(text: String): ByteArray? {
+        val h = text.filterNot { it.isWhitespace() || it == ':' }
+        if (h.length != PRV_KEY_SIZE * 2 || !h.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) return null
+        return ByteArray(PRV_KEY_SIZE) { i -> h.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+    }
+
+    // ---- Vom Companion entschlüsselte Nachrichten (Antworten auf CMD_SYNC_NEXT_MESSAGE) ----
+    const val RESP_CONTACT_MSG = 0x07.toByte()
+    const val RESP_CHANNEL_MSG = 0x08.toByte()
+    const val RESP_CONTACT_MSG_V3 = 0x10.toByte()
+    const val RESP_CHANNEL_MSG_V3 = 0x11.toByte()
+    const val TXT_TYPE_PLAIN = 0
+    const val TXT_TYPE_CLI_DATA = 1
+    const val TXT_TYPE_SIGNED_PLAIN = 2
+
+    /**
+     * Kanal-/Direktnachricht aus der Offline-Queue des Companions:
+     *  - 0x07 `[code][prefix(6)][path_len][txt_type][ts(4)][extra][text]`, 0x10 dasselbe mit `[snr×4][res][res]` nach dem Code
+     *  - 0x08 `[code][ch_idx][path_len][txt_type][ts(4)][text]`, 0x11 dasselbe mit `[snr×4][res][res]` nach dem Code
+     * `extra` = 4 Byte Absender-Präfix bei signierten Nachrichten (txt_type 2). path_len 0xFF = direkt geroutet.
+     */
+    fun parseCompanionMessage(f: ByteArray, receivedAtMs: Long = System.currentTimeMillis()): CompanionMessage? {
+        if (f.isEmpty()) return null
+        val code = f[0]
+        val v3 = code == RESP_CONTACT_MSG_V3 || code == RESP_CHANNEL_MSG_V3
+        val channel = code == RESP_CHANNEL_MSG || code == RESP_CHANNEL_MSG_V3
+        if (!v3 && code != RESP_CONTACT_MSG && code != RESP_CHANNEL_MSG) return null
+        var i = 1
+        var snr: Double? = null
+        if (v3) { if (f.size < 4) return null; snr = f[1] / 4.0; i = 4 }
+        var chIdx: Int? = null; var prefix: String? = null
+        if (channel) { if (f.size < i + 1) return null; chIdx = f[i].toInt() and 0xFF; i += 1 }
+        else { if (f.size < i + 6) return null; prefix = RepeaterProtocol.bytesToHex(f.copyOfRange(i, i + 6)); i += 6 }
+        if (f.size < i + 6) return null
+        val pathLen = f[i].toInt() and 0xFF; i += 1
+        val txtType = f[i].toInt() and 0xFF; i += 1
+        val ts = RepeaterProtocol.getLe32(f, i); i += 4
+        if (!channel && txtType == TXT_TYPE_SIGNED_PLAIN && f.size >= i + 4) i += 4
+        val text = if (i < f.size) String(f, i, f.size - i, StandardCharsets.UTF_8).trimEnd('\u0000') else ""
+        return CompanionMessage(
+            channel = channel, channelIdx = chIdx, senderPrefix = prefix,
+            hops = if (pathLen == 0xFF) null else (pathLen and 63), direct = pathLen == 0xFF,
+            txtType = txtType, senderTimestamp = ts, text = text, snr = snr, receivedAtMs = receivedAtMs
+        )
+    }
 
     // ---- Fehlercodes von RESP_ERR (0x01), wörtlich MeshCore companion_radio/MyMesh.cpp ----
     const val CMD_SEND_LOGIN = 0x1A.toByte()
