@@ -51,7 +51,7 @@ Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
 
 ## Linux desktop (v2.0)
 
-A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download:** `meshchosei_2.0_amd64.deb` from the **[v2.0 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**.
+A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download** from the **[v2.0 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**: `meshchosei_2.0_amd64.deb` (PC, x86_64) or `meshchosei_2.0_arm64.deb` (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS / Debian `arm64`). The `arm64` package is built automatically by CI on a native ARM64 runner (tests + `--selftest` of the packaged app, `.github/workflows/linux-arm64.yml`).
 
 - **Connection:** USB serial (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) to a repeater or companion, or **Bluetooth LE** (BlueZ/D-Bus, PIN pairing in the app). Remote admin of repeaters over LoRa via a companion.
 - **Repeater:** configuration, neighbours, CLI console with help, backup (JSON), clock, passwords, **position & map** (OpenStreetMap), **antenna & EIRP calculator** (EU/DE sub-band limits).
@@ -171,7 +171,7 @@ Weitere Dokumente: [`ROADMAP.md`](ROADMAP.md) (Versionen), [`STYLE_GUIDE.md`](ST
 <a id="linux-desktop"></a>
 ## Linux-Desktop (v2.0)
 
-**Download:** `meshchosei_2.0_amd64.deb` im **[Release v2.0](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**.
+**Download** im **[Release v2.0](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**: `meshchosei_2.0_amd64.deb` (PC, x86_64) oder `meshchosei_2.0_arm64.deb` (Raspberry Pi 4/5 mit 64-Bit-Raspberry-Pi-OS / Debian `arm64`). Das `arm64`-Paket baut die CI automatisch auf einem nativen ARM64-Runner (Tests + `--selftest` des fertigen Pakets, `.github/workflows/linux-arm64.yml`).
 
 **Funktionen:**
 - **Verbindung:** USB-Seriell (`/dev/ttyUSB*`, `/dev/ttyACM*`) zu Repeater oder Companion, oder **Bluetooth LE** (BlueZ, PIN-Kopplung in der App). Remote-Admin von Repeatern über LoRa per Companion.

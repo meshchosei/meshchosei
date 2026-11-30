@@ -14,6 +14,15 @@ plugins {
 }
 
 val appVersion = "2.0"
+
+/**
+ * Zielarchitektur des Desktop-Builds: Standard = Architektur der Build-JVM (os.arch), überschreibbar mit
+ * `-Pmeshchosei.arch=arm64|amd64`. aarch64 (Raspberry Pi 4/5, 64-Bit Raspberry Pi OS) → Skiko/Compose linux-arm64
+ * und Paket meshchosei_2.0_arm64.deb; jpackage baut das .deb (und die gebündelte JRE) immer mit der Build-JVM,
+ * ein ARM64-Paket entsteht also auf einem ARM64-Rechner bzw. -Runner (.github/workflows/linux-arm64.yml).
+ */
+val debArch: String = (findProperty("meshchosei.arch") as String?
+    ?: System.getProperty("os.arch")).lowercase().let { if (it == "aarch64" || it == "arm64") "arm64" else "amd64" }
 val appSrc = rootProject.file("app/src/main/java")
 
 /** Android-freie Dateien aus :app, die 1:1 mitkompiliert werden (Pfade relativ zu app/src/main/java). */
@@ -84,7 +93,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-    implementation(compose.desktop.currentOs)
+    // Linux arm64 (aarch64) ausdrücklich, sonst die Plattform des Build-Rechners (x86_64 Linux, Windows …)
+    val osName = System.getProperty("os.name").lowercase()
+    implementation(if (osName.contains("linux") && debArch == "arm64") compose.desktop.linux_arm64 else compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(libs.kotlinx.coroutines.swing)
@@ -152,14 +163,15 @@ compose.desktop {
     }
 }
 
-/** Benennt das von jpackage erzeugte .deb (meshchosei_2.0-1_amd64.deb) in meshchosei_2.0_amd64.deb um. */
+/** Benennt das von jpackage erzeugte .deb (meshchosei_2.0-1_amd64.deb / _arm64.deb) in meshchosei_2.0_<arch>.deb um. */
 val renameDeb by tasks.registering {
     val debDir = layout.buildDirectory.dir("compose/binaries/main/deb")
     doLast {
         val dir = debDir.get().asFile
-        val src = dir.listFiles { f -> f.name.endsWith(".deb") && f.name != "meshchosei_${appVersion}_amd64.deb" }?.maxByOrNull { it.lastModified() }
+        val target = "meshchosei_${appVersion}_$debArch.deb"
+        val src = dir.listFiles { f -> f.name.endsWith(".deb") && f.name != target }?.maxByOrNull { it.lastModified() }
             ?: return@doLast
-        val dst = File(dir, "meshchosei_${appVersion}_amd64.deb")
+        val dst = File(dir, target)
         dst.delete()
         src.renameTo(dst)
         println("Debian-Paket: ${dst.absolutePath}")

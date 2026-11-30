@@ -1,0 +1,75 @@
+name: Linux ARM64 (Raspberry Pi)
+
+on:
+  push:
+    branches: [master, v2.0]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-arm64
+  cancel-in-progress: true
+
+env:
+  DEB_NAME: meshchosei_2.0_arm64.deb
+  RELEASE_TAG: v2.0
+  # Kein Android-SDK auf dem ARM64-Runner: nur den Desktop-Build konfigurieren
+  MESHCHOSEI_DESKTOP_ONLY: "1"
+
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Werkzeuge (Xvfb für Compose-UI-Tests, fakeroot für jpackage)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb fakeroot dpkg-dev
+          uname -m
+
+      - name: Gradle-JDK-Pfad des Entwicklungsrechners entfernen
+        run: sed -i '/^org\.gradle\.java\.home/d' gradle.properties
+
+      - name: Tests (:desktop:test) nativ auf ARM64
+        run: xvfb-run -a ./gradlew :desktop:test --no-daemon --console=plain
+
+      - name: Testberichte sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-arm64
+          path: linux/build/reports/tests/test
+
+      - name: Debian-Paket bauen
+        run: |
+          ./gradlew :desktop:packageDeb --no-daemon --console=plain
+          cp linux/build/compose/binaries/main/deb/$DEB_NAME .
+          dpkg-deb -f $DEB_NAME Package Version Architecture
+          test "$(dpkg-deb -f $DEB_NAME Architecture)" = arm64
+
+      - name: Selbsttest am entpackten Paket
+        run: |
+          rm -rf deb-root && dpkg-deb -x $DEB_NAME deb-root
+          file deb-root/opt/meshchosei/lib/runtime/lib/server/libjvm.so
+          xvfb-run -a deb-root/opt/meshchosei/bin/meshchosei --selftest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshchosei-arm64-deb
+          path: ${{ env.DEB_NAME }}
+
+      - name: An Release v2.0 anhängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" "$DEB_NAME" --clobber
