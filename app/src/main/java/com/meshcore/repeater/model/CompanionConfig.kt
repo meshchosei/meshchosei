@@ -1,6 +1,5 @@
-package com.meshcore.desktop.session
+package com.meshcore.repeater.model
 
-import com.meshcore.repeater.model.CompanionNodeInfo
 import com.meshcore.repeater.service.CompanionProtocol
 
 /**

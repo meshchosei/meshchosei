@@ -44,4 +44,23 @@ object DrawerGesture {
         if (v < -FLING_DP_PER_S) return false
         return if (startOpen) fraction > 1f - SNAP_FRACTION else fraction >= SNAP_FRACTION
     }
+
+    /** Linkes Navigationsmenü oder rechte Seitenleiste (MCP-KI-Brücke, v2.0). */
+    enum class Side { START, END }
+
+    /**
+     * Welche Seite bewegt eine waagerechte Geste? Ein (teilweise) offenes Menü hat immer Vorrang – nie beide zugleich.
+     * Sonst: nach rechts wischen = linkes Menü, nach links wischen = rechte Seitenleiste (falls vorhanden).
+     * Die rechte Seite nutzt danach dieselben Regeln gespiegelt ([mirror]: dx und Geschwindigkeit negiert).
+     */
+    fun sideFor(dx: Float, startFraction: Float, endFraction: Float, hasEnd: Boolean): Side? = when {
+        startFraction > 0f -> Side.START
+        hasEnd && endFraction > 0f -> Side.END
+        dx > 0f -> Side.START
+        dx < 0f && hasEnd -> Side.END
+        else -> null
+    }
+
+    /** Für [Side.END] werden Weg und Geschwindigkeit gespiegelt, damit [shouldClaim]/[fractionFor]/[settleOpen] gelten. */
+    fun mirror(side: Side, v: Float): Float = if (side == Side.END) -v else v
 }

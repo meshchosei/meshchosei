@@ -127,6 +127,17 @@ object BusyKey {
     const val FILTER_HOPS = "filter_hops"
     const val FILTER_AGE = "filter_age"
     const val FILTER_RESET = "filter_reset"
+    // v2.0 Node-Konfiguration (Companion)
+    const val NODE_NAME = "node_name"
+    const val NODE_RADIO = "node_radio"
+    const val NODE_TX = "node_tx"
+    const val NODE_POS = "node_pos"
+    const val NODE_PATH_HASH = "node_path_hash"
+    const val NODE_OTHER = "node_other"
+    const val NODE_PIN = "node_pin"
+    const val NODE_KEY = "node_key"
+    const val NODE_REFRESH = "node_refresh"
+    const val NODE_ADVERT = "node_advert"
 }
 
 class RepeaterViewModel(application: Application) : AndroidViewModel(application) {
@@ -270,6 +281,26 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     private val _companionInfo = MutableStateFlow<CompanionNodeInfo?>(null)
     val companionInfo: StateFlow<CompanionNodeInfo?> = _companionInfo
 
+    // ---- Node-Konfiguration des Companions (v2.0, wie Desktop v2.0) – nur für die laufende Verbindung ----
+    // Vor dem init-Block unten deklariert: dessen Trenn-Collector setzt diese Felder sofort zurück.
+    /** Advert-Position aus SELF_INFO – nur für die Node-Konfiguration, nie im Debug-Bericht. */
+    private val _companionPosition = MutableStateFlow<Pair<Double, Double>?>(null)
+    val companionPosition: StateFlow<Pair<Double, Double>?> = _companionPosition
+    private val _companionBatteryMv = MutableStateFlow<Int?>(null)
+    val companionBatteryMv: StateFlow<Int?> = _companionBatteryMv
+    /** Kanalnamen (CMD_GET_CHANNEL; die Kanal-Schlüssel werden nie gelesen). */
+    private val _channelNames = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val channelNames: StateFlow<Map<Int, String>> = _channelNames
+    /** Vom Companion entschlüsselte Kanal-/Direktnachrichten dieser Verbindung (CMD_SYNC_NEXT_MESSAGE). */
+    private val _companionMessages = MutableStateFlow<List<CompanionMessage>>(emptyList())
+    val companionMessages: StateFlow<List<CompanionMessage>> = _companionMessages
+    /** Akku, Auto-Add und Kanalnamen nach dem ersten DEVICE_INFO einmal je Verbindung anfragen. */
+    private var companionExtrasRequested = false
+    private val companionCmd = com.meshcore.repeater.service.CompanionCommandClient(
+        send = { sendCompanionBytes(it) }, info = { _companionInfo.value },
+        log = { logTerminal(it, isOutgoing = it.startsWith(">"), systemOnly = true) }
+    )
+
     init {
         viewModelScope.launch {
             combine(_connectionState, _deviceCapabilities) { c, d -> Triple(c is ConnectionState.Connected, d.isDirectRepeater, d.isCompanion) }
@@ -281,7 +312,10 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         }
         // Node-Daten gelten nur für die laufende Verbindung: beim Trennen leeren
         viewModelScope.launch {
-            _connectionState.collect { if (it is ConnectionState.Disconnected) { _companionInfo.value = null; companionHandshake.reset(); lastCompanionCmd = null; companionClockSent = false } }
+            _connectionState.collect { if (it is ConnectionState.Disconnected) {
+                _companionInfo.value = null; companionHandshake.reset(); lastCompanionCmd = null; companionClockSent = false
+                _companionPosition.value = null; _companionBatteryMv.value = null; _channelNames.value = emptyMap(); _companionMessages.value = emptyList(); companionExtrasRequested = false
+            } }
         }
     }
 
@@ -1782,12 +1816,16 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
                     // v1.29: Uhr des Companions stellen (wie die offizielle App) – sonst verwirft der Repeater Logins
                     // mit altem Zeitstempel still (Replay-Schutz); Companions ohne GPS starten mit 1970.
                     if (!companionClockSent) { companionClockSent = true; sendCompanionBytes(CompanionProtocol.buildSetDeviceTimeFrame(System.currentTimeMillis() / 1000L)) }
+                    // v2.0: Advert-Position nur für die Node-Konfiguration (getrennt von CompanionNodeInfo/Debug-Bericht)
+                    CompanionProtocol.parseSelfInfoPosition(data)?.let { _companionPosition.value = it }
+                    companionCmd.onSelfInfo()
                 }
                 // v1.25: Gerätedaten des Companion-Nodes für den Debug-Bericht merken (ohne BLE-PIN und GPS-Position)
                 val ci = _companionInfo.value ?: CompanionNodeInfo()
                 (CompanionProtocol.parseSelfInfo(data, ci) ?: CompanionProtocol.parseDeviceInfo(data, ci))?.let { _companionInfo.value = it }
                 if (!_deviceCapabilities.value.isCompanion) { _deviceCapabilities.value = _deviceCapabilities.value.copy(isCompanion = true, detectionComplete = true); refreshMeshContacts() }
                 maybeSendDeviceQuery()
+                if (data[0] == RepeaterProtocol.PACKET_DEVICE_INFO) requestCompanionExtras()
             }
             // RESP_CODE_SENT: [0x06][flood][tag(4)][est_timeout_ms(4, LE)] – nur "unterwegs", KEIN Login-Erfolg
             RepeaterProtocol.PACKET_SENT -> {
@@ -1805,9 +1843,19 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             // Remote-CLI-Antworten landen in der Offline-Queue des Companions -> per CMD_SYNC_NEXT_MESSAGE abholen
             RepeaterProtocol.PUSH_MSG_WAITING -> requestNextMessage(fromPush = true)
             RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> syncInFlightSinceMs = 0L
-            RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, snr) -> handleRemoteMessage(p, txt, " | SNR ${"%.1f".format(snr)}") }; requestNextMessage(fromPush = false) }
-            RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> handleRemoteMessage(p, txt, "") }; requestNextMessage(fromPush = false) }
-            0x08.toByte(), 0x11.toByte(), 0x1B.toByte() -> requestNextMessage(fromPush = false) // Kanal-Nachrichten: Queue weiter leeren
+            RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { storeCompanionMessage(data); RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, snr) -> handleRemoteMessage(p, txt, " | SNR ${"%.1f".format(snr)}") }; requestNextMessage(fromPush = false) }
+            RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { storeCompanionMessage(data); RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> handleRemoteMessage(p, txt, "") }; requestNextMessage(fromPush = false) }
+            // v2.0: Kanal-Nachrichten entschlüsselt speichern, dann Queue weiter leeren
+            CompanionProtocol.RESP_CHANNEL_MSG, CompanionProtocol.RESP_CHANNEL_MSG_V3 -> { storeCompanionMessage(data); requestNextMessage(fromPush = false) }
+            0x1B.toByte() -> requestNextMessage(fromPush = false)
+            // v2.0 Node-Konfiguration: Antworten auf Einstellungsbefehle und Zusatzdaten
+            RepeaterProtocol.PACKET_OK -> companionCmd.onOk()
+            CompanionProtocol.RESP_DISABLED -> { companionCmd.onDisabled(); logTerminal(tr("[Companion] Funktion in dieser Firmware deaktiviert"), false, systemOnly = true) }
+            // Privater Schlüssel: nur an den wartenden Export übergeben – NIE protokollieren oder im Zustand ablegen
+            CompanionProtocol.RESP_PRIVATE_KEY -> if (!companionCmd.onPrivateKey(data)) logTerminal(tr("[Companion] privater Schlüssel empfangen (nicht angefordert, verworfen)"), false, systemOnly = true)
+            CompanionProtocol.RESP_BATT_AND_STORAGE -> CompanionProtocol.parseBatteryMv(data)?.let { _companionBatteryMv.value = it }
+            CompanionProtocol.RESP_AUTOADD_CONFIG -> CompanionProtocol.parseAutoaddConfig(data)?.let { (cfg, hops) -> _companionInfo.update { (it ?: CompanionNodeInfo()).copy(autoaddConfig = cfg, autoaddMaxHops = hops) } }
+            CompanionProtocol.RESP_CHANNEL_INFO -> CompanionProtocol.parseChannelInfo(data)?.let { (idx, name) -> _channelNames.update { if (name.isNotBlank()) it + (idx to name) else it - idx } }
             // Login-Erfolg NUR über PUSH_LOGIN_SUCCESS – auch verspätet nach dem Timeout (Multi-Hop-LoRa)
             RepeaterProtocol.PUSH_LOGIN_SUCCESS -> if (isLoginPushForTarget(data) && (loginAttemptPending || _remoteAdminSession.value.isLoggingIn) && !_remoteAdminSession.value.isLoggedIn) onLoginSuccess()
             RepeaterProtocol.PUSH_LOGIN_FAIL -> if (isLoginPushForTarget(data) && (loginAttemptPending || _remoteAdminSession.value.isLoggingIn)) onLoginFailed()
@@ -1815,6 +1863,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             RepeaterProtocol.PACKET_ERROR -> {
                 val code = if (data.size > 1) data[1].toInt() and 0xFF else -1
                 val cmd = lastCompanionCmd
+                companionCmd.onError(code)
                 logTerminal(tr("< [Fehler 0x01] Code={0} ({1}) auf {2}", code, CompanionProtocol.errorName(code), CompanionProtocol.commandName(cmd)), false, systemOnly = true)
                 // Nur ein Fehler auf CMD_SEND_LOGIN bricht den Login ab – nicht z. B. BAD_STATE auf ein GET_CONTACTS
                 if (_remoteAdminSession.value.isLoggingIn && CompanionProtocol.errorBelongsToLogin(cmd)) { loginTimeoutJob?.cancel(); loginAttemptPending = false; _remoteAdminSession.value = _remoteAdminSession.value.copy(isLoggingIn = false, sessionStatus = tr("Fehler ({0})", "$code ${CompanionProtocol.errorName(code)}")) }
@@ -2264,7 +2313,177 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     fun removeWatchChannel(name: String): Boolean = sendBusy(BusyKey.WATCH, RepeaterProtocol.buildWatchRemove(name)) { ok ->
         if (ok) _watchChannels.value = _watchChannels.value.filterNot { it.name == name } else notConfirmed(name)
     }
+    // =====================================================================================================
+    // Node-Konfiguration des Companions (v2.0, Menü „Node-Konfiguration“; gleiche Befehle wie Desktop v2.0)
+    // =====================================================================================================
+
+    /** Companion verbunden (nicht direkter USB-Repeater)? Dann ist die Node-Konfiguration nutzbar. */
+    private fun companionLinkUp(): Boolean = isLinkUp() && _deviceCapabilities.value.isCompanion && !_deviceCapabilities.value.isDirectRepeater
+
+    /** Nach dem ersten DEVICE_INFO: Akku, Auto-Add-Konfiguration und Kanalnamen (nur Namen, nie Schlüssel) anfragen. */
+    private fun requestCompanionExtras() {
+        if (companionExtrasRequested) return
+        companionExtrasRequested = true
+        val maxCh = (_companionInfo.value?.maxChannels ?: 8).coerceIn(1, 16)
+        viewModelScope.launch {
+            sendCompanionBytes(CompanionProtocol.buildGetBatteryFrame())
+            delay(250); if (!companionLinkUp()) return@launch
+            sendCompanionBytes(CompanionProtocol.buildGetAutoaddConfigFrame())
+            for (i in 0 until maxCh) { delay(150); if (!companionLinkUp()) return@launch; sendCompanionBytes(CompanionProtocol.buildGetChannelFrame(i)) }
+        }
+    }
+
+    /** Entschlüsselte Nachricht aus der Offline-Queue speichern (CLI-Antworten von Repeatern nicht). */
+    private fun storeCompanionMessage(data: ByteArray) {
+        val m = CompanionProtocol.parseCompanionMessage(data) ?: return
+        if (!CompanionMessageRules.shouldStore(m)) return
+        _companionMessages.update { CompanionMessageRules.append(it, m) }
+        logTerminal("< [LoRa] " + CompanionMessageRules.header(m, _channelNames.value, ::companionContactName) + ": " + m.body + " · " + CompanionMessageRules.routeText(m), false, systemOnly = true)
+    }
+
+    fun clearCompanionMessages() { _companionMessages.value = emptyList() }
+
+    /** Kontaktname zu einem Public-Key-Präfix (Hex) oder null. */
+    fun companionContactName(prefixHex: String): String? {
+        val p = prefixHex.take(12).lowercase()
+        if (p.length < 6) return null
+        return _meshContacts.value.firstOrNull { it.pubKeyHex.lowercase().startsWith(p) }?.name
+    }
+
+    /** Einstellungen schreiben (Befehle laufen auf dem Main-Thread, Antworten kommen über [handleIncomingFrame]). */
+    suspend fun writeCompanionConfig(change: CompanionConfigChange): CompanionWriteResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+        if (!companionLinkUp()) CompanionWriteResult(tr("Kein Companion-Node verbunden")) else companionCmd.apply(change)
+    }
+
+    /** Für die Oberfläche: Änderung schreiben, Ergebnis als Snackbar melden. [busyKey] sperrt den Speichern-Button. */
+    fun applyCompanionConfig(change: CompanionConfigChange, busyKey: String) {
+        if (!tryMarkBusy(busyKey)) return
+        viewModelScope.launch {
+            try {
+                val r = writeCompanionConfig(change)
+                notifyUser(if (r.ok) tr("Gespeichert: {0}", change.summary()) else tr("Nicht gespeichert: {0}", r.errors.joinToString("; ")))
+            } finally { clearBusy(busyKey) }
+        }
+    }
+
+    /** Werte neu vom Node lesen (SELF_INFO, DEVICE_INFO, Akku, Auto-Add). */
+    fun refreshCompanionSettings() {
+        if (!companionLinkUp() || !tryMarkBusy(BusyKey.NODE_REFRESH)) return
+        viewModelScope.launch {
+            try {
+                companionCmd.refreshSelfInfo()
+                sendCompanionBytes(RepeaterProtocol.buildDeviceQueryFrame())
+                delay(250); sendCompanionBytes(CompanionProtocol.buildGetBatteryFrame())
+                delay(250); sendCompanionBytes(CompanionProtocol.buildGetAutoaddConfigFrame())
+                delay(400)
+            } finally { clearBusy(BusyKey.NODE_REFRESH) }
+        }
+    }
+
+    fun sendCompanionAdvert(flood: Boolean) {
+        if (!companionLinkUp() || !tryMarkBusy(BusyKey.NODE_ADVERT)) return
+        viewModelScope.launch {
+            try {
+                val r = companionCmd.sendAdvert(flood)
+                notifyUser(if (r.ok) tr("Advert gesendet.") else r.errors.joinToString("; "))
+            } finally { clearBusy(BusyKey.NODE_ADVERT) }
+        }
+    }
+
+    /** Export des privaten Schlüssels – nur nach Bestätigung in der Oberfläche aufrufen. Ergebnis nie speichern. */
+    suspend fun exportCompanionPrivateKey(): com.meshcore.repeater.service.CompanionCommandClient.KeyExport =
+        if (!companionLinkUp()) com.meshcore.repeater.service.CompanionCommandClient.KeyExport.Error(-1) else companionCmd.exportPrivateKey()
+
+    /** Import (128 Hex-Zeichen) – ändert die Identität des Nodes; danach Kontakte neu laden. */
+    fun importCompanionPrivateKey(hex: String) {
+        val key = CompanionProtocol.parsePrivateKeyHex(hex) ?: run { notifyUser(tr("Privater Schlüssel muss 64 Byte (128 Hex-Zeichen) lang sein")); return }
+        if (!companionLinkUp() || !tryMarkBusy(BusyKey.NODE_KEY)) return
+        viewModelScope.launch {
+            try {
+                val r = companionCmd.importPrivateKey(key)
+                key.fill(0)
+                notifyUser(if (r.ok) tr("Privater Schlüssel importiert – der Node hat jetzt eine neue Identität.") else r.errors.joinToString("; "))
+                if (r.ok) refreshMeshContacts()
+            } finally { clearBusy(BusyKey.NODE_KEY) }
+        }
+    }
+
+    // =====================================================================================================
+    // MCP-KI-Brücke (v2.0, rechte Seitenleiste): HTTP-MCP-Server im WLAN als Foreground-Service
+    // =====================================================================================================
+
+    private val mcpCore = com.meshcore.repeater.mcp.McpBridge.core
+    val mcpStatus: StateFlow<com.meshcore.repeater.mcp.McpBridgeStatus> get() = mcpCore.status
+    val mcpCalls: StateFlow<List<com.meshcore.repeater.mcp.McpCallRecord>> get() = mcpCore.calls
+    val mcpPending: StateFlow<List<com.meshcore.repeater.mcp.PendingMcpConfirmation>> get() = mcpCore.broker.pending
+    val mcpWritesEnabled: StateFlow<Boolean> get() = mcpCore.writesEnabled
+    private val _mcpToken = MutableStateFlow("")
+    val mcpToken: StateFlow<String> = _mcpToken
+
+    private val mcpBackend = object : com.meshcore.repeater.mcp.CompanionMcpBackend {
+        override fun snapshot(): com.meshcore.repeater.mcp.CompanionSnapshot {
+            val cs = _connectionState.value
+            val caps = _deviceCapabilities.value
+            val ra = _remoteAdminSession.value
+            return com.meshcore.repeater.mcp.CompanionSnapshot(
+                connected = cs is ConnectionState.Connected,
+                transport = (cs as? ConnectionState.Connected)?.let { if (it.connectionType == ConnectionType.USB_SERIAL) "usb" else "ble" },
+                deviceLabel = (cs as? ConnectionState.Connected)?.deviceName,
+                isCompanion = caps.isCompanion, isDirectRepeater = caps.isDirectRepeater,
+                info = _companionInfo.value, position = _companionPosition.value, batteryMv = _companionBatteryMv.value,
+                contacts = _meshContacts.value, channelNames = _channelNames.value, messages = _companionMessages.value,
+                targetRepeater = ra.targetRepeater?.name, remoteLoggedIn = ra.isLoggedIn
+            )
+        }
+        override suspend fun refreshContacts(): List<MeshContact> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+            refreshMeshContacts()
+            delay(300)
+            withTimeoutOrNull(15_000L) { _isRefreshingContacts.first { !it } }
+            _meshContacts.value
+        }
+        override suspend fun setCompanionConfig(change: CompanionConfigChange): CompanionWriteResult = writeCompanionConfig(change)
+        override suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+            if (!companionLinkUp()) CompanionWriteResult(tr("Kein Companion-Node verbunden")) else companionCmd.sendAdvert(flood)
+        }
+    }
+
+    init {
+        val t = prefs.getString("mcp_token", null)?.takeIf { com.meshcore.repeater.mcp.McpBridgeRules.isValidToken(it) }
+            ?: com.meshcore.repeater.mcp.McpBridgeRules.newToken().also { prefs.edit().putString("mcp_token", it).apply() }
+        _mcpToken.value = t
+        mcpCore.token = t
+        // Schreibende Werkzeuge sind nach jedem App-Start wieder aus (Standard: nur lesen)
+        mcpCore.writesEnabled.value = false
+        mcpCore.backend = mcpBackend
+    }
+
+    /** Server ein/aus (Foreground-Service mit Benachrichtigung). */
+    fun setMcpServerEnabled(on: Boolean) {
+        val app = getApplication<Application>()
+        if (on) com.meshcore.repeater.service.McpBridgeService.start(app) else com.meshcore.repeater.service.McpBridgeService.stop(app)
+    }
+
+    fun setMcpWritesEnabled(on: Boolean) {
+        mcpCore.writesEnabled.value = on
+        if (!on) mcpCore.broker.denyAll()
+    }
+
+    /** Neues Token: alte Clients werden sofort abgewiesen (das Token wird je Anfrage gelesen). */
+    fun regenerateMcpToken() {
+        val t = com.meshcore.repeater.mcp.McpBridgeRules.newToken()
+        prefs.edit().putString("mcp_token", t).apply()
+        _mcpToken.value = t
+        mcpCore.token = t
+        notifyUser(tr("Neues MCP-Token erzeugt – Clients müssen es neu eintragen."))
+    }
+
+    fun answerMcpConfirmation(id: Long, approved: Boolean) { mcpCore.broker.answer(id, approved) }
+    fun clearMcpCalls() { mcpCore.clearCalls() }
+    fun mcpLanAddress(): String? = com.meshcore.repeater.service.McpBridgeService.lanAddress()
+
     override fun onCleared() {
+        // MCP-Brücke: ohne ViewModel gibt es kein Gerät mehr – Server beenden, offene Rückfragen ablehnen
+        if (mcpCore.backend === mcpBackend) { mcpCore.backend = null; try { com.meshcore.repeater.service.McpBridgeService.stop(getApplication()) } catch (_: Exception) {} }
         connectProbeJob?.cancel(); loginTimeoutJob?.cancel(); meshCareJob?.cancel(); stopLinkWatch()
         // destroy(): trennt UND meldet den USB-BroadcastReceiver ab bzw. stoppt BLE-Scan/Schreib-Queue (kein Leak)
         try { serialManager.destroy() } catch (_: Exception) {}

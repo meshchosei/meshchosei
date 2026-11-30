@@ -113,6 +113,14 @@ fun main(args: Array<String>) {
                         stillRunning = app.flash.running
                     )
                     com.meshcore.desktop.ui.FirstStartDisclaimer(settings, onQuit = { app.shutdown(); exitApplication() })
+                    // v2.0: Update-Hinweis nur bei neuerer GitHub-Version, erst nach bestätigtem Haftungsausschluss
+                    LaunchedEffect(Unit) {
+                        if (!com.meshcore.desktop.update.UpdateNotifier.autoCheckEnabled()) return@LaunchedEffect
+                        while (!settings.disclaimerAccepted) kotlinx.coroutines.delay(500)
+                        app.updates.checkOnStart()
+                    }
+                    val update by app.updates.available.collectAsState()
+                    update?.let { com.meshcore.desktop.ui.UpdateAvailableDialog(it, onLater = { app.updates.dismiss() }, onSkip = { app.updates.skip() }) }
                 }
             }
             }

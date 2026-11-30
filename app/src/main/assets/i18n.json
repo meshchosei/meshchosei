@@ -4773,5 +4773,655 @@
   "[ZephCore] Text mode detected – DTR reset, switching to binary mode",
   "[ZephCore] Tekstmodus herkend – DTR-reset, overschakelen naar binaire modus",
   "[ZephCore] Mode texte détecté – réinitialisation DTR, passage en mode binaire"
+ ],
+ "NODE-KONFIGURATION": [
+  "NODE CONFIGURATION",
+  "NODE-CONFIGURATIE",
+  "CONFIGURATION DU NŒUD"
+ ],
+ "Bitte zuerst einen Companion-Node per BLE oder USB verbinden.": [
+  "Please connect a companion node via BLE or USB first.",
+  "Verbind eerst een companion-node via BLE of USB.",
+  "Veuillez d'abord connecter un nœud companion via BLE ou USB."
+ ],
+ "COMPANION-NODE": [
+  "COMPANION NODE",
+  "COMPANION-NODE",
+  "NŒUD COMPANION"
+ ],
+ "Modell": [
+  "Model",
+  "Model",
+  "Modèle"
+ ],
+ "Akku": [
+  "Battery",
+  "Accu",
+  "Batterie"
+ ],
+ "Kontakte": [
+  "Contacts",
+  "Contacten",
+  "Contacts"
+ ],
+ "Public Key:": [
+  "Public key:",
+  "Publieke sleutel:",
+  "Clé publique :"
+ ],
+ "(wird gelesen …)": [
+  "(reading …)",
+  "(wordt gelezen …)",
+  "(lecture …)"
+ ],
+ "Lese…": [
+  "Reading…",
+  "Lezen…",
+  "Lecture…"
+ ],
+ "Neu lesen": [
+  "Re-read",
+  "Opnieuw lezen",
+  "Relire"
+ ],
+ "Advert (Zero-Hop)": [
+  "Advert (zero-hop)",
+  "Advert (zero-hop)",
+  "Advert (zéro saut)"
+ ],
+ "Advert ins ganze Mesh (Flood)": [
+  "Advert to the whole mesh (flood)",
+  "Advert naar het hele mesh (flood)",
+  "Advert dans tout le mesh (flood)"
+ ],
+ "NODE-NAME": [
+  "NODE NAME",
+  "NODE-NAAM",
+  "NOM DU NŒUD"
+ ],
+ "Name (höchstens 31 Byte)": [
+  "Name (max. 31 bytes)",
+  "Naam (max. 31 bytes)",
+  "Nom (31 octets max.)"
+ ],
+ "FUNKPROFIL (LORA)": [
+  "RADIO PROFILE (LORA)",
+  "RADIOPROFIEL (LORA)",
+  "PROFIL RADIO (LORA)"
+ ],
+ "Aktuell: {0}": [
+  "Current: {0}",
+  "Huidig: {0}",
+  "Actuel : {0}"
+ ],
+ "Frequenz MHz": [
+  "Frequency MHz",
+  "Frequentie MHz",
+  "Fréquence MHz"
+ ],
+ "BW kHz": [
+  "BW kHz",
+  "BW kHz",
+  "BW kHz"
+ ],
+ "Alle vier Werte angeben": [
+  "Enter all four values",
+  "Vul alle vier waarden in",
+  "Indiquez les quatre valeurs"
+ ],
+ "Achtung: Mit einem anderen Funkprofil hört der Node das bisherige Mesh nicht mehr.": [
+  "Caution: with a different radio profile the node no longer hears the current mesh.",
+  "Let op: met een ander radioprofiel hoort de node het huidige mesh niet meer.",
+  "Attention : avec un autre profil radio, le nœud n'entend plus le mesh actuel."
+ ],
+ "Funkprofil ändern?": [
+  "Change radio profile?",
+  "Radioprofiel wijzigen?",
+  "Modifier le profil radio ?"
+ ],
+ "Neues Profil: {0}\n\nDer Node wechselt sofort die Frequenz und hört danach ggf. das bisherige Mesh nicht mehr.": [
+  "New profile: {0}\n\nThe node switches frequency immediately and may no longer hear the current mesh.",
+  "Nieuw profiel: {0}\n\nDe node wisselt direct van frequentie en hoort het huidige mesh mogelijk niet meer.",
+  "Nouveau profil : {0}\n\nLe nœud change immédiatement de fréquence et risque de ne plus entendre le mesh actuel."
+ ],
+ "Ändern": [
+  "Change",
+  "Wijzigen",
+  "Modifier"
+ ],
+ "SENDELEISTUNG (TX POWER)": [
+  "TRANSMIT POWER (TX POWER)",
+  "ZENDVERMOGEN (TX POWER)",
+  "PUISSANCE D'ÉMISSION (TX POWER)"
+ ],
+ "Bereich −9 … {0} dBm (Node-Maximum)": [
+  "Range −9 … {0} dBm (node maximum)",
+  "Bereik −9 … {0} dBm (node-maximum)",
+  "Plage −9 … {0} dBm (maximum du nœud)"
+ ],
+ "Sendeleistung ändern?": [
+  "Change transmit power?",
+  "Zendvermogen wijzigen?",
+  "Modifier la puissance d'émission ?"
+ ],
+ "Neue Sendeleistung: {0} dBm. Beachte die zulässige Strahlungsleistung (ERP) deiner Region.": [
+  "New transmit power: {0} dBm. Observe the permitted radiated power (ERP) in your region.",
+  "Nieuw zendvermogen: {0} dBm. Let op het toegestane uitgestraalde vermogen (ERP) in je regio.",
+  "Nouvelle puissance : {0} dBm. Respectez la puissance rayonnée autorisée (PAR) de votre région."
+ ],
+ "STANDORT (ADVERT-POSITION)": [
+  "LOCATION (ADVERT POSITION)",
+  "LOCATIE (ADVERT-POSITIE)",
+  "POSITION (POSITION ADVERT)"
+ ],
+ "Kein Smartphone-Standort verfügbar (GPS aus oder kein Empfang).": [
+  "No phone location available (GPS off or no fix).",
+  "Geen smartphonelocatie beschikbaar (GPS uit of geen ontvangst).",
+  "Aucune position du smartphone (GPS désactivé ou pas de signal)."
+ ],
+ "Smartphone-GPS übernommen (±{0} m) – noch nicht gespeichert.": [
+  "Phone GPS applied (±{0} m) – not saved yet.",
+  "Smartphone-GPS overgenomen (±{0} m) – nog niet opgeslagen.",
+  "GPS du smartphone repris (±{0} m) – pas encore enregistré."
+ ],
+ "Standort-Berechtigung verweigert.": [
+  "Location permission denied.",
+  "Locatietoestemming geweigerd.",
+  "Autorisation de localisation refusée."
+ ],
+ "Breitengrad": [
+  "Latitude",
+  "Breedtegraad",
+  "Latitude"
+ ],
+ "Längengrad": [
+  "Longitude",
+  "Lengtegraad",
+  "Longitude"
+ ],
+ "Suche…": [
+  "Locating…",
+  "Zoeken…",
+  "Recherche…"
+ ],
+ "Smartphone-GPS übernehmen": [
+  "Use phone GPS",
+  "Smartphone-GPS gebruiken",
+  "Utiliser le GPS du smartphone"
+ ],
+ "Die Position wird mit jedem Advert des Nodes öffentlich gesendet. 0, 0 = keine Position.": [
+  "The position is broadcast publicly with every advert of the node. 0, 0 = no position.",
+  "De positie wordt met elke advert van de node openbaar verzonden. 0, 0 = geen positie.",
+  "La position est diffusée publiquement à chaque advert du nœud. 0, 0 = aucune position."
+ ],
+ "Position entfernen": [
+  "Remove position",
+  "Positie verwijderen",
+  "Supprimer la position"
+ ],
+ "PFAD-HASH-MODUS": [
+  "PATH HASH MODE",
+  "PAD-HASH-MODUS",
+  "MODE HASH DE CHEMIN"
+ ],
+ "Länge der Pfad-Hashes in gefluteten Paketen: 0 = 1 Byte (Standard), 1 = 2 Byte, 2 = 3 Byte. Alle Nodes im Mesh sollten denselben Modus nutzen.": [
+  "Length of path hashes in flooded packets: 0 = 1 byte (default), 1 = 2 bytes, 2 = 3 bytes. All nodes in the mesh should use the same mode.",
+  "Lengte van pad-hashes in geflode pakketten: 0 = 1 byte (standaard), 1 = 2 bytes, 2 = 3 bytes. Alle nodes in het mesh moeten dezelfde modus gebruiken.",
+  "Longueur des hashes de chemin dans les paquets inondés : 0 = 1 octet (défaut), 1 = 2 octets, 2 = 3 octets. Tous les nœuds du mesh doivent utiliser le même mode."
+ ],
+ "Die Firmware meldet den Modus nicht (erst ab Protokoll v10).": [
+  "The firmware does not report the mode (protocol v10 or later only).",
+  "De firmware meldt de modus niet (pas vanaf protocol v10).",
+  "Le firmware n'indique pas le mode (protocole v10 ou plus récent)."
+ ],
+ "KONTAKTE & TELEMETRIE TEILEN": [
+  "CONTACTS & TELEMETRY SHARING",
+  "CONTACTEN & TELEMETRIE DELEN",
+  "CONTACTS & PARTAGE DE TÉLÉMÉTRIE"
+ ],
+ "Werte werden noch gelesen …": [
+  "Values are still being read …",
+  "Waarden worden nog gelezen …",
+  "Lecture des valeurs en cours …"
+ ],
+ "Kontakte nur manuell hinzufügen": [
+  "Add contacts manually only",
+  "Contacten alleen handmatig toevoegen",
+  "Ajouter les contacts uniquement manuellement"
+ ],
+ "Aus = jeder gehörte Node wird automatisch Kontakt.": [
+  "Off = every node heard becomes a contact automatically.",
+  "Uit = elke gehoorde node wordt automatisch contact.",
+  "Désactivé = chaque nœud entendu devient automatiquement un contact."
+ ],
+ "Trotzdem automatisch übernehmen:": [
+  "Still add automatically:",
+  "Toch automatisch toevoegen:",
+  "Ajouter quand même automatiquement :"
+ ],
+ "Chat-Nodes": [
+  "Chat nodes",
+  "Chat-nodes",
+  "Nœuds de chat"
+ ],
+ "Room-Server": [
+  "Room servers",
+  "Room-servers",
+  "Serveurs room"
+ ],
+ "Sensoren": [
+  "Sensors",
+  "Sensoren",
+  "Capteurs"
+ ],
+ "Älteste überschreiben, wenn voll": [
+  "Overwrite oldest when full",
+  "Oudste overschrijven als vol",
+  "Écraser le plus ancien si plein"
+ ],
+ "Telemetrie teilen (wer darf sie abfragen?)": [
+  "Share telemetry (who may request it?)",
+  "Telemetrie delen (wie mag ze opvragen?)",
+  "Partager la télémétrie (qui peut la demander ?)"
+ ],
+ "Akku & Status": [
+  "Battery & status",
+  "Accu & status",
+  "Batterie & état"
+ ],
+ "Standort": [
+  "Location",
+  "Locatie",
+  "Position"
+ ],
+ "BLE-KOPPLUNGS-PIN": [
+  "BLE PAIRING PIN",
+  "BLE-KOPPEL-PIN",
+  "PIN D'APPAIRAGE BLE"
+ ],
+ "Sechsstellige PIN für die Bluetooth-Kopplung (0 = Firmware-Standard). Danach muss das Smartphone neu gekoppelt werden.": [
+  "Six-digit PIN for Bluetooth pairing (0 = firmware default). The phone must be paired again afterwards.",
+  "Zescijferige pincode voor Bluetooth-koppeling (0 = firmwarestandaard). Daarna moet de smartphone opnieuw gekoppeld worden.",
+  "PIN à six chiffres pour l'appairage Bluetooth (0 = valeur du firmware). Le smartphone doit ensuite être réappairé."
+ ],
+ "Neue PIN": [
+  "New PIN",
+  "Nieuwe pincode",
+  "Nouveau PIN"
+ ],
+ "PRIVATER SCHLÜSSEL (IDENTITÄT)": [
+  "PRIVATE KEY (IDENTITY)",
+  "PRIVÉSLEUTEL (IDENTITEIT)",
+  "CLÉ PRIVÉE (IDENTITÉ)"
+ ],
+ "Der private Schlüssel ist die Identität des Nodes. Wer ihn kennt, kann sich als dieser Node ausgeben und seine Direktnachrichten lesen.": [
+  "The private key is the identity of the node. Anyone who knows it can impersonate this node and read its direct messages.",
+  "De privésleutel is de identiteit van de node. Wie hem kent, kan zich als deze node voordoen en zijn directe berichten lezen.",
+  "La clé privée est l'identité du nœud. Quiconque la connaît peut se faire passer pour ce nœud et lire ses messages directs."
+ ],
+ "Exportieren …": [
+  "Export …",
+  "Exporteren …",
+  "Exporter …"
+ ],
+ "Import: 128 Hex-Zeichen": [
+  "Import: 128 hex characters",
+  "Import: 128 hex-tekens",
+  "Import : 128 caractères hex"
+ ],
+ "Schlüssel importieren …": [
+  "Import key …",
+  "Sleutel importeren …",
+  "Importer la clé …"
+ ],
+ "Privaten Schlüssel anzeigen?": [
+  "Show private key?",
+  "Privésleutel tonen?",
+  "Afficher la clé privée ?"
+ ],
+ "Der Schlüssel wird nur hier angezeigt und nicht gespeichert. Gib ihn niemals weiter und zeige ihn nicht in Bildschirmaufnahmen.": [
+  "The key is only shown here and not stored. Never share it and keep it out of screenshots.",
+  "De sleutel wordt alleen hier getoond en niet opgeslagen. Geef hem nooit door en toon hem niet in schermafbeeldingen.",
+  "La clé est seulement affichée ici et n'est pas enregistrée. Ne la partagez jamais et évitez les captures d'écran."
+ ],
+ "Anzeigen": [
+  "Show",
+  "Tonen",
+  "Afficher"
+ ],
+ "Antwort unvollständig.": [
+  "Incomplete response.",
+  "Onvolledig antwoord.",
+  "Réponse incomplète."
+ ],
+ "Export ist in dieser Firmware deaktiviert (MeshCore ohne ENABLE_PRIVATE_KEY_EXPORT).": [
+  "Export is disabled in this firmware (MeshCore without ENABLE_PRIVATE_KEY_EXPORT).",
+  "Export is uitgeschakeld in deze firmware (MeshCore zonder ENABLE_PRIVATE_KEY_EXPORT).",
+  "L'export est désactivé dans ce firmware (MeshCore sans ENABLE_PRIVATE_KEY_EXPORT)."
+ ],
+ "Keine Antwort vom Node.": [
+  "No response from the node.",
+  "Geen antwoord van de node.",
+  "Aucune réponse du nœud."
+ ],
+ "Privater Schlüssel": [
+  "Private key",
+  "Privésleutel",
+  "Clé privée"
+ ],
+ "Kopieren legt den Schlüssel als „vertraulich“ in die Zwischenablage.": [
+  "Copying puts the key on the clipboard marked as \"sensitive\".",
+  "Kopiëren zet de sleutel als \"vertrouwelijk\" op het klembord.",
+  "La copie place la clé dans le presse-papiers en tant que « sensible »."
+ ],
+ "Schlüssel importieren?": [
+  "Import key?",
+  "Sleutel importeren?",
+  "Importer la clé ?"
+ ],
+ "Der Node übernimmt die Identität dieses Schlüssels (neuer Public Key). Kontakte anderer Nodes kennen ihn danach unter der neuen Identität.": [
+  "The node takes on the identity of this key (new public key). Other nodes will know it under the new identity afterwards.",
+  "De node neemt de identiteit van deze sleutel over (nieuwe publieke sleutel). Andere nodes kennen hem daarna onder de nieuwe identiteit.",
+  "Le nœud prend l'identité de cette clé (nouvelle clé publique). Les autres nœuds le connaîtront ensuite sous cette nouvelle identité."
+ ],
+ "Importieren": [
+  "Import",
+  "Importeren",
+  "Importer"
+ ],
+ "NACHRICHTEN ({0})": [
+  "MESSAGES ({0})",
+  "BERICHTEN ({0})",
+  "MESSAGES ({0})"
+ ],
+ "Vom Node entschlüsselte Kanal- und Direktnachrichten dieser Verbindung (nur Empfang).": [
+  "Channel and direct messages decrypted by the node during this connection (receive only).",
+  "Door de node ontsleutelde kanaal- en directe berichten van deze verbinding (alleen ontvangst).",
+  "Messages de canal et directs déchiffrés par le nœud pendant cette connexion (réception seule)."
+ ],
+ "Alle": [
+  "All",
+  "Alle",
+  "Tous"
+ ],
+ "Kanäle": [
+  "Channels",
+  "Kanalen",
+  "Canaux"
+ ],
+ "Direkt": [
+  "Direct",
+  "Direct",
+  "Direct"
+ ],
+ "Noch keine Nachrichten empfangen.": [
+  "No messages received yet.",
+  "Nog geen berichten ontvangen.",
+  "Aucun message reçu pour l'instant."
+ ],
+ "Weniger": [
+  "Less",
+  "Minder",
+  "Moins"
+ ],
+ "Alle {0} zeigen": [
+  "Show all {0}",
+  "Alle {0} tonen",
+  "Afficher les {0}"
+ ],
+ "Verlauf leeren": [
+  "Clear history",
+  "Geschiedenis wissen",
+  "Effacer l'historique"
+ ],
+ "Auf Node speichern": [
+  "Save to node",
+  "Opslaan op node",
+  "Enregistrer sur le nœud"
+ ],
+ "Niemand": [
+  "Nobody",
+  "Niemand",
+  "Personne"
+ ],
+ "Favoriten": [
+  "Favourites",
+  "Favorieten",
+  "Favoris"
+ ],
+ "MCP-KI-Brücke": [
+  "MCP AI bridge",
+  "MCP-AI-brug",
+  "Pont IA MCP"
+ ],
+ "CLAUDiA / Claude Code über WLAN": [
+  "CLAUDiA / Claude Code via Wi-Fi",
+  "CLAUDiA / Claude Code via wifi",
+  "CLAUDiA / Claude Code via Wi-Fi"
+ ],
+ "SERVER": [
+  "SERVER",
+  "SERVER",
+  "SERVEUR"
+ ],
+ "Läuft auf Port {0}": [
+  "Running on port {0}",
+  "Actief op poort {0}",
+  "Actif sur le port {0}"
+ ],
+ "Aus": [
+  "Off",
+  "Uit",
+  "Désactivé"
+ ],
+ "Läuft als Hintergrunddienst mit Benachrichtigung weiter.": [
+  "Keeps running as a background service with a notification.",
+  "Blijft actief als achtergronddienst met melding.",
+  "Continue en service d'arrière-plan avec notification."
+ ],
+ "{0} Anfragen{1}": [
+  "{0} requests{1}",
+  "{0} verzoeken{1}",
+  "{0} requêtes{1}"
+ ],
+ "zuletzt {0}": [
+  "last {0}",
+  "laatst {0}",
+  "dernier {0}"
+ ],
+ "VERBINDUNGSDATEN": [
+  "CONNECTION DETAILS",
+  "VERBINDINGSGEGEVENS",
+  "DONNÉES DE CONNEXION"
+ ],
+ "Kein WLAN – das Smartphone braucht eine Adresse im lokalen Netz (WLAN oder Hotspot).": [
+  "No Wi-Fi – the phone needs an address on the local network (Wi-Fi or hotspot).",
+  "Geen wifi – de smartphone heeft een adres in het lokale netwerk nodig (wifi of hotspot).",
+  "Pas de Wi-Fi – le smartphone a besoin d'une adresse sur le réseau local (Wi-Fi ou point d'accès)."
+ ],
+ "URL": [
+  "URL",
+  "URL",
+  "URL"
+ ],
+ "Bearer-Token": [
+  "Bearer token",
+  "Bearer-token",
+  "Jeton Bearer"
+ ],
+ "Token anzeigen": [
+  "Show token",
+  "Token tonen",
+  "Afficher le jeton"
+ ],
+ "Token": [
+  "Token",
+  "Token",
+  "Jeton"
+ ],
+ "claude mcp add …": [
+  "claude mcp add …",
+  "claude mcp add …",
+  "claude mcp add …"
+ ],
+ "„{0}“ kopiert": [
+  "\"{0}\" copied",
+  "\"{0}\" gekopieerd",
+  "« {0} » copié"
+ ],
+ "Token neu generieren": [
+  "Regenerate token",
+  "Token opnieuw genereren",
+  "Régénérer le jeton"
+ ],
+ "SICHERHEIT": [
+  "SECURITY",
+  "BEVEILIGING",
+  "SÉCURITÉ"
+ ],
+ "Schreibende Werkzeuge": [
+  "Write tools",
+  "Schrijvende tools",
+  "Outils d'écriture"
+ ],
+ "Freigegeben – jede Aktion muss hier bestätigt werden.": [
+  "Enabled – every action must be confirmed here.",
+  "Vrijgegeven – elke actie moet hier bevestigd worden.",
+  "Activés – chaque action doit être confirmée ici."
+ ],
+ "Aus – nur lesende Werkzeuge (Standard).": [
+  "Off – read-only tools (default).",
+  "Uit – alleen lezende tools (standaard).",
+  "Désactivés – outils en lecture seule (défaut)."
+ ],
+ "Privater Schlüssel, BLE-PIN und Kanal-Schlüssel sind über MCP nie erreichbar. Nur Geräte im lokalen Netz werden angenommen.": [
+  "Private key, BLE PIN and channel keys are never reachable via MCP. Only devices on the local network are accepted.",
+  "Privésleutel, BLE-pincode en kanaalsleutels zijn via MCP nooit bereikbaar. Alleen apparaten in het lokale netwerk worden geaccepteerd.",
+  "La clé privée, le PIN BLE et les clés de canal ne sont jamais accessibles via MCP. Seuls les appareils du réseau local sont acceptés."
+ ],
+ "Verfügbare MCP-Werkzeuge ({0})": [
+  "Available MCP tools ({0})",
+  "Beschikbare MCP-tools ({0})",
+  "Outils MCP disponibles ({0})"
+ ],
+ "schreibt": [
+  "writes",
+  "schrijft",
+  "écrit"
+ ],
+ "liest": [
+  "reads",
+  "leest",
+  "lit"
+ ],
+ "Letzte MCP-Aufrufe ({0})": [
+  "Recent MCP calls ({0})",
+  "Recente MCP-aanroepen ({0})",
+  "Derniers appels MCP ({0})"
+ ],
+ "Noch keine Aufrufe.": [
+  "No calls yet.",
+  "Nog geen aanroepen.",
+  "Aucun appel pour l'instant."
+ ],
+ "Liste leeren": [
+  "Clear list",
+  "Lijst wissen",
+  "Vider la liste"
+ ],
+ "Token neu generieren?": [
+  "Regenerate token?",
+  "Token opnieuw genereren?",
+  "Régénérer le jeton ?"
+ ],
+ "Bisher eingerichtete Clients (CLAUDiA, Claude Code) werden sofort abgewiesen und müssen das neue Token eintragen.": [
+  "Clients set up so far (CLAUDiA, Claude Code) are rejected immediately and must enter the new token.",
+  "Eerder ingestelde clients (CLAUDiA, Claude Code) worden direct geweigerd en moeten de nieuwe token invoeren.",
+  "Les clients déjà configurés (CLAUDiA, Claude Code) sont refusés immédiatement et doivent saisir le nouveau jeton."
+ ],
+ "Neu generieren": [
+  "Regenerate",
+  "Opnieuw genereren",
+  "Régénérer"
+ ],
+ "KI möchte den Node ändern": [
+  "AI wants to change the node",
+  "AI wil de node wijzigen",
+  "L'IA veut modifier le nœud"
+ ],
+ "Werkzeug: {0}": [
+  "Tool: {0}",
+  "Tool: {0}",
+  "Outil : {0}"
+ ],
+ "Weitere offene Anfragen: {0}": [
+  "Further pending requests: {0}",
+  "Overige openstaande verzoeken: {0}",
+  "Autres demandes en attente : {0}"
+ ],
+ "Erlauben": [
+  "Allow",
+  "Toestaan",
+  "Autoriser"
+ ],
+ "Ablehnen": [
+  "Deny",
+  "Weigeren",
+  "Refuser"
+ ],
+ "MCP-Bestätigungen": [
+  "MCP confirmations",
+  "MCP-bevestigingen",
+  "Confirmations MCP"
+ ],
+ "MCP: Bestätigung nötig": [
+  "MCP: confirmation required",
+  "MCP: bevestiging nodig",
+  "MCP : confirmation requise"
+ ],
+ "MCP-KI-Brücke aktiv": [
+  "MCP AI bridge active",
+  "MCP-AI-brug actief",
+  "Pont IA MCP actif"
+ ],
+ "[Companion] Funktion in dieser Firmware deaktiviert": [
+  "[Companion] Feature disabled in this firmware",
+  "[Companion] Functie uitgeschakeld in deze firmware",
+  "[Companion] Fonction désactivée dans ce firmware"
+ ],
+ "[Companion] privater Schlüssel empfangen (nicht angefordert, verworfen)": [
+  "[Companion] private key received (not requested, discarded)",
+  "[Companion] privésleutel ontvangen (niet aangevraagd, verworpen)",
+  "[Companion] clé privée reçue (non demandée, ignorée)"
+ ],
+ "Kein Companion-Node verbunden": [
+  "No companion node connected",
+  "Geen companion-node verbonden",
+  "Aucun nœud companion connecté"
+ ],
+ "Nicht gespeichert: {0}": [
+  "Not saved: {0}",
+  "Niet opgeslagen: {0}",
+  "Non enregistré : {0}"
+ ],
+ "Advert gesendet.": [
+  "Advert sent.",
+  "Advert verzonden.",
+  "Advert envoyé."
+ ],
+ "Privater Schlüssel muss 64 Byte (128 Hex-Zeichen) lang sein": [
+  "Private key must be 64 bytes (128 hex characters) long",
+  "Privésleutel moet 64 bytes (128 hex-tekens) lang zijn",
+  "La clé privée doit faire 64 octets (128 caractères hex)"
+ ],
+ "Privater Schlüssel importiert – der Node hat jetzt eine neue Identität.": [
+  "Private key imported – the node now has a new identity.",
+  "Privésleutel geïmporteerd – de node heeft nu een nieuwe identiteit.",
+  "Clé privée importée – le nœud a maintenant une nouvelle identité."
+ ],
+ "Neues MCP-Token erzeugt – Clients müssen es neu eintragen.": [
+  "New MCP token created – clients must enter it again.",
+  "Nieuwe MCP-token aangemaakt – clients moeten hem opnieuw invoeren.",
+  "Nouveau jeton MCP créé – les clients doivent le saisir à nouveau."
  ]
 }

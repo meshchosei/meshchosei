@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainAppContent(viewModel: RepeaterViewModel) {
     val drawerState = rememberBauhausDrawerState()   // interaktiver Bauhaus-Drawer (v1.22)
+    val mcpDrawerState = rememberBauhausDrawerState()   // v2.0: rechte Seitenleiste „MCP-KI-Brücke“
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     // rememberSaveable: Display-Drehung wirft nicht auf den Startscreen zurück und bricht keine Setup-Tour ab
@@ -134,6 +135,7 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
     val msgNotConnected = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_not_connected)
     val msgUnsupported = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_unsupported)
     val msgFilterActive = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_filter_active)
+    val msgNodeConfig = tr("Bitte zuerst einen Companion-Node per BLE oder USB verbinden.")
     // Menü-Sperre NUR während des initialen Start-Scans (isReading setzt ausschließlich startInitialScan) – nie wegen manueller CLI-Befehle
     val navigationAllowed = com.meshcore.repeater.model.NavigationRules.navigationAllowed(
         connected = isConnected, detectionComplete = capabilities.detectionComplete, isCompanion = capabilities.isCompanion,
@@ -142,6 +144,11 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
 
     // Mesh-Schonmodus: per Remote-Admin (LoRa) ODER bei direkt per USB verbundenem Repeater; gesperrt nur bei Companion ohne Remote-Login
     val meshCareAvailable = !capabilities.isCompanion || remoteAdminSession.targetRepeater != null
+    // v2.0: Node-Konfiguration – nur mit verbundenem Companion (ohne Remote-Login, unabhängig vom Repeater-Start-Scan)
+    val nodeConfigEnabled = isConnected && capabilities.isCompanion && !capabilities.isDirectRepeater
+    LaunchedEffect(nodeConfigEnabled) { if (!nodeConfigEnabled && navHistory.contains(NavDrawerItem.NODE_CONFIG)) { navHistory.remove(NavDrawerItem.NODE_CONFIG); if (navHistory.isEmpty()) navHistory.add(NavDrawerItem.CONNECTION) } }
+    val mcpStatus by viewModel.mcpStatus.collectAsState()
+    val mcpPending by viewModel.mcpPending.collectAsState()
     // Zurück zum Verbindungs-Screen: Tour beenden und Navigationsverlauf zurücksetzen
     fun resetToConnection() { setupTourStep = null; if (navHistory.last() != NavDrawerItem.CONNECTION || navHistory.size > 1) { navHistory.clear(); navHistory.add(NavDrawerItem.CONNECTION) } }
     // v1.26: Während eines OTA-Vorgangs ist der Verbindungsabbruch gewollt (`start ota`, Trennen vor dem DFU) –
@@ -190,11 +197,14 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
     BackHandler {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
+            mcpDrawerState.isOpen -> scope.launch { mcpDrawerState.close() }
             // Ein einziger Druck auf Zurück führt von jeder Unterseite (auch aus der Setup-Tour) direkt zum Hauptscreen
             currentScreen != NavDrawerItem.CONNECTION -> resetToConnection()
             else -> showExitDialog = true
         }
     }
+    // v2.0: Rückfrage der MCP-Brücke für schreibende Werkzeuge – app-weit, auch bei geschlossener Seitenleiste
+    McpConfirmationDialog(viewModel)
     if (showExitDialog) { AlertDialog(onDismissRequest = { showExitDialog = false }, shape = BauhausCornerShape, title = { Text(tr("App beenden?")) }, text = { Text(tr("Möchtest du den meshchōsei wirklich schließen?")) }, confirmButton = { TextButton(shape = BauhausCornerShape, onClick = { showExitDialog = false; try { viewModel.disconnect() } catch (_: Exception) {}; act?.finishAffinity(); return@TextButton }) { Text(tr("Beenden")) } }, dismissButton = { TextButton(shape = BauhausCornerShape, onClick = { showExitDialog = false }) { Text(tr("Abbrechen")) } }) }
 
     // Seitenmenü öffnen oder Screen wechseln: wartende/laufende manuelle CLI-Befehle sauber abbrechen,
@@ -208,7 +218,7 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
     LaunchedEffect(currentScreen) { if (currentScreen != NavDrawerItem.CLI_CONSOLE) viewModel.cancelManualCli() }
 
     // Scroll-Hinweis: bei offenem (oder sich öffnendem) Seitenmenü nur im Menü, nicht im Hauptfenster dahinter
-    val drawerOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+    val drawerOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open || mcpDrawerState.isOpen   // v2.0: auch rechte Seitenleiste
     // Interaktiver Bauhaus-Drawer (v1.22): Aufziehen von überall 1:1 am Finger, Einrasten ab 35 % oder per Wisch
     BauhausModalDrawer(state = drawerState, drawerContent = {
       CompositionLocalProvider(com.meshcore.repeater.ui.components.LocalSuppressScrollHint provides false) {
@@ -216,7 +226,7 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
             currentRoute = currentScreen, connectionState = connectionState, meshCareFlow = viewModel.meshCareState, filterStatsFlow = viewModel.filterStats,
             firmwareVersion = capabilities.firmwareVersion, themeMode = themeMode, appLanguage = appLanguage, effectiveLang = langCodeFor(appLanguage), navigationAllowed = navigationAllowed,
             meshCareAvailable = meshCareAvailable,
-            supportsBlacklist = blacklistMenuEnabled, supportsWhitelist = whitelistMenuEnabled, otaMenuEnabled = otaMenuEnabled,
+            supportsBlacklist = blacklistMenuEnabled, supportsWhitelist = whitelistMenuEnabled, otaMenuEnabled = otaMenuEnabled, nodeConfigEnabled = nodeConfigEnabled,
             // Geführtes Setup: KEINE erneute Abfrage – die Werte stammen aus dem einmaligen Start-Scan
             onStartGuidedSetup = { val s = if (remoteAdminSession.targetRepeater != null) 1 else 2; setupTourStep = s; viewModel.ensureInitialRead(); navHistory[navHistory.lastIndex] = (if (s == 1) NavDrawerItem.MESH_CARE else NavDrawerItem.HARDWARE_ANTENNA); scope.launch { drawerState.close() } },
             onItemClick = { item ->
@@ -225,6 +235,7 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
                 val blockedMsg: String? = when {
                     item == NavDrawerItem.FIRMWARE_OTA -> if (otaMenuEnabled) null else msgNotConnected
                     item == NavDrawerItem.CONNECTION || item == NavDrawerItem.ABOUT -> null
+                    item == NavDrawerItem.NODE_CONFIG -> if (nodeConfigEnabled) null else msgNodeConfig
                     !navigationAllowed -> msgNotConnected
                     item == NavDrawerItem.BLACKLIST && !capabilities.supportsBlacklist -> msgUnsupported
                     item == NavDrawerItem.WHITELIST && !capabilities.supportsWhitelist -> msgUnsupported
@@ -244,14 +255,20 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
             onShowDisclaimer = { showDisclaimerInfo = true; scope.launch { drawerState.close() } }
         )
       }
+    }, endState = mcpDrawerState, endDrawerContent = {
+      CompositionLocalProvider(com.meshcore.repeater.ui.components.LocalSuppressScrollHint provides false) {
+        McpBridgeDrawer(viewModel = viewModel, onClose = { scope.launch { mcpDrawerState.close() } })
+      }
     }) {
       CompositionLocalProvider(com.meshcore.repeater.ui.components.LocalSuppressScrollHint provides drawerOpen) {
-        Scaffold(topBar = { TopBarHost(title = stringResource(currentScreen.titleRes), connectionState = connectionState, viewModel = viewModel, capabilities = capabilities, onMenuClick = { scope.launch { if (drawerState.isClosed) drawerState.open() else drawerState.close() } }) }, snackbarHost = { SnackbarHost(snackbarHostState) }, containerColor = MaterialTheme.colorScheme.background) { paddingValues ->
+        Scaffold(topBar = { TopBarHost(title = stringResource(currentScreen.titleRes), connectionState = connectionState, viewModel = viewModel, capabilities = capabilities, onMenuClick = { scope.launch { mcpDrawerState.close(); if (drawerState.isClosed) drawerState.open() else drawerState.close() } },
+                onMcpClick = { scope.launch { drawerState.close(); if (mcpDrawerState.isClosed) mcpDrawerState.open() else mcpDrawerState.close() } }, mcpRunning = mcpStatus.running, mcpPending = mcpPending.isNotEmpty()) }, snackbarHost = { SnackbarHost(snackbarHostState) }, containerColor = MaterialTheme.colorScheme.background) { paddingValues ->
             Column(Modifier.fillMaxSize().padding(paddingValues).background(MaterialTheme.colorScheme.background)) {
                 Box(Modifier.weight(1f)) {
                     CompositionLocalProvider(LocalTourMode provides (setupTourStep != null), LocalTourSave provides tourSave) {
                     when (currentScreen) {
                         NavDrawerItem.CONNECTION -> ConnectionScreen(viewModel = viewModel)
+                        NavDrawerItem.NODE_CONFIG -> NodeConfigScreen(viewModel = viewModel)
                         NavDrawerItem.MESH_CARE -> MeshCareScreen(viewModel = viewModel)
                         NavDrawerItem.HARDWARE_ANTENNA -> HardwareAntennaScreen(viewModel = viewModel)
                         NavDrawerItem.RADIO_CONFIG -> RadioAntennaScreen(viewModel = viewModel)
@@ -354,7 +371,9 @@ private fun BoxScope.ReadStatusOverlay(text: String, progress: Pair<Int, Int>?, 
 
 /** Top-Bar mit eigenem Mesh-Care-Countdown-Collector (der Sekundentakt rekomponiert nur die Leiste). */
 @Composable
-private fun TopBarHost(title: String, connectionState: ConnectionState, viewModel: RepeaterViewModel, capabilities: com.meshcore.repeater.model.DeviceCapabilities, onMenuClick: () -> Unit) {
+private fun TopBarHost(title: String, connectionState: ConnectionState, viewModel: RepeaterViewModel, capabilities: com.meshcore.repeater.model.DeviceCapabilities, onMenuClick: () -> Unit,
+                       onMcpClick: () -> Unit, mcpRunning: Boolean, mcpPending: Boolean) {
     val meshCareState by viewModel.meshCareState.collectAsState()
-    RepeaterTopBar(title = title, connectionState = connectionState, meshCareState = meshCareState, capabilities = capabilities, onMenuClick = onMenuClick)
+    RepeaterTopBar(title = title, connectionState = connectionState, meshCareState = meshCareState, capabilities = capabilities, onMenuClick = onMenuClick,
+        onMcpClick = onMcpClick, mcpRunning = mcpRunning, mcpPending = mcpPending)
 }

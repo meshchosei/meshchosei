@@ -36,4 +36,14 @@ class DrawerItemRulesTest {
         val items = BulletListRules.items("• Jetpack Compose & Material 3 (Apache 2.0)\n• Nordic Android DFU Library (BSD-3-Clause License, Nordic Semiconductor ASA)\n\n")
         assertEquals(listOf("Jetpack Compose & Material 3 (Apache 2.0)", "Nordic Android DFU Library (BSD-3-Clause License, Nordic Semiconductor ASA)"), items)
     }
+
+    /** v2.0: „Node-Konfiguration“ direkt unter „Verbindung“, nutzbar nur mit Companion – ohne Remote-Login/Start-Scan. */
+    @Test fun nodeConfigFollowsCompanionConnection() {
+        val items = DrawerItemRules.items()
+        assertEquals(NavDrawerItem.NODE_CONFIG, items[items.indexOf(NavDrawerItem.CONNECTION) + 1])
+        fun en(nav: Boolean, companion: Boolean) = DrawerItemRules.isEnabled(NavDrawerItem.NODE_CONFIG, nav, true, true, true, false, companionConnected = companion)
+        assertFalse(en(nav = false, companion = false))
+        assertFalse("Repeater-Navigation allein reicht nicht", en(nav = true, companion = false))
+        assertTrue("Companion ohne Remote-Login", en(nav = false, companion = true))
+    }
 }

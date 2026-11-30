@@ -111,7 +111,7 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
             ToolResult(JSONObject()
                 .put("name", c?.name).put("public_key", c?.publicKeyHex).put("model", c?.model).put("firmware", c?.firmwareVersion)
                 .put("radio", JSONObject().putOpt("freq_mhz", c?.freqMhz).putOpt("bw_khz", c?.bwKhz).putOpt("sf", c?.sf).putOpt("cr", c?.cr)
-                    .putOpt("preset", com.meshcore.desktop.session.CompanionConfigRules.presetOf(c)?.label))
+                    .putOpt("preset", com.meshcore.repeater.model.CompanionConfigRules.presetOf(c)?.label))
                 .putOpt("tx_power_dbm", c?.txPowerDbm).putOpt("max_tx_power_dbm", c?.maxTxPowerDbm)
                 .putOpt("lat", s.companionPosition?.first).putOpt("lon", s.companionPosition?.second)
                 .putOpt("path_hash_mode", c?.pathHashMode)
@@ -146,7 +146,7 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
             if (!s.companionActive) return@McpTool ToolResult.error("Kein Companion-Node verbunden.")
             val change = companionChangeOf(a)
             if (change.isEmpty) return@McpTool ToolResult.error("Keine Änderung angegeben.")
-            val problems = com.meshcore.desktop.session.CompanionConfigRules.validate(change, s.companion)
+            val problems = com.meshcore.repeater.model.CompanionConfigRules.validate(change, s.companion)
             if (problems.isNotEmpty()) return@McpTool ToolResult.error(problems.joinToString("; "))
             val req = WriteRequest("set_companion_config", "${change.summary()}  →  Companion ${s.companion?.name ?: ""}".trimEnd(),
                 if (change.critical) Risk.CRITICAL else Risk.NORMAL,
@@ -173,13 +173,13 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
             val type = a.optString("type", "all").lowercase()
             val q = a.optString("query", "").trim()
             val list = all.filter { c ->
-                (type == "all" || com.meshcore.desktop.session.CompanionConfigRules.contactType(c.type).lowercase() == type) &&
+                (type == "all" || com.meshcore.repeater.model.CompanionConfigRules.contactType(c.type).lowercase() == type) &&
                     (q.isEmpty() || c.name.contains(q, true) || c.pubKeyHex.startsWith(q, true))
             }
             val limit = a.optInt("limit", 200).coerceIn(1, 500)
             ToolResult(JSONObject().put("total", all.size).put("matching", list.size).put("contacts", JSONArray(list.take(limit).map { c ->
-                JSONObject().put("name", c.name).put("type", com.meshcore.desktop.session.CompanionConfigRules.contactType(c.type).lowercase())
-                    .put("key_prefix", c.pubKeyHex.take(12)).put("path", com.meshcore.desktop.session.CompanionConfigRules.pathText(c.outPathLen))
+                JSONObject().put("name", c.name).put("type", com.meshcore.repeater.model.CompanionConfigRules.contactType(c.type).lowercase())
+                    .put("key_prefix", c.pubKeyHex.take(12)).put("path", com.meshcore.repeater.model.CompanionConfigRules.pathText(c.outPathLen))
                     .putOpt("last_advert", c.lastAdvertTimestamp.takeIf { it > 0 }?.let { java.time.Instant.ofEpochSecond(it).toString() })
             })))
         },
@@ -349,14 +349,14 @@ class McpTools(private val backend: MeshBackend, private val guard: WriteGuard) 
     }
 
     /** MCP-Argumente → Änderung (fehlende Felder = unverändert). Funkprofil nur vollständig. */
-    private fun companionChangeOf(a: JSONObject): com.meshcore.desktop.session.CompanionConfigChange {
+    private fun companionChangeOf(a: JSONObject): com.meshcore.repeater.model.CompanionConfigChange {
         val radioKeys = listOf("freq_mhz", "bw_khz", "sf", "cr")
         val radio = when {
-            radioKeys.all { a.has(it) } -> com.meshcore.desktop.session.RadioParams(a.getDouble("freq_mhz"), a.getDouble("bw_khz"), a.getInt("sf"), a.getInt("cr"))
+            radioKeys.all { a.has(it) } -> com.meshcore.repeater.model.RadioParams(a.getDouble("freq_mhz"), a.getDouble("bw_khz"), a.getInt("sf"), a.getInt("cr"))
             radioKeys.any { a.has(it) } -> throw IllegalArgumentException("Funkprofil nur vollständig angeben: freq_mhz, bw_khz, sf und cr")
             else -> null
         }
-        return com.meshcore.desktop.session.CompanionConfigChange(
+        return com.meshcore.repeater.model.CompanionConfigChange(
             name = a.optString("name", "").takeIf { a.has("name") },
             radio = radio,
             txPowerDbm = if (a.has("tx_power_dbm")) a.getInt("tx_power_dbm") else null,

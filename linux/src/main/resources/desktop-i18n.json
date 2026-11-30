@@ -3088,5 +3088,70 @@
   "No COM ports found",
   "Geen COM-poorten gevonden",
   "Aucun port COM trouvé"
+ ],
+ "Neue Version verfügbar ({0})": [
+  "New version available ({0})",
+  "Nieuwe versie beschikbaar ({0})",
+  "Nouvelle version disponible ({0})"
+ ],
+ "Installiert: v{0}": [
+  "Installed: v{0}",
+  "Geïnstalleerd: v{0}",
+  "Installée : v{0}"
+ ],
+ "Release-Notes": [
+  "Release notes",
+  "Release-notes",
+  "Notes de version"
+ ],
+ "Latest Release": [
+  "Latest release",
+  "Nieuwste release",
+  "Dernière version"
+ ],
+ "README": [
+  "README",
+  "README",
+  "README"
+ ],
+ "Zum Download": [
+  "Go to download",
+  "Naar download",
+  "Vers le téléchargement"
+ ],
+ "Diese Version überspringen": [
+  "Skip this version",
+  "Deze versie overslaan",
+  "Ignorer cette version"
+ ],
+ "Später": [
+  "Later",
+  "Later",
+  "Plus tard"
+ ],
+ "Prüfe …": [
+  "Checking …",
+  "Controleren …",
+  "Vérification …"
+ ],
+ "Nach Updates suchen": [
+  "Check for updates",
+  "Op updates controleren",
+  "Rechercher des mises à jour"
+ ],
+ "Aktuell – keine neuere Version.": [
+  "Up to date – no newer version.",
+  "Actueel – geen nieuwere versie.",
+  "À jour – aucune version plus récente."
+ ],
+ "Neuere Version gefunden.": [
+  "Newer version found.",
+  "Nieuwere versie gevonden.",
+  "Version plus récente trouvée."
+ ],
+ "GitHub nicht erreichbar (offline?).": [
+  "GitHub unreachable (offline?).",
+  "GitHub niet bereikbaar (offline?).",
+  "GitHub injoignable (hors ligne ?)."
  ]
 }

@@ -1,6 +1,6 @@
 # Datenschutz – meshchōsei
 
-Stand: 2026-11-27 (Version 1.26)
+Stand: 2026-11-30 (Version 2.0)
 
 meshchōsei betreibt **keine eigenen Server**, enthält **kein Tracking**, keine Werbung und keine Analyse-Bibliotheken. Die App erhebt keine Nutzungsdaten.
 
@@ -15,8 +15,8 @@ meshchōsei betreibt **keine eigenen Server**, enthält **kein Tracking**, keine
 
 - **Bluetooth** (`BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`) wird nur benötigt, um einen Companion-Node zu finden und zu verbinden. Ab Android 12 ist der Scan als `neverForLocation` deklariert.
 - **Firmware-Update (seit Version 1.26):** Für „Firmware / OTA“ sucht die App per Bluetooth nach Geräten im DFU-Modus und überträgt die von dir gewählte Firmware-Datei mit einem Vordergrund-Dienst (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`). Ab Android 13 fragt sie dafür optional die Benachrichtigungs-Berechtigung (`POST_NOTIFICATIONS`) an, um den Fortschritt anzuzeigen. Die Firmware-Datei wird nur lokal im App-Cache zwischengespeichert und an niemanden außer dem gewählten Gerät gesendet.
-- **Standort** (`ACCESS_FINE_LOCATION`) wird nur bis Android 11 angefordert, weil Android dort BLE-Scans an die Standortberechtigung koppelt. Die App liest den Standort deines Smartphones **nicht** aus und überträgt ihn nirgendwohin.
-- „GPS“ in der App bezieht sich immer auf das GPS-Modul des **Repeaters** (z. B. `gps setloc`). Die Koordinaten des Repeaters setzt du selbst; sie werden nur an deinen Repeater gesendet.
+- **Standort** (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`): Bis Android 11 koppelt Android BLE-Scans an die Standortberechtigung. Seit Version 2.0 fragt die App sie außerdem an, **wenn du in der Node-Konfiguration „Smartphone-GPS übernehmen“ antippst**. Der Standort deines Smartphones wird dann einmalig gelesen und nur in die Eingabefelder übernommen; er geht erst an deinen Companion-Node, wenn du „Auf Node speichern“ antippst. Die App liest den Standort sonst nie und überträgt ihn nirgendwohin. Hinweis: Der Companion-Node sendet seine gespeicherte Position mit jedem Advert öffentlich ins Mesh.
+- „GPS“ in Repeater-Menüs bezieht sich auf das GPS-Modul des **Repeaters** (z. B. `gps setloc`). Die Koordinaten des Repeaters setzt du selbst; sie werden nur an deinen Repeater gesendet.
 
 ## 3. OpenStreetMap-Kartenkacheln
 
@@ -29,8 +29,17 @@ meshchōsei betreibt **keine eigenen Server**, enthält **kein Tracking**, keine
 - Beim Start fragt die App **einmal** im Hintergrund die öffentliche GitHub-API ab (`https://api.github.com/repos/meshchosei/meshchosei/releases/latest`), um zu prüfen, ob eine neuere Version veröffentlicht wurde. Ausgewertet werden nur die Versionsnummer (`tag_name`) und der Link zur Release-Seite (`html_url`).
 - Der Abruf ist **anonym**: Es gibt kein Konto, keine Kennung und keine Geräte- oder Nutzungsdaten. Technisch bedingt sieht GitHub deine **IP-Adresse** und einen allgemeinen User-Agent (`meshchosei-update-check (Android)`). Es gilt die [Datenschutzerklärung von GitHub](https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement).
 - Ohne Internet oder bei Fehlern passiert nichts: kein Hinweis, keine Meldung. Ist eine neuere Version verfügbar, zeigt der Verbindungs-Screen einen Hinweis. Die Release-Seite öffnet sich nur, wenn du ihn antippst.
+- **Desktop-App (seit 2.0):** Sie fragt beim Start auf dieselbe Weise einmal anonym ab (User-Agent `meshchosei-update-check (Desktop)`, 4 s Zeitlimit) und liest zusätzlich die Release-Notes (`body`). Einen Hinweis zeigt sie nur bei einer neueren Version. Mit `MESHCHOSEI_NO_UPDATE_CHECK=1` lässt sich die Prüfung abschalten.
 
 Kartenkacheln und Versions-Check sind die einzigen Internetzugriffe der App (Berechtigung `INTERNET`).
+
+## 4a. MCP-KI-Brücke im lokalen Netz (optional, seit Version 2.0)
+
+- Die rechte Seitenleiste „MCP-KI-Brücke“ startet **nur auf deinen Schalter hin** einen kleinen HTTP-Server auf dem Smartphone (Port 47913) als Vordergrund-Dienst mit dauerhafter Benachrichtigung. Darüber können KI-Programme in deinem **lokalen Netz** (z. B. CLAUDiA oder Claude Code auf deinem Rechner) die Daten des gekoppelten Companion-Nodes lesen.
+- Zugriff nur mit dem **Bearer-Token**, das die App erzeugt und lokal speichert; nur Geräte mit privater (LAN-)Adresse werden angenommen, Anfragen aus Webbrowsern werden abgewiesen. Ein neues Token sperrt alle bisherigen Clients aus.
+- Über die Brücke lesbar: Verbindungsstatus, Einstellungen des Companion-Nodes (inkl. Advert-Position), seine Kontaktliste und die in dieser Verbindung empfangenen, vom Node entschlüsselten **Kanal- und Direktnachrichten**. **Nie** erreichbar: privater Schlüssel, BLE-PIN, Kanal-Schlüssel und Admin-Passwörter.
+- Schreibende Werkzeuge sind standardmäßig aus. Eingeschaltet muss **jede** Änderung auf dem Smartphone-Bildschirm bestätigt werden.
+- Die App selbst sendet dabei nichts ins Internet. Was ein verbundenes KI-Programm mit den gelesenen Daten macht (z. B. an einen KI-Dienst schicken), liegt bei diesem Programm.
 
 ## 5. Debug-Bericht für Fehlermeldungen (optional, seit Version 1.25)
 
@@ -51,6 +60,11 @@ Kartenkacheln und Versions-Check sind die einzigen Internetzugriffe der App (Ber
 ## Firmware update (optional, since version 1.26) – English
 
 - For **“Firmware / OTA”** the app scans via Bluetooth for devices in DFU mode and sends the firmware file you selected using a foreground service (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`). On Android 13+ it optionally asks for the notification permission (`POST_NOTIFICATIONS`) to show the progress. The firmware file is only cached locally in the app and is sent to nobody but the selected device.
+
+## Node configuration and MCP AI bridge (optional, since version 2.0) – English
+
+- **Location:** the app asks for location permission (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) only when you tap “Use phone GPS” in the node configuration. The phone's position is read once and only filled into the input fields; it is sent to your companion node only when you tap “Save to node”. The companion node broadcasts its stored position publicly with every advert.
+- **MCP AI bridge:** only when you switch it on, the right-hand sidebar starts a small HTTP server on the phone (port 47913) as a foreground service with a permanent notification. AI programs on your **local network** (e.g. CLAUDiA or Claude Code) can then read the connection status, the companion node's settings (including its advert position), its contacts and the channel and direct messages decrypted by the node during this connection. A **bearer token** is required, only private (LAN) addresses are accepted and browser requests are rejected. The private key, BLE PIN, channel keys and admin passwords are **never** reachable. Write tools are off by default; when enabled, **every** change must be confirmed on the phone. The app itself sends nothing to the internet; what a connected AI program does with the data is up to that program.
 
 ## Kontakt & Quellcode
 

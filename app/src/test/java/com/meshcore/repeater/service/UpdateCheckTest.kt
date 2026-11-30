@@ -64,4 +64,27 @@ class UpdateCheckTest {
         assertNull(UpdateCheck.newerRelease(null, "1.19"))
         assertEquals(r, UpdateCheck.newerRelease(r, UpdateCheck.DEBUG_SIMULATED_VERSION))
     }
+
+    /** v2.0-Schema: 2.0 = Hauptversion, 2.1 = neue Funktionen, 2.0.1 = Fehlerkorrekturen. */
+    @Test fun semanticVersionsIncludingPatch() {
+        assertTrue(UpdateCheck.isNewer("v2.0.1", "2.0"))
+        assertTrue(UpdateCheck.isNewer("v2.1", "2.0.1"))
+        assertTrue(UpdateCheck.isNewer("2.1", "2.0"))
+        assertFalse(UpdateCheck.isNewer("v2.0", "2.0.1"))
+        assertFalse(UpdateCheck.isNewer("2.0.1", "2.1"))
+        assertEquals(0, UpdateCheck.compare("v2.0", "2.0.0"))
+        assertTrue(UpdateCheck.isNewer("2.0.10", "2.0.9"))
+        assertTrue(UpdateCheck.isNewer("2.10", "2.9"))
+        assertTrue("Android 1.29 sieht 2.0", UpdateCheck.isNewer("v2.0", "1.29"))
+        assertFalse(UpdateCheck.isNewer("v1.27", "2.0"))
+        assertEquals(Triple(2, 0, 1), UpdateCheck.parseSemVer("v2.0.1-rc1"))
+        assertEquals(Triple(2, 1, 0), UpdateCheck.parseSemVer("2.1"))
+    }
+
+    @Test fun releaseNotesAreRead() {
+        val info = UpdateCheck.parseLatest("""{"tag_name":"v2.1","html_url":"https://github.com/meshchosei/meshchosei/releases/tag/v2.1","body":"## Neu\n- Karte"}""")!!
+        assertEquals("## Neu\n- Karte", info.body)
+        assertEquals("", UpdateCheck.parseLatest("""{"tag_name":"v2.1"}""")!!.body)
+        assertEquals(UpdateCheck.MAX_NOTES, UpdateCheck.parseLatest("""{"tag_name":"v2.1","body":"${"x".repeat(9000)}"}""")!!.body.length)
+    }
 }

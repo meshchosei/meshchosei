@@ -403,6 +403,20 @@ object CompanionProtocol {
         )
     }
 
+    // ---- Akku des Companions (Android v2.0; Desktop hat dieselbe Auswertung in DeviceSession) ----
+    /** MeshCore companion_radio/MyMesh.cpp: CMD_GET_BATT_AND_STORAGE (20) → RESP_CODE_BATT_AND_STORAGE (12). */
+    const val CMD_GET_BATT_AND_STORAGE = 0x14.toByte()
+    const val RESP_BATT_AND_STORAGE = 0x0C.toByte()
+
+    fun buildGetBatteryFrame(): ByteArray = byteArrayOf(CMD_GET_BATT_AND_STORAGE)
+
+    /** `[0x0C][millivolts uint16 LE][used_kb uint32][total_kb uint32]` → mV (0 = nicht messbar → null). */
+    fun parseBatteryMv(f: ByteArray): Int? {
+        if (f.size < 3 || f[0] != RESP_BATT_AND_STORAGE) return null
+        val mv = (f[1].toInt() and 0xFF) or ((f[2].toInt() and 0xFF) shl 8)
+        return mv.takeIf { it > 0 }
+    }
+
     // ---- Fehlercodes von RESP_ERR (0x01), wörtlich MeshCore companion_radio/MyMesh.cpp ----
     const val CMD_SEND_LOGIN = 0x1A.toByte()
 

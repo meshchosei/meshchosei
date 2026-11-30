@@ -30,6 +30,8 @@
     <!-- Navigation Menu -->
     <string name="menu_connection">Connection</string>
     <string name="menu_connection_sub">USB-Serial OTG &amp; BLE companion</string>
+    <string name="menu_node_config">Node Configuration</string>
+    <string name="menu_node_config_sub">Companion: name, radio, location, messages</string>
     <string name="menu_radio">Radio, Country &amp; Antenna</string>
     <string name="menu_radio_sub">EU868 Presets, EIRP &amp; Compliance</string>
     <string name="menu_filter">Filter &amp; Whitelist</string>

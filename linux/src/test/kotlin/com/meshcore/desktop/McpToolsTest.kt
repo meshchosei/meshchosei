@@ -230,10 +230,10 @@ class McpToolsTest {
         channelNames = mapOf(0 to "Public"),
         messages = listOf(com.meshcore.repeater.model.CompanionMessage(channel = true, channelIdx = 0, hops = 3, text = "Anna: Guten Morgen", snr = 6.5, receivedAtMs = 0L),
             com.meshcore.repeater.model.CompanionMessage(channel = false, senderPrefix = "010203040500", direct = true, text = "Hallo", receivedAtMs = 1L)))) {
-        val changes = mutableListOf<com.meshcore.desktop.session.CompanionConfigChange>()
-        override suspend fun setCompanionConfig(change: com.meshcore.desktop.session.CompanionConfigChange): com.meshcore.desktop.session.CompanionWriteResult {
+        val changes = mutableListOf<com.meshcore.repeater.model.CompanionConfigChange>()
+        override suspend fun setCompanionConfig(change: com.meshcore.repeater.model.CompanionConfigChange): com.meshcore.repeater.model.CompanionWriteResult {
             changes += change
-            return com.meshcore.desktop.session.CompanionWriteResult(listOf("Name" to null))
+            return com.meshcore.repeater.model.CompanionWriteResult(listOf("Name" to null))
         }
     }
 
@@ -264,7 +264,7 @@ class McpToolsTest {
             JSONObject().put("freq_mhz", 869.525).put("bw_khz", 250).put("sf", 11).put("cr", 5)).isError)
         assertEquals(com.meshcore.desktop.mcp.Risk.CRITICAL, asked.single().risk)
         assertTrue(asked.single().summary.contains("869.525 MHz / 250 kHz / SF11 / CR5"))
-        assertEquals(com.meshcore.desktop.session.RadioParams(869.525, 250.0, 11, 5), b.changes.last().radio)
+        assertEquals(com.meshcore.repeater.model.RadioParams(869.525, 250.0, 11, 5), b.changes.last().radio)
         // abgelehnte Bestätigung: nicht gesetzt
         val n = b.changes.size
         assertTrue(call(tools(b, approve = false), "set_companion_config", JSONObject().put("tx_power_dbm", 20)).isError)

@@ -31,13 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meshcore.desktop.AppController
-import com.meshcore.desktop.session.CompanionConfigChange
-import com.meshcore.desktop.session.CompanionConfigRules
+import com.meshcore.repeater.model.CompanionConfigChange
+import com.meshcore.repeater.model.CompanionConfigRules
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.repeater.service.CompanionProtocol
 import com.meshcore.desktop.session.MapStart
 import com.meshcore.desktop.session.PositionRules
-import com.meshcore.desktop.session.RadioParams
+import com.meshcore.repeater.model.RadioParams
 import com.meshcore.repeater.i18n.tr
 import com.meshcore.repeater.ui.components.BauhausSwitch
 import com.meshcore.repeater.ui.components.BusyButton

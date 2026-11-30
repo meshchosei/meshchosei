@@ -7,7 +7,10 @@ import com.meshcore.desktop.transport.SerialTransport
 import com.meshcore.desktop.transport.Transport
 import com.meshcore.desktop.transport.TransportKind
 import com.meshcore.desktop.transport.TransportListener
+import com.meshcore.repeater.model.CompanionConfigChange
+import com.meshcore.repeater.model.CompanionConfigRules
 import com.meshcore.repeater.model.CompanionNodeInfo
+import com.meshcore.repeater.model.CompanionWriteResult
 import com.meshcore.repeater.model.LiveRepeater
 import com.meshcore.repeater.model.LiveScanRules
 import com.meshcore.repeater.model.LiveScanState

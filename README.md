@@ -24,6 +24,8 @@
 - **CLI console** with a complete, translated command reference and automatic retry over LoRa.
 - **Backup & restore** of all settings, regions and filter lists as JSON; restore only sends what differs.
 - **Firmware / OTA update** for nRF52 boards via the integrated official **Nordic BLE DFU** library: pick a DFU `.zip`, send `start ota` to the connected repeater or scan for a device in DFU mode, confirm by slider and follow the four phases with percentage and transfer rate.
+- **Companion node configuration (2.0):** name, radio profile with presets, TX power, location from phone GPS or map, path hash mode, telemetry sharing, auto-add, BLE PIN, private key import/export, and the channel and direct messages decrypted by the node.
+- **MCP AI bridge (2.0):** right-hand sidebar that starts a local MCP server on the phone's Wi-Fi (foreground service, bearer token, read-only by default; every write must be confirmed on the phone), so CLAUDiA or Claude Code can reach the paired LoRa node.
 - **Confirmed saves:** a change counts as saved only once the repeater acknowledges it.
 - **Bauhaus UI** with light and dark mode.
 
@@ -48,6 +50,10 @@ Built-in hardware profiles (transceiver, max TX power, typical pigtail loss): He
 3. Connect your repeater with a USB-OTG cable, or pair a MeshCore/ZephCore companion node via Bluetooth, and start the scan.
 
 Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
+
+## Versions
+
+Android and desktop share one version number since **2.0**: `2.0` = major version, `2.x` (e.g. `2.1`) = new features, `2.0.x` (e.g. `2.0.1`) = bug fixes only. Each release on GitHub contains the Android APK and the Linux packages; both apps check `releases/latest` on start (offline: silently nothing) and only show a hint when a newer version exists.
 
 ## Linux desktop (v2.0)
 
@@ -110,9 +116,15 @@ Oberfläche in **Deutsch, Englisch, Niederländisch und Französisch**, umschalt
 | **Paket-Filter** | Blacklist (Dutch-MeshCore-Filter) und Whitelist: Kanäle, Pfad-Präfixe, Absender, Texte, Hops, Paketalter, Dry-Run. `filter RESET` ist durch Slide-to-Confirm geschützt. |
 | **CLI-Konsole** | Freie Befehlseingabe mit vollständiger, übersetzter Befehlsübersicht; über LoRa ein automatischer Retry und klare Timeout-Meldung. |
 | **Backup & Wiederherstellung** | JSON-Backup aller Variablen, Regionen und Filterlisten; Wiederherstellung per Abgleich (nur Abweichungen werden gesendet). |
+| **Node-Konfiguration (2.0)** | Companion-Node: Name, Funkprofil mit Presets, Sendeleistung, Standort per Smartphone-GPS oder Karte, Pfad-Hash-Modus, Telemetrie teilen, Auto-Add, BLE-PIN, privaten Schlüssel importieren/exportieren sowie die vom Node entschlüsselten Kanal- und Direktnachrichten. |
+| **MCP-KI-Brücke (2.0)** | Rechte Seitenleiste: lokaler MCP-Server im WLAN des Smartphones (Vordergrund-Dienst, Bearer-Token, standardmäßig nur lesend, jede Änderung wird auf dem Smartphone bestätigt) – damit erreichen CLAUDiA oder Claude Code den gekoppelten LoRa-Node. |
 | **Firmware / OTA** | Firmware-Update für nRF52-Boards mit der integrierten, offiziellen **Nordic BLE DFU**-Bibliothek: DFU-`.zip` wählen, `start ota` an den verbundenen Repeater senden oder ein Gerät im DFU-Modus suchen, per Schieberegler bestätigen; Fortschritt in vier Phasen mit Prozent und Übertragungsrate. ESP32-Boards werden erkannt und nicht in den Nordic-Ablauf geschickt. |
 
 Alle Änderungen gelten erst als gespeichert, wenn der Repeater sie **bestätigt** hat. Speichern-Buttons zeigen jederzeit, ob ungespeicherte Änderungen vorliegen.
+
+### Versionen
+
+Android und Desktop tragen seit **2.0** dieselbe Versionsnummer: `2.0` = Hauptversion, `2.x` (z. B. `2.1`) = neue Funktionen, `2.0.x` (z. B. `2.0.1`) = reine Fehlerkorrekturen. Jedes GitHub-Release enthält die Android-APK und die Linux-Pakete. Beide Apps prüfen beim Start `releases/latest` (offline: still nichts) und zeigen nur dann einen Hinweis, wenn eine neuere Version vorliegt.
 
 ---
 

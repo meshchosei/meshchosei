@@ -76,4 +76,24 @@ class DrawerGestureTest {
         reg.remove(key)
         assertFalse(reg.contains(Offset(540f, 150f)))
     }
+
+    /** v2.0: rechte Seitenleiste (MCP-KI-Brücke) – gespiegelt, nie beide Menüs zugleich. */
+    @Test fun endDrawerTakesLeftwardSwipesWhenBothClosed() {
+        assertEquals(DrawerGesture.Side.START, DrawerGesture.sideFor(20f, 0f, 0f, hasEnd = true))
+        assertEquals(DrawerGesture.Side.END, DrawerGesture.sideFor(-20f, 0f, 0f, hasEnd = true))
+        assertEquals("ohne rechte Leiste wie bisher", null, DrawerGesture.sideFor(-20f, 0f, 0f, hasEnd = false))
+        assertEquals("linkes Menü offen: nur das linke bewegen", DrawerGesture.Side.START, DrawerGesture.sideFor(-20f, 1f, 0f, hasEnd = true))
+        assertEquals("rechte Leiste offen: nach rechts schließt sie", DrawerGesture.Side.END, DrawerGesture.sideFor(20f, 0f, 1f, hasEnd = true))
+    }
+
+    @Test fun endDrawerUsesMirroredRules() {
+        val side = DrawerGesture.Side.END
+        assertTrue("geschlossen, nach links: aufziehen", DrawerGesture.shouldClaim(DrawerGesture.mirror(side, -20f * d), 0f, d, 0f, false))
+        assertFalse("geschlossen, nach rechts: nichts", DrawerGesture.shouldClaim(DrawerGesture.mirror(side, 20f * d), 0f, d, 0f, false))
+        assertTrue("offen, nach rechts: zuziehen", DrawerGesture.shouldClaim(DrawerGesture.mirror(side, 20f * d), 0f, d, 1f, false))
+        assertEquals(0.5f, DrawerGesture.fractionFor(0f, DrawerGesture.mirror(side, -w / 2), w), 1e-4f)
+        assertTrue("zügig nach links öffnet", DrawerGesture.settleOpen(false, 0.1f, DrawerGesture.mirror(side, -2000f * d), d))
+        assertFalse("zügig nach rechts schließt", DrawerGesture.settleOpen(true, 0.9f, DrawerGesture.mirror(side, 2000f * d), d))
+        assertEquals(5f, DrawerGesture.mirror(DrawerGesture.Side.START, 5f))
+    }
 }

@@ -36,6 +36,8 @@ val sharedSources = listOf(
     "com/meshcore/repeater/service/FilterLists.kt",
     "com/meshcore/repeater/service/ManualCliRetry.kt",
     "com/meshcore/repeater/service/MeshCoreBackup.kt",
+    // Update-Prüfung (GitHub „latest release“, SemVer-Vergleich) – gleiche Logik wie Android
+    "com/meshcore/repeater/service/UpdateCheck.kt",
     // CLI-Referenz (firmware-geprüfte Befehlshilfe) und daraus abgeleitete Parameter-Typen/Bereiche für „Wert setzen“
     "com/meshcore/repeater/ui/screens/CliHelpData.kt",
     "com/meshcore/repeater/service/CliParamReference.kt",

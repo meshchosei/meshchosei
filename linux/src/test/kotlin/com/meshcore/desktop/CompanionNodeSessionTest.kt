@@ -1,9 +1,9 @@
 package com.meshcore.desktop
 
-import com.meshcore.desktop.session.CompanionConfigChange
+import com.meshcore.repeater.model.CompanionConfigChange
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.LogEntry
-import com.meshcore.desktop.session.RadioParams
+import com.meshcore.repeater.model.RadioParams
 import com.meshcore.desktop.settings.InMemorySettings
 import com.meshcore.desktop.transport.Transport
 import com.meshcore.desktop.transport.TransportKind

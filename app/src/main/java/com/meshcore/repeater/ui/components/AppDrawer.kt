@@ -86,6 +86,8 @@ fun AppDrawerHost(
     supportsWhitelist: Boolean = false,
     /** v1.26: „Firmware / OTA“ nur mit bereitem Ziel-Repeater oder während eines aktiven/nicht abgeschlossenen OTA-Vorgangs. */
     otaMenuEnabled: Boolean = false,
+    /** v2.0: „Node-Konfiguration“ nur mit verbundenem Companion-Node. */
+    nodeConfigEnabled: Boolean = false,
     onStartGuidedSetup: () -> Unit,
     onItemClick: (NavDrawerItem) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
@@ -97,7 +99,7 @@ fun AppDrawerHost(
     AppDrawerSheet(
         currentRoute = currentRoute, connectionState = connectionState, meshCareState = meshCareState, filterStats = filterStats,
         themeMode = themeMode, appLanguage = appLanguage, effectiveLang = effectiveLang, firmwareVersion = firmwareVersion, navigationAllowed = navigationAllowed,
-        meshCareAvailable = meshCareAvailable, supportsBlacklist = supportsBlacklist, supportsWhitelist = supportsWhitelist, otaMenuEnabled = otaMenuEnabled, onStartGuidedSetup = onStartGuidedSetup, onItemClick = onItemClick,
+        meshCareAvailable = meshCareAvailable, supportsBlacklist = supportsBlacklist, supportsWhitelist = supportsWhitelist, otaMenuEnabled = otaMenuEnabled, nodeConfigEnabled = nodeConfigEnabled, onStartGuidedSetup = onStartGuidedSetup, onItemClick = onItemClick,
         onThemeChange = onThemeChange, onLanguageChange = onLanguageChange, onShowDisclaimer = onShowDisclaimer
     )
 }
@@ -117,6 +119,7 @@ fun AppDrawerSheet(
     supportsBlacklist: Boolean = false,
     supportsWhitelist: Boolean = false,
     otaMenuEnabled: Boolean = false,
+    nodeConfigEnabled: Boolean = false,
     onStartGuidedSetup: () -> Unit = {},
     onItemClick: (NavDrawerItem) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
@@ -132,11 +135,14 @@ fun AppDrawerSheet(
         // gescrollt wird nur der innere Inhalt.
         modifier = Modifier.width(316.dp)
     ) {
-        Column(Modifier.fillMaxHeight().hintedVerticalScroll(androidx.compose.foundation.rememberScrollState(), fadeColor = MaterialTheme.colorScheme.surface)) {
+        // v2.0: Kopf (Logo & Name) oben und Fuß (Design/Sprache/Palette) unten fest; nur die Menüpunkte dazwischen scrollen,
+        // mit sichtbarer Bauhaus-Scroll-Leiste am rechten Rand, sobald nicht alles hineinpasst.
+        val navScroll = androidx.compose.foundation.rememberScrollState()
+        Column(Modifier.fillMaxHeight()) {
         // === Drawer Header ===
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
                 // v1.26: oben 2 dp weniger (18 statt 20 dp), damit auch der letzte Menüpunkt ohne Scrollen bündig passt
                 .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp)
@@ -186,6 +192,8 @@ fun AppDrawerSheet(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
 
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Column(Modifier.fillMaxSize().hintedVerticalScroll(navScroll, fadeColor = MaterialTheme.colorScheme.surface)) {
         Spacer(modifier = Modifier.height(8.dp))
         if (navigationAllowed) {
             androidx.compose.material3.Button(
@@ -204,7 +212,8 @@ fun AppDrawerSheet(
             val isSelected = currentRoute == item
             val isEnabled = DrawerItemRules.isEnabled(
                 item, navigationAllowed = navigationAllowed, meshCareAvailable = meshCareAvailable,
-                supportsBlacklist = supportsBlacklist, supportsWhitelist = supportsWhitelist, otaMenuEnabled = otaMenuEnabled
+                supportsBlacklist = supportsBlacklist, supportsWhitelist = supportsWhitelist, otaMenuEnabled = otaMenuEnabled,
+                companionConnected = nodeConfigEnabled
             )
 
             val badgeText = when (item) {
@@ -289,10 +298,11 @@ fun AppDrawerSheet(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        }
+        BauhausScrollbar(navScroll, Modifier.align(Alignment.CenterEnd))
+        }
 
-        Spacer(modifier = Modifier.weight(1f))
-        Spacer(modifier = Modifier.weight(1f))
-
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()

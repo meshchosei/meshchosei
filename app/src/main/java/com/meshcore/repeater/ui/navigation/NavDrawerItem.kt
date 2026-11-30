@@ -12,6 +12,7 @@ enum class NavDrawerItem(
     val subtitleRes: Int
 ) {
     CONNECTION("connection", R.string.menu_connection, Icons.Default.Usb, R.string.menu_connection_sub),
+    NODE_CONFIG("node_config", R.string.menu_node_config, Icons.Default.Tune, R.string.menu_node_config_sub),
     MESH_CARE("mesh_care", R.string.menu_mesh_care, Icons.Default.ElectricBolt, R.string.menu_mesh_care_sub),
     HARDWARE_ANTENNA("hardware_antenna", R.string.menu_hardware_antenna, Icons.Default.Memory, R.string.menu_hardware_antenna_sub),
     RADIO_CONFIG("radio_config", R.string.menu_radio_config, Icons.Default.CellTower, R.string.menu_radio_config_sub),

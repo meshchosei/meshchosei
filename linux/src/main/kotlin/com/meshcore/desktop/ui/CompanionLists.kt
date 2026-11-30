@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meshcore.desktop.AppController
-import com.meshcore.desktop.session.CompanionConfigRules
+import com.meshcore.repeater.model.CompanionConfigRules
 import com.meshcore.desktop.session.NearbyFilter
 import com.meshcore.repeater.i18n.tr
 import com.meshcore.repeater.model.MeshContact

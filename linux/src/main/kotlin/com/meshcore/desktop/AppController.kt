@@ -28,6 +28,8 @@ class AppController(val settings: DesktopSettings, sessionOverride: DeviceSessio
     val guard = WriteGuard(policy = { _writePolicy.value }, prompt = confirmations)
     val tools = McpTools(session, guard)
     val bridge = BridgeServer(McpDispatcher(tools)) { settings.bridgeToken }
+    /** Update-Prüfung gegen GitHub „latest release“ (v2.0): beim Start (Main.kt) und unter „Über“. */
+    val updates = com.meshcore.desktop.update.UpdateNotifier(settings, AppVersion.NAME)
 
     /** Läuft ein Firmware-Update (Bootloader/Laufwerk)? Hält den OTA-Screen offen, obwohl der Repeater getrennt ist. */
     val otaHold = MutableStateFlow(false)

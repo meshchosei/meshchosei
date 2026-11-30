@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -115,26 +116,31 @@ fun BauhausModalDrawer(
     state: BauhausDrawerState,
     drawerContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** v2.0: optionale rechte Seitenleiste (Wischen von rechts nach links), gespiegelt zum linken Menü. */
+    endState: BauhausDrawerState? = null,
+    endDrawerContent: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var widthPx by remember { mutableFloatStateOf(0f) }
+    var endWidthPx by remember { mutableFloatStateOf(0f) }
     val scrimColor = DrawerDefaults.scrimColor
     val exclusions = remember { DrawerGestureExclusions() }
     var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    val hasEnd = endState != null && endDrawerContent != null
 
     Box(
         modifier
             .fillMaxSize()
             .onGloballyPositioned { originInRoot = it.positionInRoot() }
-            .pointerInput(state) {
+            .pointerInput(state, endState) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val startFraction = state.fraction.value
-                    val startOpen = startFraction >= 0.5f
+                    val startF = state.fraction.value
+                    val endF = endState?.fraction?.value ?: 0f
                     val excluded = exclusions.contains(down.position + originInRoot)
                     var childConsumed = false
-                    var claimed = false
+                    var side: DrawerGesture.Side? = null   // erst festgelegt, wenn eine Seite die Geste übernimmt
                     var observed = false   // erst nach einem beobachteten Main-Pass übernehmen (schneller Wisch auf Slider)
                     val tracker = VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
@@ -144,19 +150,34 @@ fun BauhausModalDrawer(
                         tracker.addPosition(change.uptimeMillis, change.position)
                         val dx = change.position.x - down.position.x
                         val dy = change.position.y - down.position.y
+                        val claimed = side
                         if (!change.pressed) {
-                            if (claimed) {
+                            if (claimed != null) {
                                 change.consume()
-                                val open = DrawerGesture.settleOpen(startOpen, state.fraction.value, tracker.calculateVelocity().x, density)
-                                scope.launch { state.animateTo(if (open) DrawerValue.Open else DrawerValue.Closed) }
+                                val st = if (claimed == DrawerGesture.Side.END) endState!! else state
+                                val from = if (claimed == DrawerGesture.Side.END) endF else startF
+                                val open = DrawerGesture.settleOpen(from >= 0.5f, st.fraction.value, DrawerGesture.mirror(claimed, tracker.calculateVelocity().x), density)
+                                scope.launch { st.animateTo(if (open) DrawerValue.Open else DrawerValue.Closed) }
                             }
                             break
                         }
-                        if (!claimed && observed && DrawerGesture.shouldClaim(dx, dy, density, startFraction, childConsumed, excluded)) claimed = true
-                        if (claimed) {
+                        if (claimed == null && observed) {
+                            val s0 = DrawerGesture.sideFor(dx, startF, endF, hasEnd)
+                            if (s0 != null) {
+                                val from = if (s0 == DrawerGesture.Side.END) endF else startF
+                                if (DrawerGesture.shouldClaim(DrawerGesture.mirror(s0, dx), dy, density, from, childConsumed, excluded)) side = s0
+                            }
+                        }
+                        val now = side
+                        if (now != null) {
                             change.consume()   // Kinder (Scroller, Buttons) bekommen die Geste nicht mehr
-                            val f = DrawerGesture.fractionFor(startFraction, dx, widthPx)
-                            scope.launch { state.dragTo(f) }
+                            if (now == DrawerGesture.Side.END) {
+                                val f = DrawerGesture.fractionFor(endF, -dx, endWidthPx)
+                                scope.launch { endState!!.dragTo(f) }
+                            } else {
+                                val f = DrawerGesture.fractionFor(startF, dx, widthPx)
+                                scope.launch { state.dragTo(f) }
+                            }
                         } else {
                             // Nach dem Main-Pass prüfen, ob ein Kind die Bewegung beansprucht hat
                             val final = awaitPointerEvent(PointerEventPass.Final)
@@ -169,13 +190,13 @@ fun BauhausModalDrawer(
             }
     ) {
         CompositionLocalProvider(LocalDrawerGestureExclusions provides exclusions) { content() }
-        val f = state.fraction.value
+        val f = maxOf(state.fraction.value, endState?.fraction?.value ?: 0f)
         if (f > 0f) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(scrimColor.copy(alpha = scrimColor.alpha * f))
-                    .pointerInput(state) { detectTapGestures { scope.launch { state.close() } } }
+                    .pointerInput(state, endState) { detectTapGestures { scope.launch { state.close(); endState?.close() } } }
             )
         }
         Box(
@@ -184,5 +205,14 @@ fun BauhausModalDrawer(
                 .onSizeChanged { widthPx = it.width.toFloat() }
                 .offset { IntOffset(((state.fraction.value - 1f) * widthPx).roundToInt(), 0) }
         ) { drawerContent() }
+        if (hasEnd) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .onSizeChanged { endWidthPx = it.width.toFloat() }
+                    .offset { IntOffset(((1f - endState!!.fraction.value) * endWidthPx).roundToInt(), 0) }
+            ) { endDrawerContent!!() }
+        }
     }
 }

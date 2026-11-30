@@ -89,6 +89,24 @@ fun AboutScreen(app: AppController) {
             }
             BauhausCard(title = tr(if (com.meshcore.desktop.Platform.windows) "meshchōsei für Windows" else "meshchōsei für Linux"), edge = bc.ochre) {
                 KeyValueRow(tr("Version"), "${AppVersion.NAME} (${com.meshcore.desktop.Platform.label}-Desktop)")
+                // v2.0: Update-Prüfung auf Wunsch (zeigt den Hinweis auch für eine früher übersprungene Version)
+                run {
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    var checking by remember { mutableStateOf(false) }
+                    var result by remember { mutableStateOf<com.meshcore.desktop.update.UpdateNotifier.Result?>(null) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { checking = true; scope.launch { result = app.updates.checkNow(); checking = false } }, enabled = !checking, shape = BauhausCornerShape) {
+                            Text(if (checking) tr("Prüfe …") else tr("Nach Updates suchen"), maxLines = 1)
+                        }
+                        result?.let { r ->
+                            HintText(when (r) {
+                                com.meshcore.desktop.update.UpdateNotifier.Result.UP_TO_DATE -> tr("Aktuell – keine neuere Version.")
+                                com.meshcore.desktop.update.UpdateNotifier.Result.NEWER -> tr("Neuere Version gefunden.")
+                                com.meshcore.desktop.update.UpdateNotifier.Result.UNREACHABLE -> tr("GitHub nicht erreichbar (offline?).")
+                            })
+                        }
+                    }
+                }
                 if (com.meshcore.desktop.Platform.windows) {
                     Gap(4)
                     HintText(tr("{0}: ungetestete Vorschau – USB-Seriell und UF2 ja, Bluetooth LE noch nicht.", tr(com.meshcore.desktop.Platform.WINDOWS_DEBUG_NOTE)), bc.ochre)

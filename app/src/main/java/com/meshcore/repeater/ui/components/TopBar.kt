@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,7 +44,11 @@ fun RepeaterTopBar(
     connectionState: ConnectionState,
     meshCareState: MeshCareState,
     capabilities: DeviceCapabilities = DeviceCapabilities(),
-    onMenuClick: () -> Unit
+    onMenuClick: () -> Unit,
+    /** v2.0: kompaktes MCP-Icon rechts öffnet die rechte Seitenleiste „MCP-KI-Brücke“. */
+    onMcpClick: (() -> Unit)? = null,
+    mcpRunning: Boolean = false,
+    mcpPending: Boolean = false
 ) {
     val bColors = LocalBauhausColors.current
 
@@ -108,8 +113,30 @@ fun RepeaterTopBar(
                 )
             }
         },
+        actions = {
+            if (onMcpClick != null) {
+                IconButton(onClick = onMcpClick) {
+                    Icon(
+                        imageVector = Icons.Default.Hub,
+                        contentDescription = tr("MCP-KI-Brücke"),
+                        // v2.0: grün = MCP-Brücke läuft, ocker = Bestätigung wartet, gedämpft = aus
+                        tint = McpIconRules.tint(mcpRunning, mcpPending, ok = bColors.successGreen, attention = bColors.ochre, off = MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                }
+            }
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background
         )
     )
+}
+
+/** Farbe des MCP-Symbols oben rechts (v2.0), rein und unit-getestet. */
+object McpIconRules {
+    const val OFF_ALPHA = 0.45f
+    fun state(running: Boolean, pending: Boolean): State = when { pending -> State.ATTENTION; running -> State.ON; else -> State.OFF }
+    enum class State { ON, ATTENTION, OFF }
+    fun tint(running: Boolean, pending: Boolean, ok: Color, attention: Color, off: Color): Color = when (state(running, pending)) {
+        State.ON -> ok; State.ATTENTION -> attention; State.OFF -> off.copy(alpha = OFF_ALPHA)
+    }
 }

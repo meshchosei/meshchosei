@@ -16,9 +16,12 @@ object DrawerItemRules {
         meshCareAvailable: Boolean,
         supportsBlacklist: Boolean,
         supportsWhitelist: Boolean,
-        otaMenuEnabled: Boolean
+        otaMenuEnabled: Boolean,
+        companionConnected: Boolean = false
     ): Boolean = when (item) {
         NavDrawerItem.FIRMWARE_OTA -> otaMenuEnabled
+        // v2.0: Einstellungen des Companions selbst – ohne Remote-Login und unabhängig vom Repeater-Start-Scan
+        NavDrawerItem.NODE_CONFIG -> companionConnected
         NavDrawerItem.CONNECTION, NavDrawerItem.ABOUT -> true
         NavDrawerItem.MESH_CARE -> navigationAllowed && meshCareAvailable
         NavDrawerItem.BLACKLIST -> navigationAllowed && supportsBlacklist
