@@ -55,9 +55,9 @@ Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
 
 Android and desktop share one version number since **2.0**: `2.0` = major version, `2.x` (e.g. `2.1`) = new features, `2.0.x` (e.g. `2.0.1`) = bug fixes only. Each release on GitHub contains the Android APK and the Linux packages; both apps check `releases/latest` on start (offline: silently nothing) and only show a hint when a newer version exists.
 
-## Linux desktop (v2.0)
+## Linux desktop (v2.0.1)
 
-A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download** from the **[v2.0 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**: `meshchosei_2.0_amd64.deb` (PC, x86_64) or `meshchosei_2.0_arm64.deb` (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS / Debian `arm64`). The `arm64` package is built automatically by CI on a native ARM64 runner (tests + `--selftest` of the packaged app, `.github/workflows/linux-arm64.yml`).
+A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download** from the **[v2.0.1 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.1)**: `meshchosei_2.0.1_amd64.deb` (PC, x86_64) or `meshchosei_2.0.1_arm64.deb` (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS / Debian `arm64`). The `arm64` package is built automatically by CI on a native ARM64 runner (tests + `--selftest` of the packaged app, `.github/workflows/linux-arm64.yml`).
 
 - **Connection:** USB serial (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) to a repeater or companion, or **Bluetooth LE** (BlueZ/D-Bus, PIN pairing in the app). Remote admin of repeaters over LoRa via a companion.
 - **Repeater:** configuration, neighbours, CLI console with help, backup (JSON), clock, passwords, **position & map** (OpenStreetMap), **antenna & EIRP calculator** (EU/DE sub-band limits).
@@ -68,14 +68,14 @@ A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle 
 ```bash
 ./gradlew :desktop:run                 # start (needs a full JDK with AWT, e.g. openjdk-21-jdk – not *-headless)
 ./gradlew :desktop:test                # unit tests (MCP tools, write guard, HTTP bridge, serial decoder)
-./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0_amd64.deb
+./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0.1_amd64.deb
 ```
 
 **Install** (Debian/Ubuntu, without `sudo`):
 
 ```bash
 su -                                   # root shell
-dpkg -i meshchosei_2.0_amd64.deb       # installs to /opt/meshchosei/
+dpkg -i meshchosei_2.0.1_amd64.deb     # installs to /opt/meshchosei/
 usermod -aG dialout <user>             # USB access to /dev/ttyUSB*, /dev/ttyACM*
 exit                                   # then log out and back in
 ```
@@ -181,9 +181,9 @@ Voraussetzungen: JDK 17, Android SDK 34 (minSdk 26 / Android 8.0).
 Weitere Dokumente: [`ROADMAP.md`](ROADMAP.md) (Versionen), [`STYLE_GUIDE.md`](STYLE_GUIDE.md) (Design- und Protokollregeln), [`PRIVACY.md`](PRIVACY.md) (Datenschutz).
 
 <a id="linux-desktop"></a>
-## Linux-Desktop (v2.0)
+## Linux-Desktop (v2.0.1)
 
-**Download** im **[Release v2.0](https://github.com/meshchosei/meshchosei/releases/tag/v2.0)**: `meshchosei_2.0_amd64.deb` (PC, x86_64) oder `meshchosei_2.0_arm64.deb` (Raspberry Pi 4/5 mit 64-Bit-Raspberry-Pi-OS / Debian `arm64`). Das `arm64`-Paket baut die CI automatisch auf einem nativen ARM64-Runner (Tests + `--selftest` des fertigen Pakets, `.github/workflows/linux-arm64.yml`).
+**Download** im **[Release v2.0.1](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.1)**: `meshchosei_2.0.1_amd64.deb` (PC, x86_64) oder `meshchosei_2.0.1_arm64.deb` (Raspberry Pi 4/5 mit 64-Bit-Raspberry-Pi-OS / Debian `arm64`). Das `arm64`-Paket baut die CI automatisch auf einem nativen ARM64-Runner (Tests + `--selftest` des fertigen Pakets, `.github/workflows/linux-arm64.yml`).
 
 **Funktionen:**
 - **Verbindung:** USB-Seriell (`/dev/ttyUSB*`, `/dev/ttyACM*`) zu Repeater oder Companion, oder **Bluetooth LE** (BlueZ, PIN-Kopplung in der App). Remote-Admin von Repeatern über LoRa per Companion.
@@ -201,14 +201,14 @@ Eigenständige Desktop-App im Querformat (Compose for Desktop) im Ordner `linux/
 ./gradlew :desktop:runDistributable    # Alternative: startet das gebündelte Runtime-Image (läuft auch mit headless-JDK)
 ./gradlew :desktop:test                # Unit-Tests: MCP-Tools, Schreibschutz, HTTP-Brücke, Seriell-Decoder
 ./gradlew :desktop:createDistributable # lauffähiges Bundle: linux/build/compose/binaries/main/app/meshchosei/bin/meshchosei
-./gradlew :desktop:packageDeb          # Paket: linux/build/compose/binaries/main/deb/meshchosei_2.0_amd64.deb
+./gradlew :desktop:packageDeb          # Paket: linux/build/compose/binaries/main/deb/meshchosei_2.0.1_amd64.deb
 ```
 
 ### Installation (Debian-Paket, ohne `sudo`)
 
 ```bash
 su -                                            # Root-Shell (Root-Passwort)
-dpkg -i /pfad/zu/meshchosei_2.0_amd64.deb       # installiert nach /opt/meshchosei/
+dpkg -i /pfad/zu/meshchosei_2.0.1_amd64.deb     # installiert nach /opt/meshchosei/
 apt-get -f install                              # nur falls dpkg fehlende Abhängigkeiten meldet
 usermod -aG dialout <benutzer>                  # USB-Zugriff auf /dev/ttyUSB*, /dev/ttyACM* (Arch: Gruppe uucp)
 exit

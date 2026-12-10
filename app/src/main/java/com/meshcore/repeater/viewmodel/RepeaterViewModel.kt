@@ -1297,7 +1297,14 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
 
             // JSON erst jetzt – ausschließlich aus dem frisch gelesenen State
             val regions = if (rs.supported == true) MeshCoreBackup.regionEntries(rs) else null
-            _backupJson.value = MeshCoreBackup.buildJson(vars, regions, rs.home, rs.default, filter)
+            // ACL: "get acl" ist nur per USB verfügbar (Firmware gibt es seriell aus); optional – Fehler brechen das Backup nicht ab
+            var acl: List<MeshCoreBackup.AclEntry>? = null
+            if (!wireless && isLinkUp()) {
+                _activeReadStatusText.value = tr("Backup: \"{0}\" wird gelesen…", "acl")
+                val aclLines = mutableListOf<String>()
+                if (runQuery("get acl", capture = aclLines, trailingMs = REGION_TRAILING_USB_MS) != null || aclLines.isNotEmpty()) acl = MeshCoreBackup.parseAcl(aclLines.toList())
+            }
+            _backupJson.value = MeshCoreBackup.buildJson(vars, regions, rs.home, rs.default, filter, acl)
         }.invokeOnCompletion { clearBusy(BusyKey.BACKUP_CREATE) }
     }
 

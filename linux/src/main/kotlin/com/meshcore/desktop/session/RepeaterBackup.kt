@@ -61,7 +61,8 @@ object RepeaterBackup {
         val region = get("region")
         val (regions, home) = if (region != null) MeshCoreBackup.parseRegionTree(region.lines()) else (null to null)
 
-        val root = JSONObject(MeshCoreBackup.buildJson(vars, regions, home, null))
+        val acl = if (!t.remote) get("get acl")?.let { MeshCoreBackup.parseAcl(it.lines()) } else null   // nur per USB lesbar
+        val root = JSONObject(MeshCoreBackup.buildJson(vars, regions, home, null, null, acl))
         root.put("meta", JSONObject()
             .put("type", "repeater")
             .put("repeater_name", (vars["name"] as? String) ?: t.name)

@@ -27,7 +27,7 @@ object MeshCoreBackup {
         VarDef("guest.password", VarType.STRING, Sensitivity.GUEST_PASSWORD), VarDef("lat", VarType.NUMBER), VarDef("lon", VarType.NUMBER),
         VarDef("int.thresh", VarType.INT), VarDef("agc.reset.interval", VarType.INT), VarDef("multi.acks", VarType.NUMERIC_STRING),
         VarDef("owner.info", VarType.STRING), VarDef("path.hash.mode", VarType.INT), VarDef("loop.detect", VarType.STRING),
-        VarDef("cad", VarType.BOOL), VarDef("radio.rxgain", VarType.BOOL), VarDef("radio.fem.rxgain", VarType.BOOL), VarDef("rxduty", VarType.BOOL), VarDef("prv.key", VarType.STRING, Sensitivity.PRIVATE_KEY)
+        VarDef("cad", VarType.BOOL), VarDef("radio.rxgain", VarType.BOOL), VarDef("radio.fem.rxgain", VarType.BOOL), VarDef("rxduty", VarType.BOOL), VarDef("adc.multiplier", VarType.NUMBER), VarDef("prv.key", VarType.STRING, Sensitivity.PRIVATE_KEY)
     )
     private val DEFS = VARS.associateBy { it.key }
 
@@ -37,7 +37,7 @@ object MeshCoreBackup {
     /** Gültiger Variablenname (verhindert beliebige "set …"-Befehle aus Metadaten-Feldern eines Templates). */
     private val KEY_RE = Regex("""^[a-z0-9][a-z0-9_.]*$""")
     /** Abschnitte, die kein Konfigurationswert sind (bei Templates ohne "vars"-Hülle). */
-    private val NON_VAR_SECTIONS = setOf("regions", "filter")
+    private val NON_VAR_SECTIONS = setOf("regions", "filter", "acl")
 
     /** "XXX"-Platzhalter (z. B. in geteilten Backups geschwärzte Passwörter/Keys). */
     fun isPlaceholder(v: Any?): Boolean = v is String && Regex("^[Xx]{3,}$").matches(v.trim())
@@ -53,10 +53,41 @@ object MeshCoreBackup {
             VarType.NUMERIC_STRING -> if (INT_RE.matches(v)) v else null
             VarType.RADIO -> if (RADIO_RE.matches(v)) {
                 val p = v.split(",")
-                JSONObject().put("freq", p[0]).put("bw", p[1]).put("sf", p[2]).put("cr", p[3])
+                JSONObject().put("freq", formatFreq(p[0])).put("bw", p[1]).put("sf", p[2]).put("cr", p[3])
             } else null
         }
     }
+
+    /** Frequenz in MHz auf 3 Nachkommastellen (wie config.meshcore.io): "869.6179809" -> "869.618". Nicht Parsebares bleibt unverändert. */
+    fun formatFreq(raw: String): String =
+        raw.trim().toBigDecimalOrNull()?.setScale(3, java.math.RoundingMode.HALF_UP)?.toPlainString() ?: raw
+
+    /** Eintrag der Zugriffsliste: Public Key (Hex) + Berechtigungs-Byte (Firmware: `setperm <pubkey> <perm>`). */
+    data class AclEntry(val pubkey: String, val permissions: Int)
+
+    private val PUBKEY_HEX = Regex("""^[0-9a-fA-F]{2,64}$""")
+    private val PERM_HEX = Regex("""^[0-9a-fA-F]{1,2}$""")
+
+    /** Ausgabe von "get acl" (Zeilen "<perm-hex> <pubkey-hex>", Kopfzeile "ACL:") -> Einträge. */
+    fun parseAcl(lines: List<String>): List<AclEntry> = lines.mapNotNull { raw ->
+        val t = raw.trim().split(Regex("\\s+"))
+        if (t.size != 2 || !PERM_HEX.matches(t[0]) || !PUBKEY_HEX.matches(t[1]) || t[1].length % 2 != 0) return@mapNotNull null
+        val perm = t[0].toInt(16)
+        if (perm == 0) null else AclEntry(t[1].lowercase(), perm)
+    }.distinctBy { it.pubkey }
+
+    private fun aclToJson(acl: List<AclEntry>) = JSONArray().also { a -> acl.forEach { a.put(JSONObject().put("pubkey", it.pubkey).put("permissions", it.permissions)) } }
+
+    /** "acl" lesen; akzeptiert pubkey/public_key/key und permissions/perms/perm/role (Zahl oder Zahl-String). */
+    private fun parseAclJson(a: JSONArray?): List<AclEntry> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+        val o = a.optJSONObject(i) ?: return@mapNotNull null
+        val key = listOf("pubkey", "public_key", "key").firstNotNullOfOrNull { k -> o.optString(k, "").trim().takeIf { it.isNotEmpty() } } ?: return@mapNotNull null
+        if (!PUBKEY_HEX.matches(key) || key.length % 2 != 0) return@mapNotNull null
+        val perm = listOf("permissions", "perms", "perm", "role").firstNotNullOfOrNull { k ->
+            if (!o.has(k) || o.isNull(k)) null else when (val v = o.get(k)) { is Number -> v.toInt(); is String -> v.trim().toIntOrNull(); else -> null }
+        } ?: return@mapNotNull null
+        if (perm !in 1..255) null else AclEntry(key.lowercase(), perm)
+    }.distinctBy { it.pubkey }
 
     data class RegionEntry(val name: String, val parent: String?, val flood: Boolean)
 
@@ -210,9 +241,13 @@ object MeshCoreBackup {
     fun regionEntries(state: com.meshcore.repeater.model.RegionState): List<RegionEntry> =
         listOf(RegionEntry("*", null, state.wildcardFlood)) + state.regions.map { RegionEntry(it.name, it.parent, it.floodAllowed) }
 
-    fun buildJson(vars: LinkedHashMap<String, Any>, regions: List<RegionEntry>?, home: String?, default: String?, filter: FilterBackup? = null): String {
+    /** "radio" als Objekt: freq auf 3 Nachkommastellen bringen (Float-Rauschen entfernen). */
+    private fun normalizeRadio(r: Any): Any =
+        if (r is JSONObject && r.has("freq")) JSONObject(r.toString()).also { it.put("freq", formatFreq(fmt(it.get("freq")))) } else r
+
+    fun buildJson(vars: LinkedHashMap<String, Any>, regions: List<RegionEntry>?, home: String?, default: String?, filter: FilterBackup? = null, acl: List<AclEntry>? = null): String {
         val v = JSONObject()
-        for (def in VARS) vars[def.key]?.let { v.put(def.key, it) }
+        for (def in VARS) vars[def.key]?.let { v.put(def.key, if (def.key == "radio") normalizeRadio(it) else it) }
         vars.keys.filter { it !in DEFS }.forEach { v.put(it, vars[it]) }
         val root = JSONObject().put("vars", v)
         if (regions != null && regions.isNotEmpty()) {
@@ -220,9 +255,10 @@ object MeshCoreBackup {
             regions.forEach { r -> list.put(JSONObject().put("name", r.name).put("parent", r.parent ?: JSONObject.NULL).put("flood", r.flood)) }
             root.put("regions", JSONObject()
                 .put("default", default ?: JSONObject.NULL)
-                .put("home", home ?: JSONObject.NULL)
+                .put("home", home?.takeIf { it.isNotBlank() } ?: "*")
                 .put("list", list))
         }
+        acl?.let { root.put("acl", aclToJson(it)) }
         filter?.let { root.put("filter", filterToJson(it)) }
         return root.toString(2).replace("\\/", "/")
     }
@@ -239,7 +275,8 @@ object MeshCoreBackup {
         val hasRegionDefault: Boolean,
         val regionCommands: List<String>,
         /** null = Backup ohne "filter"-Block (z. B. offizieller MeshCore-/PEmesh-Export). */
-        val filter: FilterBackup? = null
+        val filter: FilterBackup? = null,
+        val acl: List<AclEntry> = emptyList()
     ) {
         fun commands(includePrivateKey: Boolean, includeGuestPassword: Boolean): List<String> {
             val chosen = vars.filter { it.state == ItemState.APPLY && it.command != null }.filter {
@@ -253,7 +290,7 @@ object MeshCoreBackup {
             val late = setOf("radio", "tx", "prv.key")
             val early = chosen.filter { it.key !in late }.map { it.command!! }
             val tail = listOf("tx", "radio", "prv.key").mapNotNull { k -> chosen.firstOrNull { it.key == k }?.command }
-            return early + regionCommands + tail
+            return early + regionCommands + acl.map { "setperm ${it.pubkey} ${it.permissions}" } + tail
         }
     }
 
@@ -356,7 +393,8 @@ object MeshCoreBackup {
                     regions += RegionEntry(name, parent, o.optBoolean("flood", true))
                 }
             }
-            home = if (regionsObj.isNull("home")) null else regionsObj.optString("home").trim().ifEmpty { null }
+            // "*" (Unscoped), null und fehlendes Feld = keine eigene Home-Region
+            home = if (regionsObj.isNull("home")) null else regionsObj.optString("home").trim().ifEmpty { null }?.takeIf { it != "*" }
             hasDefault = regionsObj.has("default")
             def = if (regionsObj.isNull("default")) null else regionsObj.optString("default").trim().ifEmpty { null }
         }
@@ -370,6 +408,6 @@ object MeshCoreBackup {
             if (hasDefault) rc += "region default ${def ?: "<null>"}"
             rc += "region save"
         }
-        return Plan(items, regions, home, def, hasDefault, rc, parseFilter(root.optJSONObject("filter")))
+        return Plan(items, regions, home, def, hasDefault, rc, parseFilter(root.optJSONObject("filter")), parseAclJson(root.optJSONArray("acl")))
     }
 }

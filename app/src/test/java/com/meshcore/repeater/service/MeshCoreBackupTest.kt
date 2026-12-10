@@ -133,4 +133,64 @@ class MeshCoreBackupTest {
         assertEquals("region save", plan.regionCommands.last())
         assertEquals(sample, plan.filter)
     }
+
+    @Test fun freqWithoutFloatNoise() {
+        val radio = MeshCoreBackup.VARS.first { it.key == "radio" }
+        val o = MeshCoreBackup.replyToJson(radio, "869.6179809,62.5,8,8") as org.json.JSONObject
+        assertEquals("869.618", o.getString("freq"))
+        assertEquals("869.618", MeshCoreBackup.formatFreq("869.6179809"))
+        assertEquals("868.000", MeshCoreBackup.formatFreq("868"))
+        assertEquals("abc", MeshCoreBackup.formatFreq("abc"))
+        // auch beim Export: ein bereits verrauschter Wert im radio-Objekt wird bereinigt
+        val vars = linkedMapOf<String, Any>("radio" to org.json.JSONObject().put("freq", "869.6179809").put("bw", "62.5").put("sf", "8").put("cr", "8"))
+        val json = MeshCoreBackup.buildJson(vars, null, null, null)
+        assertTrue(json.contains("\"freq\": \"869.618\""))
+        assertFalse(json.contains("869.6179809"))
+    }
+
+    @Test fun homeStarWhenUnscopedAndBackwardCompatibleImport() {
+        val regions = listOf(MeshCoreBackup.RegionEntry("*", null, true))
+        val vars = linkedMapOf<String, Any>("name" to "R")
+        for (home in listOf<String?>(null, "", "*")) {
+            val root = org.json.JSONObject(MeshCoreBackup.buildJson(vars, regions, home, null))
+            assertEquals("*", root.getJSONObject("regions").getString("home"))
+        }
+        assertEquals("de", org.json.JSONObject(MeshCoreBackup.buildJson(vars, regions, "de", null)).getJSONObject("regions").getString("home"))
+        // Import: "*", null und fehlendes Feld -> keine Home-Region, kein "region home"-Befehl
+        for (body in listOf("\"home\": \"*\"", "\"home\": null", "\"x\": 1")) {
+            val plan = MeshCoreBackup.parse("""{"vars":{"name":"R"},"regions":{"default":null,$body,"list":[{"name":"*","parent":null,"flood":true}]}}""")
+            assertNull(body, plan.regionHome)
+            assertFalse(body, plan.regionCommands.any { it.startsWith("region home") })
+        }
+        assertEquals("de", MeshCoreBackup.parse("""{"vars":{"name":"R"},"regions":{"home":"de","list":[]}}""").regionHome)
+    }
+
+    @Test fun adcMultiplierExportAndImport() {
+        val def = MeshCoreBackup.VARS.first { it.key == "adc.multiplier" }
+        assertEquals(1.05, MeshCoreBackup.replyToJson(def, "1.05"))
+        assertNull(MeshCoreBackup.replyToJson(def, "Error: unsupported"))
+        val json = MeshCoreBackup.buildJson(linkedMapOf<String, Any>("name" to "R", "adc.multiplier" to 1.05), null, null, null)
+        assertEquals(1.05, org.json.JSONObject(json).getJSONObject("vars").getDouble("adc.multiplier"), 1e-9)
+        val plan = MeshCoreBackup.parse(json)
+        assertTrue("set adc.multiplier 1.05" in plan.commands(false, false))
+    }
+
+    @Test fun aclExportAndImport() {
+        val pk = "ab".repeat(32)
+        val acl = MeshCoreBackup.parseAcl(listOf("ACL:", "03 $pk", "00 ${"cd".repeat(32)}", "garbage"))
+        assertEquals(listOf(MeshCoreBackup.AclEntry(pk, 3)), acl)
+
+        val json = MeshCoreBackup.buildJson(linkedMapOf<String, Any>("name" to "R"), null, null, null, null, acl)
+        val arr = org.json.JSONObject(json).getJSONArray("acl")
+        assertEquals(1, arr.length())
+        assertEquals(pk, arr.getJSONObject(0).getString("pubkey"))
+        assertEquals(3, arr.getJSONObject(0).getInt("permissions"))
+        assertFalse(MeshCoreBackup.buildJson(linkedMapOf<String, Any>("name" to "R"), null, null, null).contains("\"acl\""))
+
+        val plan = MeshCoreBackup.parse(json)
+        assertEquals(acl, plan.acl)
+        assertTrue("setperm $pk 3" in plan.commands(false, false))
+        // "acl" auf oberster Ebene ist kein Variablen-Abschnitt
+        assertTrue(MeshCoreBackup.parse("""{"name":"R","acl":[{"pubkey":"$pk","permissions":"2"}]}""").acl.single().permissions == 2)
+    }
 }
