@@ -265,6 +265,23 @@ object MeshCoreBackup {
 
     // ---------------- Wiederherstellung ----------------
 
+    /** Zusätzliches Antwortfenster (ms) je Restore-Befehl; Flash-schreibende Befehle (set name, region save, …) brauchen länger. */
+    fun restoreExtraTimeoutMs(cmd: String): Long {
+        val c = cmd.trim().lowercase()
+        return if (c.startsWith("set name ") || c.startsWith("region save") || c.startsWith("set radio ") || c.startsWith("set owner.info ")) 2500L else 600L
+    }
+
+    /**
+     * Restore-Befehl senden: bleibt die Antwort aus ([attempt] liefert null = Timeout), wird genau EINMAL wiederholt
+     * (nur bei [ManualCliRetry.isRetrySafe]). Echte Firmware-Ablehnungen (Antwort vorhanden) werden nie wiederholt.
+     * [attempt] erhält die Versuchsnummer (0 = Erstversuch, 1 = Retry).
+     */
+    inline fun <T : Any> sendWithRetry(cmd: String, attempt: (Int) -> T?): T? {
+        var r = attempt(0)
+        if (r == null && ManualCliRetry.isRetrySafe(cmd)) r = attempt(1)
+        return r
+    }
+
     enum class ItemState { APPLY, PLACEHOLDER, INVALID }
     data class VarItem(val key: String, val display: String, val command: String?, val state: ItemState, val sensitivity: Sensitivity)
     data class Plan(

@@ -1357,12 +1357,19 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             }
             cmds = cmds + toSend.filter(isTail)
             val failed = mutableListOf<String>()
+            // Verspätete Antworten eines vorangegangenen Polls/Scans abklingen lassen, damit sie nicht den ersten Befehl ("set name") stören
+            delay(if (_remoteAdminSession.value.targetRepeater != null) 1500L else 400L)
             for ((i, c) in cmds.withIndex()) {
                 if (!isLinkUp()) { failed += cmds.drop(i).map { it.substringAfter(' ').substringBefore(' ') }; break }
                 val label = c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')
                 _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
                 _readProgress.value = (i + 1) to cmds.size
-                val r = runQuery(c, isAuto = true, timeoutMs = queryTimeoutMs() + 600L)
+                // Ein Tag für beide Versuche; Retry nur bei Timeout (null), nie bei echter Fehlerantwort (value == null)
+                val tag = newRetryTag()
+                val r = MeshCoreBackup.sendWithRetry(c) { attempt ->
+                    if (attempt > 0 && !isLinkUp()) null
+                    else runQuery(c, isAuto = true, timeoutMs = queryTimeoutMs() + MeshCoreBackup.restoreExtraTimeoutMs(c), fixedTag = tag)
+                }
                 if (r?.value == null) failed += label.trim()
             }
             _hasCompletedInitialRead.value = false

@@ -175,6 +175,29 @@ class MeshCoreBackupTest {
         assertTrue("set adc.multiplier 1.05" in plan.commands(false, false))
     }
 
+    @Test fun restoreRetriesUnansweredSetNameOnce() {
+        // Issue #2: erste Antwort auf "set name" bleibt aus -> genau ein Retry, danach OK
+        val calls = mutableListOf<Int>()
+        val r = MeshCoreBackup.sendWithRetry("set name MyRepeater") { n -> calls += n; if (n == 0) null else "OK" }
+        assertEquals("OK", r)
+        assertEquals(listOf(0, 1), calls)
+    }
+
+    @Test fun restoreRetryGivesUpAfterOneRetryAndNeverRepeatsAnswers() {
+        var n = 0
+        assertNull(MeshCoreBackup.sendWithRetry("set name X") { n++; null })
+        assertEquals(2, n)
+        // Antwort vorhanden (auch Fehlerantwort) -> kein Retry
+        n = 0
+        MeshCoreBackup.sendWithRetry("set name X") { n++; "Error: bad" }
+        assertEquals(1, n)
+        // nicht idempotente Befehle werden nie wiederholt
+        n = 0
+        assertNull(MeshCoreBackup.sendWithRetry("set prv.key ab") { n++; null })
+        assertEquals(1, n)
+        assertTrue(MeshCoreBackup.restoreExtraTimeoutMs("set name X") > MeshCoreBackup.restoreExtraTimeoutMs("set lat 1"))
+    }
+
     @Test fun aclExportAndImport() {
         val pk = "ab".repeat(32)
         val acl = MeshCoreBackup.parseAcl(listOf("ACL:", "03 $pk", "00 ${"cd".repeat(32)}", "garbage"))
