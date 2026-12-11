@@ -282,6 +282,24 @@ object MeshCoreBackup {
         return r
     }
 
+    /**
+     * Schlüssel, die nicht jede Firmware/Rolle kennt (z. B. Room-Server-Builds vs. Repeater-Builds). Antwortet das Gerät
+     * darauf mit "unknown …", wird der Befehl übersprungen und nicht als Fehler gezählt. Beim Export steht ein Schlüssel
+     * ohnehin nur im Backup, wenn "get <key>" gültig beantwortet wurde.
+     */
+    val OPTIONAL_KEYS = setOf("allow.read.only")
+
+    enum class Outcome { OK, SKIPPED_UNSUPPORTED, REJECTED, NO_ANSWER }
+
+    /** Einordnung einer Restore-Antwort: [answered] = es kam eine Antwort; [ok] = Antwort war keine Fehlerantwort. */
+    fun classifyRestoreReply(cmd: String, answered: Boolean, ok: Boolean, error: String?): Outcome {
+        if (!answered) return Outcome.NO_ANSWER
+        if (ok) return Outcome.OK
+        val key = cmd.trim().removePrefix("set ").substringBefore(' ')
+        val unsupported = error?.trim()?.lowercase()?.let { it.startsWith("unknown") || it.contains("unknown command") || it.contains("not supported") } == true
+        return if (cmd.trim().startsWith("set ") && key in OPTIONAL_KEYS && unsupported) Outcome.SKIPPED_UNSUPPORTED else Outcome.REJECTED
+    }
+
     enum class ItemState { APPLY, PLACEHOLDER, INVALID }
     data class VarItem(val key: String, val display: String, val command: String?, val state: ItemState, val sensitivity: Sensitivity)
     data class Plan(

@@ -198,6 +198,46 @@ class MeshCoreBackupTest {
         assertTrue(MeshCoreBackup.restoreExtraTimeoutMs("set name X") > MeshCoreBackup.restoreExtraTimeoutMs("set lat 1"))
     }
 
+    private val fullJson = """{"vars":{"name":"Rep","repeat":true,"allow.read.only":true,"radio":{"freq":"869.618","bw":"62.5","sf":"8","cr":"8"},
+        "tx":14,"guest.password":"secret","lat":52.1,"lon":10.5,"prv.key":"${"ab".repeat(64)}"}}"""
+
+    @Test fun fullRestoreOnRepeaterContainsAllCommandsInOrder() {
+        val cmds = MeshCoreBackup.parse(fullJson).commands(includePrivateKey = true, includeGuestPassword = true)
+        assertEquals(9, cmds.size)
+        assertTrue("set allow.read.only on" in cmds)
+        assertTrue("set guest.password secret" in cmds)
+        // Funk, TX und Schlüssel zuletzt, Key ganz am Ende
+        assertTrue(cmds.last().startsWith("set prv.key "))
+        assertEquals(listOf("set tx 14", "set radio 869.618,62.5,8,8"), cmds.takeLast(3).dropLast(1))
+    }
+
+    @Test fun diffSkipDoesNotDropAllowReadOnlyOrSecrets() {
+        // Start-Scan kennt weder allow.read.only noch guest.password/prv.key -> diese Befehle werden immer gesendet
+        val cmds = MeshCoreBackup.parse(fullJson).commands(true, true)
+        val (toSend, skipped) = MeshCoreBackup.withoutUnchanged(cmds, mapOf("name" to "Rep", "repeat" to "on", "lat" to "52.1", "lon" to "10.5"))
+        assertEquals(4, skipped)
+        assertTrue("set allow.read.only on" in toSend)
+        assertTrue("set guest.password secret" in toSend)
+        assertTrue(toSend.last().startsWith("set prv.key "))
+    }
+
+    @Test fun unsupportedAllowReadOnlyIsSkippedNotRejected() {
+        val c = "set allow.read.only on"
+        assertEquals(MeshCoreBackup.Outcome.OK, MeshCoreBackup.classifyRestoreReply(c, true, true, null))
+        assertEquals(MeshCoreBackup.Outcome.SKIPPED_UNSUPPORTED, MeshCoreBackup.classifyRestoreReply(c, true, false, "unknown command"))
+        assertEquals(MeshCoreBackup.Outcome.SKIPPED_UNSUPPORTED, MeshCoreBackup.classifyRestoreReply(c, true, false, "Unknown config: allow.read.only"))
+        // echte Ablehnung anderer Befehle bleibt Fehler; ausbleibende Antwort ist getrennt erfasst
+        assertEquals(MeshCoreBackup.Outcome.REJECTED, MeshCoreBackup.classifyRestoreReply("set tx 99", true, false, "unknown command"))
+        assertEquals(MeshCoreBackup.Outcome.REJECTED, MeshCoreBackup.classifyRestoreReply(c, true, false, "Err - bad value"))
+        assertEquals(MeshCoreBackup.Outcome.NO_ANSWER, MeshCoreBackup.classifyRestoreReply(c, false, false, null))
+    }
+
+    @Test fun allowReadOnlyOnlyExportedWhenDeviceAnswers() {
+        val d = MeshCoreBackup.VARS.associateBy { it.key }.getValue("allow.read.only")
+        assertEquals(true, MeshCoreBackup.replyToJson(d, "on"))
+        assertNull(MeshCoreBackup.replyToJson(d, "unknown command"))
+    }
+
     @Test fun aclExportAndImport() {
         val pk = "ab".repeat(32)
         val acl = MeshCoreBackup.parseAcl(listOf("ACL:", "03 $pk", "00 ${"cd".repeat(32)}", "garbage"))

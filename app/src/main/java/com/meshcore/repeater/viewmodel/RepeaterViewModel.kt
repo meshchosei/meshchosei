@@ -1359,19 +1359,52 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             val failed = mutableListOf<String>()
             // Verspätete Antworten eines vorangegangenen Polls/Scans abklingen lassen, damit sie nicht den ersten Befehl ("set name") stören
             delay(if (_remoteAdminSession.value.targetRepeater != null) 1500L else 400L)
-            for ((i, c) in cmds.withIndex()) {
-                if (!isLinkUp()) { failed += cmds.drop(i).map { it.substringAfter(' ').substringBefore(' ') }; break }
-                val label = c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')
-                _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
-                _readProgress.value = (i + 1) to cmds.size
-                // Ein Tag für beide Versuche; Retry nur bei Timeout (null), nie bei echter Fehlerantwort (value == null)
+            // Aufwärm-Abfrage ("ver", harmlos): verwirft Reste früherer Antworten und weckt die Verbindung, damit der erste
+            // echte Befehl nicht verloren geht. Durch den Diff-Abgleich ist das nicht mehr zwingend "set name", sondern z. B.
+            // "set allow.read.only" – genau dieser Befehl blieb beim ersten Restore (Issue #2) unbeantwortet.
+            if (cmds.isNotEmpty()) {
+                _activeReadStatusText.value = tr("Backup wird installiert: {0}…", "ver")
+                if (runQuery(RepeaterProtocol.CMD_VER, isAuto = true) == null && isLinkUp()) runQuery(RepeaterProtocol.CMD_VER, isAuto = true)
+                delay(300L)
+            }
+            val skippedUnsupported = mutableListOf<String>()
+            suspend fun send(c: String): MeshCoreBackup.Outcome {
                 val tag = newRetryTag()
                 val r = MeshCoreBackup.sendWithRetry(c) { attempt ->
                     if (attempt > 0 && !isLinkUp()) null
                     else runQuery(c, isAuto = true, timeoutMs = queryTimeoutMs() + MeshCoreBackup.restoreExtraTimeoutMs(c), fixedTag = tag)
                 }
-                if (r?.value == null) failed += label.trim()
+                return MeshCoreBackup.classifyRestoreReply(c, r != null, r?.value != null, r?.error)
             }
+            val noAnswer = mutableListOf<Int>()
+            for ((i, c) in cmds.withIndex()) {
+                if (!isLinkUp()) { failed += cmds.drop(i).map { it.substringAfter(' ').substringBefore(' ') }; break }
+                val label = c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')
+                _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
+                _readProgress.value = (i + 1) to cmds.size
+                when (send(c)) {
+                    MeshCoreBackup.Outcome.OK -> {}
+                    MeshCoreBackup.Outcome.SKIPPED_UNSUPPORTED -> skippedUnsupported += label.trim()
+                    MeshCoreBackup.Outcome.REJECTED -> failed += label.trim()
+                    MeshCoreBackup.Outcome.NO_ANSWER -> noAnswer += i
+                }
+            }
+            // Zweiter Durchgang für unbeantwortete (nicht abgelehnte) Befehle, nach kurzer Pause; unsichere Befehle (z. B. prv.key) nie
+            if (noAnswer.isNotEmpty() && isLinkUp()) {
+                delay(1000L)
+                for (i in noAnswer) {
+                    val c = cmds[i]
+                    val label = (c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')).trim()
+                    if (!isLinkUp() || !ManualCliRetry.isRetrySafe(c)) { failed += label; continue }
+                    _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
+                    when (send(c)) {
+                        MeshCoreBackup.Outcome.OK -> {}
+                        MeshCoreBackup.Outcome.SKIPPED_UNSUPPORTED -> skippedUnsupported += label
+                        else -> failed += label
+                    }
+                }
+            }
+            if (skippedUnsupported.isNotEmpty()) notifyUser(tr("Von dieser Firmware nicht unterstützt, übersprungen: {0}", skippedUnsupported.joinToString(", ")))
             _hasCompletedInitialRead.value = false
             notifyUser(if (failed.isEmpty()) tr("Backup installiert ({0} Befehle). Funk-/Key-Änderungen ggf. erst nach Neustart aktiv – danach mit ↻ neu einlesen.", cmds.size)
                        else tr("Backup installiert, {0} von {1} abgelehnt/ohne Antwort: {2}", failed.size, cmds.size, failed.take(6).joinToString(", ") + if (failed.size > 6) " …" else ""))

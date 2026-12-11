@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEB_NAME: meshchosei_2.0.2_arm64.deb
-  RELEASE_TAG: v2.0.2
+  DEB_NAME: meshchosei_2.0.3_arm64.deb
+  RELEASE_TAG: v2.0.3
   # Kein Android-SDK auf dem ARM64-Runner: nur den Desktop-Build konfigurieren
   MESHCHOSEI_DESKTOP_ONLY: "1"
 
@@ -69,7 +69,7 @@ jobs:
           name: meshchosei-arm64-deb
           path: ${{ env.DEB_NAME }}
 
-      - name: An Release v2.0.2 anhängen
+      - name: An Release v2.0.3 anhängen
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$RELEASE_TAG" "$DEB_NAME" --clobber
