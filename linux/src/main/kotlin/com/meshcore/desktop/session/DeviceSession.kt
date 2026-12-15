@@ -9,6 +9,8 @@ import com.meshcore.desktop.transport.TransportKind
 import com.meshcore.desktop.transport.TransportListener
 import com.meshcore.repeater.model.CompanionConfigChange
 import com.meshcore.repeater.model.CompanionConfigRules
+import com.meshcore.repeater.model.CompanionMessageRules
+import com.meshcore.repeater.model.CompanionSendRules
 import com.meshcore.repeater.model.CompanionNodeInfo
 import com.meshcore.repeater.model.CompanionWriteResult
 import com.meshcore.repeater.model.LiveRepeater
@@ -78,6 +80,8 @@ class DeviceSession(
     private var loginResult: CompletableDeferred<Boolean>? = null
     private var loginTimeoutMs = 0L
     private var syncInFlightSinceMs = 0L
+    private var backlogRequested = false
+    private var drainingBacklog = false
 
     private class PendingQuery(
         val command: String,
@@ -114,7 +118,7 @@ class DeviceSession(
             _state.value = SessionState(lastError = msg)
             return _state.value
         }
-        synchronized(lock) { transport = t; directReplySeen = false; deviceQuerySent = false; channelsRequested = false }
+        synchronized(lock) { transport = t; directReplySeen = false; deviceQuerySent = false; channelsRequested = false; backlogRequested = false; drainingBacklog = false }
         _state.update { it.copy(connecting = true, connected = true) }
         log(LogEntry.Direction.SYSTEM, "Verbunden: ${t.label}")
         t.info.takeIf { it.isNotEmpty() }?.let { log(LogEntry.Direction.SYSTEM, it) }
@@ -293,8 +297,13 @@ class DeviceSession(
                 log(LogEntry.Direction.IN, "[Companion] ${_state.value.contacts.size} Kontakte")
                 contactsDone?.complete(Unit)
                 if (!deviceQuerySent) { deviceQuerySent = true; sendFrame(RepeaterProtocol.buildDeviceQueryFrame()) }
+                // Einmal je Verbindung: Nachrichten abholen, die schon vor dem Verbinden im Companion lagen
+                if (!backlogRequested) { backlogRequested = true; drainingBacklog = true; requestNextMessage(false) }
             }
-            RepeaterProtocol.PACKET_SENT -> if (_state.value.loggingIn && data.size >= 10) {
+            RepeaterProtocol.PACKET_SENT -> if (awaitingSent) {
+                awaitingSent = false
+                companionAck?.complete(null)
+            } else if (_state.value.loggingIn && data.size >= 10) {
                 val est = RepeaterProtocol.getLe32(data, 6)
                 loginTimeoutMs = (est + 4000L).coerceIn(loginMinTimeoutMs, maxOf(loginMinTimeoutMs, LOGIN_MAX_MS))
                 log(LogEntry.Direction.IN, "[Login] vom Companion gesendet (${if (data[1].toInt() != 0) "Flood" else "Direct"}), geschätzt $est ms – warte bis ${loginTimeoutMs / 1000} s auf Antwort")
@@ -306,7 +315,7 @@ class DeviceSession(
                 if (forTarget) loginResult?.complete(data[0] == RepeaterProtocol.PUSH_LOGIN_SUCCESS)
             }
             RepeaterProtocol.PUSH_MSG_WAITING -> { log(LogEntry.Direction.IN, CompanionPushDecoder.describe(data)!!); requestNextMessage(true) }
-            RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> syncInFlightSinceMs = 0L
+            RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> { syncInFlightSinceMs = 0L; drainingBacklog = false }
             RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { onContactMessage(data); RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, _) -> onRemoteText(p, txt) }; requestNextMessage(false) }
             RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { onContactMessage(data); RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> onRemoteText(p, txt) }; requestNextMessage(false) }
             CompanionProtocol.RESP_CHANNEL_MSG, CompanionProtocol.RESP_CHANNEL_MSG_V3 -> {
@@ -416,18 +425,22 @@ class DeviceSession(
     // ------------------------------------------------------------------ Companion: Einstellungen schreiben
 
     @Volatile private var companionAck: CompletableDeferred<Int?>? = null
+    /** true = der laufende Befehl wird mit RESP_CODE_SENT statt RESP_OK beantwortet (Direktnachricht). */
+    @Volatile private var awaitingSent = false
     @Volatile private var selfInfoReply: CompletableDeferred<Unit>? = null
     @Volatile private var selfInfoRefreshOnly = false
     private val companionCmdMutex = kotlinx.coroutines.sync.Mutex()
 
     /** Binärkommando senden und auf OK (null) bzw. ERR (Fehlercode) warten; null-Ergebnis bei Timeout = „keine Antwort“. */
-    private suspend fun companionCommand(frame: ByteArray, label: String, timeoutMs: Long = 4000L): String? = companionCmdMutex.withLock {
+    private suspend fun companionCommand(frame: ByteArray, label: String, timeoutMs: Long = 4000L, expectSent: Boolean = false): String? = companionCmdMutex.withLock {
         val ack = CompletableDeferred<Int?>()
         companionAck = ack
+        awaitingSent = expectSent
         log(LogEntry.Direction.OUT, "[Companion] $label")
         sendFrame(frame)
         val r = withTimeoutOrNull(timeoutMs) { ack.await() }
         companionAck = null
+        awaitingSent = false
         when {
             r == null && !ack.isCompleted -> "keine Antwort vom Companion"
             r == null -> null
@@ -535,6 +548,23 @@ class DeviceSession(
         return CompanionWriteResult(listOf("Advert" to companionCommand(CompanionProtocol.buildSendSelfAdvertFrame(flood), if (flood) "Advert senden (Flood)" else "Advert senden (Zero-Hop)")))
     }
 
+    override suspend fun sendCompanionMessage(target: CompanionSendRules.Target, text: String): CompanionWriteResult {
+        if (!_state.value.companionActive) return CompanionWriteResult("Kein Companion-Node verbunden")
+        val now = System.currentTimeMillis() / 1000L
+        val (to, err) = when (target) {
+            is CompanionSendRules.Target.Channel ->
+                target.name to companionCommand(CompanionProtocol.buildChannelTextFrame(target.index, text, now), "Kanalnachricht an ${target.name}")
+            is CompanionSendRules.Target.Direct -> {
+                // RESP_CODE_SENT käme auch auf den Login – beides gleichzeitig wäre nicht zuzuordnen
+                if (_state.value.loggingIn) return CompanionWriteResult("Login läuft gerade – bitte kurz warten.")
+                target.contact.name to companionCommand(CompanionProtocol.buildDirectTextFrame(target.contact.pubKey, text, now), "Direktnachricht an ${target.contact.name}", expectSent = true)
+            }
+            is CompanionSendRules.Target.Invalid -> return CompanionWriteResult(target.reason)
+        }
+        if (err == null) log(LogEntry.Direction.OUT, "[LoRa] $to: $text", LogEntry.Category.LORA)
+        return CompanionWriteResult(listOf("Nachricht" to err))
+    }
+
     private fun contactByHex(pubKeyHex: String): MeshContact? =
         _state.value.contacts.firstOrNull { it.pubKeyHex.equals(pubKeyHex.trim(), ignoreCase = true) }
 
@@ -559,6 +589,7 @@ class DeviceSession(
         val t = _state.value.target
         val fromTarget = t == null || t.pubKey.size < 6 || t.pubKey.copyOfRange(0, 6).contentEquals(prefix)
         val (tag, body) = CliReplyTag.split(txt)
+        if (!CompanionMessageRules.routeToCli(drainingBacklog, pending?.tag, txt)) return
         log(LogEntry.Direction.IN, "[${RepeaterProtocol.bytesToHex(prefix, 4)}${tag?.let { " #$it" } ?: ""}] $body", LogEntry.Category.CLI)
         if (!fromTarget) return
         val p = pending ?: return

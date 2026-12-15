@@ -160,7 +160,7 @@ class McpDispatcher(
         const val INSTRUCTIONS = "meshchōsei (Android) gibt Zugriff auf den am Smartphone per BLE oder USB gekoppelten " +
             "MeshCore/ZephCore-Companion-Node. Erst get_connection_status lesen. Lese-Tools: get_companion_config, " +
             "get_companion_contacts, get_companion_messages (vom Node entschlüsselte Kanal-/Direktnachrichten). " +
-            "Schreibende Tools (set_companion_config, send_companion_advert) sind nur verfügbar, wenn sie in der App " +
+            "Schreibende Tools (set_companion_config, send_companion_message, send_companion_advert) sind nur verfügbar, wenn sie in der App " +
             "freigegeben sind, und jede Ausführung muss auf dem Smartphone bestätigt werden – bis zu 90 s warten. " +
             "Funkprofil oder Sendeleistung nie ohne ausdrücklichen Wunsch ändern: Der Node hört danach ggf. das bisherige Mesh nicht mehr."
     }

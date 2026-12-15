@@ -4,6 +4,7 @@ import com.meshcore.repeater.model.CompanionConfigChange
 import com.meshcore.repeater.model.CompanionConfigRules
 import com.meshcore.repeater.model.CompanionMessage
 import com.meshcore.repeater.model.CompanionNodeInfo
+import com.meshcore.repeater.model.CompanionSendRules
 import com.meshcore.repeater.model.CompanionWriteResult
 import com.meshcore.repeater.model.MeshContact
 import com.meshcore.repeater.model.RadioParams
@@ -37,6 +38,8 @@ interface CompanionMcpBackend {
     suspend fun refreshContacts(): List<MeshContact>
     suspend fun setCompanionConfig(change: CompanionConfigChange): CompanionWriteResult
     suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult
+    /** Ziel und Text sind bereits mit [CompanionSendRules] geprüft. */
+    suspend fun sendCompanionMessage(target: CompanionSendRules.Target, text: String): CompanionWriteResult
 }
 
 /**
@@ -145,6 +148,34 @@ class CompanionMcpTools(private val backend: () -> CompanionMcpBackend?, private
                     .putOpt("sent_at", m.senderTimestamp.takeIf { it > 0 }?.let { isoSeconds(it) })
                     .put("text", m.body)
             })))
+        },
+        McpTool(
+            "send_companion_message",
+            "Sendet eine Textnachricht über den Companion-Node: in einen Kanal (\"channel\", z. B. \"#test\") oder als Direktnachricht (\"recipient\"). Genau eines von beiden. Höchstens ${CompanionSendRules.MAX_CHARS} Zeichen und einzeilig; zu lange Texte werden abgelehnt, nie gekürzt. Bestätigungspflichtig auf dem Smartphone.",
+            ToolAccess.WRITE,
+            McpTool.schema(props = JSONObject()
+                .put("text", JSONObject().put("type", "string").put("maxLength", CompanionSendRules.MAX_CHARS))
+                .put("channel", JSONObject().put("type", "string").put("description", "Kanalname wie auf dem Node (z. B. \"#test\") oder Kanal-Index"))
+                .put("recipient", JSONObject().put("type", "string").put("description", "Kontaktname oder Public-Key-Anfang (mind. 4 Hex-Zeichen)")),
+                required = listOf("text"))
+        ) { a ->
+            val b = backend() ?: return@McpTool noApp()
+            val s = b.snapshot()
+            if (!s.companionActive) return@McpTool noCompanion()
+            val text = a.opt("text") as? String ?: return@McpTool ToolResult.error("Parameter „text“ fehlt.")
+            val target = CompanionSendRules.resolve(a.optString("channel", ""), a.optString("recipient", ""), s.channelNames, s.contacts)
+            if (target is CompanionSendRules.Target.Invalid) return@McpTool ToolResult.error(target.reason)
+            CompanionSendRules.textProblem(text, target is CompanionSendRules.Target.Channel, s.info?.name)?.let { return@McpTool ToolResult.error(it) }
+            val to = when (target) {
+                is CompanionSendRules.Target.Channel -> "Kanal ${target.name}"
+                is CompanionSendRules.Target.Direct -> "${target.contact.name} (${target.contact.pubKeyHex.take(12)})"
+                is CompanionSendRules.Target.Invalid -> ""
+            }
+            guarded(McpWriteRequest("send_companion_message", "Nachricht an $to: „$text“")) {
+                val r = b.sendCompanionMessage(target, text)
+                if (r.ok) ToolResult(JSONObject().put("ok", true).put("to", to).put("note", "An den Companion-Node übergeben – keine Zustellbestätigung."))
+                else ToolResult.error(r.errors.joinToString("; "))
+            }
         },
         McpTool(
             "send_companion_advert",

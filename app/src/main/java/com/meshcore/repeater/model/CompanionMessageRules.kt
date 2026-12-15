@@ -1,5 +1,6 @@
 package com.meshcore.repeater.model
 
+import com.meshcore.repeater.service.CliReplyTag
 import com.meshcore.repeater.service.CompanionProtocol
 
 /**
@@ -12,6 +13,14 @@ object CompanionMessageRules {
 
     /** Kanalnachrichten immer; Direktnachrichten nur als Text – CLI-Antworten von Repeatern (txt_type 1) nicht. */
     fun shouldStore(m: CompanionMessage): Boolean = m.channel || m.txtType != CompanionProtocol.TXT_TYPE_CLI_DATA
+
+    /**
+     * Darf eine Direktnachricht an die Remote-CLI-Auswertung gehen? Während der beim Verbinden gepufferte Bestand
+     * abgeholt wird ([backlog]), nur die Antwort auf den gerade laufenden, getaggten Befehl – alte Repeater-Antworten
+     * dürfen nichts auslösen.
+     */
+    fun routeToCli(backlog: Boolean, pendingTag: String?, text: String): Boolean =
+        !backlog || (pendingTag != null && CliReplyTag.classify(text, pendingTag) == CliReplyTag.Match.CURRENT)
 
     fun append(list: List<CompanionMessage>, m: CompanionMessage, max: Int = MAX_MESSAGES): List<CompanionMessage> =
         if (!shouldStore(m)) list else (list + m).takeLast(max)

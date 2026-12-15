@@ -38,6 +38,16 @@ class CompanionCommandClient(
     @Volatile private var keyReply: CompletableDeferred<KeyExport>? = null
     @Volatile private var selfInfoReply: CompletableDeferred<Unit>? = null
 
+    @Volatile private var awaitingSent = false
+
+    /** RESP_CODE_SENT: true = gehört zu einer laufenden Direktnachricht (nicht zum Login). */
+    fun onSent(): Boolean {
+        if (!awaitingSent) return false
+        awaitingSent = false
+        ack?.complete(null)
+        return true
+    }
+
     /** Läuft gerade ein Befehl dieses Clients? (Dann gehört ein RESP_OK/RESP_ERR zu ihm.) */
     val busy: Boolean get() = ack != null || keyReply != null
 
@@ -54,9 +64,10 @@ class CompanionCommandClient(
     }
 
     /** Befehl senden und auf OK (→ null) bzw. ERR (→ Fehlertext) warten; Zeitüberschreitung = „keine Antwort“. */
-    suspend fun command(frame: ByteArray, label: String, waitMs: Long = timeoutMs): String? = mutex.withLock {
+    suspend fun command(frame: ByteArray, label: String, waitMs: Long = timeoutMs, expectSent: Boolean = false): String? = mutex.withLock {
         val d = CompletableDeferred<Int?>()
         ack = d
+        awaitingSent = expectSent
         log("> [Companion] $label")
         try {
             send(frame)
@@ -67,7 +78,7 @@ class CompanionCommandClient(
                 r == CODE_DISABLED -> "in dieser Firmware deaktiviert"
                 else -> "Fehler ${CompanionProtocol.errorName(r)} (Code $r)"
             }.also { log("[Companion] $label: ${it ?: "OK"}") }
-        } finally { ack = null }
+        } finally { ack = null; awaitingSent = false }
     }
 
     /** SELF_INFO neu anfordern (APP_START) und kurz darauf warten. */

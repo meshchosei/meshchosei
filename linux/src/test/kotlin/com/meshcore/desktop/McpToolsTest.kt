@@ -29,7 +29,7 @@ class McpToolsTest {
         val t = tools(FakeBackend())
         val read = setOf("list_ports", "get_connection_status", "get_repeater_config", "get_companion_info", "get_neighbors", "get_logs", "export_backup_json",
             "get_companion_config", "get_companion_contacts", "get_companion_messages")
-        val write = setOf("connect_device", "login_repeater", "set_repeater_param", "send_advert", "reboot_device", "set_companion_config")
+        val write = setOf("connect_device", "login_repeater", "set_repeater_param", "send_advert", "reboot_device", "set_companion_config", "send_companion_message")
         assertEquals(read + write, t.tools.map { it.name }.toSet())
         t.tools.forEach { assertEquals(it.name, if (it.name in read) ToolAccess.READ else ToolAccess.WRITE, it.access) }
         t.tools.forEach { assertEquals("object", it.inputSchema.getString("type")) }
@@ -164,7 +164,7 @@ class McpToolsTest {
         assertEquals("meshchosei", init.getJSONObject("result").getJSONObject("serverInfo").getString("name"))
         assertNull(rpc(d, """{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
         val list = JSONObject(rpc(d, """{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""))
-        assertEquals(16, list.getJSONObject("result").getJSONArray("tools").length())   // 12 + 4 Companion-Werkzeuge
+        assertEquals(17, list.getJSONObject("result").getJSONArray("tools").length())   // 12 + 5 Companion-Werkzeuge
         val tool = list.getJSONObject("result").getJSONArray("tools").getJSONObject(0)
         assertTrue(tool.has("inputSchema"))
         assertTrue(tool.getJSONObject("annotations").has("readOnlyHint"))

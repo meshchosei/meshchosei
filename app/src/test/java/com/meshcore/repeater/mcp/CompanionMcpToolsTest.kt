@@ -103,6 +103,22 @@ class CompanionMcpToolsTest {
         assertEquals(0, obj(call("get_companion_messages", """{"channel":1}""")).getJSONArray("messages").length())
     }
 
+    @Test fun messagesAreGuardedAndLengthChecked() {
+        val ok = """{"text":"Hallo","channel":"Harz"}"""
+        assertTrue(call("send_companion_message", ok).denied)
+        writes = true
+        assertTrue(call("send_companion_message", """{"text":"${"x".repeat(121)}","channel":"Harz"}""").isError)
+        assertTrue(call("send_companion_message", """{"text":"Hallo"}""").isError)
+        assertTrue(prompts.isEmpty())
+        assertFalse(call("send_companion_message", ok).isError)
+        assertFalse(call("send_companion_message", """{"text":"Hi","recipient":"Anna"}""").isError)
+        assertEquals(listOf("Hallo", "Hi"), backend.messagesSent.map { it.second })
+        assertTrue(prompts[0].summary.contains("Harz") && prompts[0].summary.contains("Hallo"))
+        answer = false
+        assertTrue(call("send_companion_message", ok).denied)
+        assertEquals(2, backend.messagesSent.size)
+    }
+
     @Test fun advertIsAWriteTool() {
         assertTrue(call("send_companion_advert").denied)
         writes = true

@@ -418,7 +418,7 @@ fun AiBridgeScreen(app: AppController) {
                 }
                 Gap(10)
                 HintText(when (policy) {
-                    WritePolicy.READ_ONLY -> tr("Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device und set_companion_config werden abgelehnt.")
+                    WritePolicy.READ_ONLY -> tr("Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device, set_companion_config und send_companion_message werden abgelehnt.")
                     WritePolicy.CONFIRM -> tr("Jede steuernde Aktion erscheint hier als Rückfrage und läuft erst nach deinem OK (Zeitlimit 90 s).")
                     WritePolicy.ALLOW -> tr("Normale Aktionen laufen ohne Rückfrage. Kritische (Funkparameter, Sendeleistung, Weiterleitung, Neustart) brauchen trotzdem immer dein OK.")
                 })

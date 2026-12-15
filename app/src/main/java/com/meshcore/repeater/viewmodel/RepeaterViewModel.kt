@@ -247,6 +247,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     private var remoteMisses = 0
     private var countedRemoteTxMs = 0L
     private var syncInFlightSinceMs = 0L
+    private var backlogRequested = false
+    private var drainingBacklog = false
     @Volatile private var usbArrowRepliesSeen = false
     /** Jede gültige (validierte oder Fehler-)Antwort des Repeaters über USB = Lebenszeichen für den USB-Timeout. */
     @Volatile private var usbReplySeen = false
@@ -314,7 +316,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _connectionState.collect { if (it is ConnectionState.Disconnected) {
                 _companionInfo.value = null; companionHandshake.reset(); lastCompanionCmd = null; companionClockSent = false
-                _companionPosition.value = null; _companionBatteryMv.value = null; _channelNames.value = emptyMap(); _companionMessages.value = emptyList(); companionExtrasRequested = false
+                _companionPosition.value = null; _companionBatteryMv.value = null; _channelNames.value = emptyMap(); _companionMessages.value = emptyList(); companionExtrasRequested = false; backlogRequested = false; drainingBacklog = false
             } }
         }
     }
@@ -624,7 +626,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             repeater = repeater, repeaterAbsent = repeaterAbsent,
             messages = synchronized(recentMessages) { recentMessages.toList() },
             cliLog = _terminalLogs.value.map { DebugReportBuilder.LogLine(it.text, it.isOutgoing) },
-            systemLog = _systemLogs.value.map { DebugReportBuilder.LogLine(it.text, it.isOutgoing) },
+            // Nachrichteninhalte gehören nicht in den Debug-Bericht (wie Desktop)
+            systemLog = _systemLogs.value.filterNot { it.text.startsWith("< [LoRa] ") || it.text.startsWith("> [LoRa] ") }.map { DebugReportBuilder.LogLine(it.text, it.isOutgoing) },
             knownSecrets = knownSecrets()
         )
         return DebugReportBuilder.build(input)
@@ -906,7 +909,16 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         sendCompanionBytes(RepeaterProtocol.buildSyncNextMessageFrame())
     }
 
+    /** Einmal je Verbindung: Nachrichten abholen, die schon vor dem Verbinden im Companion lagen. */
+    private fun requestBacklog() {
+        if (backlogRequested) return
+        backlogRequested = true
+        drainingBacklog = true
+        requestNextMessage(fromPush = false)
+    }
+
     private fun handleRemoteMessage(prefix: ByteArray, txt: String, meta: String) {
+        if (!CompanionMessageRules.routeToCli(drainingBacklog, activeQueryTag, txt)) return
         val target = _remoteAdminSession.value.targetRepeater
         val fromTarget = target == null || target.pubKey.size < 6 || target.pubKey.copyOfRange(0, 6).contentEquals(prefix)
         val (tag, body) = CliReplyTag.split(txt)
@@ -1876,7 +1888,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             }
             // RESP_CODE_SENT: [0x06][flood][tag(4)][est_timeout_ms(4, LE)] – nur "unterwegs", KEIN Login-Erfolg
             RepeaterProtocol.PACKET_SENT -> {
-                if (_remoteAdminSession.value.isLoggingIn) {
+                if (!companionCmd.onSent() && _remoteAdminSession.value.isLoggingIn) {
                     val est = if (data.size >= 10) ((data[6].toLong() and 0xFF) or ((data[7].toLong() and 0xFF) shl 8) or ((data[8].toLong() and 0xFF) shl 16) or ((data[9].toLong() and 0xFF) shl 24)) else 0L
                     val timeout = (est + LOGIN_TIMEOUT_BUFFER_MS).coerceIn(LOGIN_DEFAULT_TIMEOUT_MS, LOGIN_MAX_TIMEOUT_MS)
                     _remoteAdminSession.value = _remoteAdminSession.value.copy(sessionStatus = "Login unterwegs…")
@@ -1885,11 +1897,11 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             }
             RepeaterProtocol.PACKET_CONTACT_START -> { companionHandshake.onContactFrame(System.currentTimeMillis());  _deviceCapabilities.value = _deviceCapabilities.value.copy(isCompanion = true, detectionComplete = true); _isRefreshingContacts.value = true; _meshContacts.value = emptyList() }
             RepeaterProtocol.PACKET_CONTACT -> companionHandshake.onContactFrame(System.currentTimeMillis()).let { RepeaterProtocol.parseContactFrame(data) }?.let { LiveScanRules.keepLearnedName(it, learnedNames[it.pubKeyHex.lowercase()]) }?.let { ct -> val l = _meshContacts.value.toMutableList(); val i = l.indexOfFirst { it.pubKeyHex == ct.pubKeyHex }; if (i >= 0) l[i] = ct else l.add(ct); _meshContacts.value = l.sortedWith(compareByDescending<MeshContact> { it.isRepeater }.thenBy { it.name }) }
-            RepeaterProtocol.PACKET_CONTACT_END -> { _isRefreshingContacts.value = false; companionHandshake.onContactsEnd(); maybeSendDeviceQuery() }
+            RepeaterProtocol.PACKET_CONTACT_END -> { _isRefreshingContacts.value = false; companionHandshake.onContactsEnd(); maybeSendDeviceQuery(); requestBacklog() }
             CompanionProtocol.PUSH_CODE_CONTROL_DATA -> onControlData(data)
             // Remote-CLI-Antworten landen in der Offline-Queue des Companions -> per CMD_SYNC_NEXT_MESSAGE abholen
             RepeaterProtocol.PUSH_MSG_WAITING -> requestNextMessage(fromPush = true)
-            RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> syncInFlightSinceMs = 0L
+            RepeaterProtocol.PACKET_NO_MORE_MESSAGES -> { syncInFlightSinceMs = 0L; drainingBacklog = false }
             RepeaterProtocol.PACKET_CONTACT_MSG_V3 -> { storeCompanionMessage(data); RepeaterProtocol.parseContactMsgV3(data)?.let { (p, txt, snr) -> handleRemoteMessage(p, txt, " | SNR ${"%.1f".format(snr)}") }; requestNextMessage(fromPush = false) }
             RepeaterProtocol.PACKET_CONTACT_MSG_V2 -> { storeCompanionMessage(data); RepeaterProtocol.parseContactMsgV2(data)?.let { (p, txt) -> handleRemoteMessage(p, txt, "") }; requestNextMessage(fromPush = false) }
             // v2.0: Kanal-Nachrichten entschlüsselt speichern, dann Queue weiter leeren
@@ -2402,6 +2414,24 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         if (!companionLinkUp()) CompanionWriteResult(tr("Kein Companion-Node verbunden")) else companionCmd.apply(change)
     }
 
+    /** Kanal- oder Direktnachricht senden (MCP `send_companion_message`). */
+    private suspend fun writeCompanionMessage(target: com.meshcore.repeater.model.CompanionSendRules.Target, text: String): CompanionWriteResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+        if (!companionLinkUp()) return@withContext CompanionWriteResult(tr("Kein Companion-Node verbunden"))
+        val now = System.currentTimeMillis() / 1000L
+        val (to, err) = when (target) {
+            is com.meshcore.repeater.model.CompanionSendRules.Target.Channel ->
+                target.name to companionCmd.command(CompanionProtocol.buildChannelTextFrame(target.index, text, now), "Kanalnachricht an ${target.name}")
+            is com.meshcore.repeater.model.CompanionSendRules.Target.Direct -> {
+                // RESP_CODE_SENT käme auch auf den Login – beides gleichzeitig wäre nicht zuzuordnen
+                if (_remoteAdminSession.value.isLoggingIn) return@withContext CompanionWriteResult("Login läuft gerade – bitte kurz warten.")
+                target.contact.name to companionCmd.command(CompanionProtocol.buildDirectTextFrame(target.contact.pubKey, text, now), "Direktnachricht an ${target.contact.name}", expectSent = true)
+            }
+            is com.meshcore.repeater.model.CompanionSendRules.Target.Invalid -> return@withContext CompanionWriteResult(target.reason)
+        }
+        if (err == null) logTerminal("> [LoRa] $to: $text", true, systemOnly = true)
+        CompanionWriteResult(listOf("Nachricht" to err))
+    }
+
     /** Für die Oberfläche: Änderung schreiben, Ergebnis als Snackbar melden. [busyKey] sperrt den Speichern-Button. */
     fun applyCompanionConfig(change: CompanionConfigChange, busyKey: String) {
         if (!tryMarkBusy(busyKey)) return
@@ -2492,6 +2522,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         override suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
             if (!companionLinkUp()) CompanionWriteResult(tr("Kein Companion-Node verbunden")) else companionCmd.sendAdvert(flood)
         }
+        override suspend fun sendCompanionMessage(target: com.meshcore.repeater.model.CompanionSendRules.Target, text: String): CompanionWriteResult = writeCompanionMessage(target, text)
     }
 
     init {

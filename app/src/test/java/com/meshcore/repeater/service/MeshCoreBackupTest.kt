@@ -247,7 +247,8 @@ class MeshCoreBackupTest {
         val arr = org.json.JSONObject(json).getJSONArray("acl")
         assertEquals(1, arr.length())
         assertEquals(pk, arr.getJSONObject(0).getString("pubkey"))
-        assertEquals(3, arr.getJSONObject(0).getInt("permissions"))
+        assertEquals(3, arr.getJSONObject(0).getInt("perms"))
+        assertFalse(arr.getJSONObject(0).has("permissions"))
         assertFalse(MeshCoreBackup.buildJson(linkedMapOf<String, Any>("name" to "R"), null, null, null).contains("\"acl\""))
 
         val plan = MeshCoreBackup.parse(json)
@@ -255,5 +256,19 @@ class MeshCoreBackupTest {
         assertTrue("setperm $pk 3" in plan.commands(false, false))
         // "acl" auf oberster Ebene ist kein Variablen-Abschnitt
         assertTrue(MeshCoreBackup.parse("""{"name":"R","acl":[{"pubkey":"$pk","permissions":"2"}]}""").acl.single().permissions == 2)
+    }
+
+    @Test fun aclImportAcceptsPermsAndLegacyPermissions() {
+        val pk = "ab".repeat(32)
+        fun import(fields: String) = MeshCoreBackup.parse("""{"vars":{"name":"R"},"acl":[{"pubkey":"$pk",$fields}]}""")
+
+        for (key in listOf("perms", "permissions")) {
+            val plan = import("\"$key\":2")
+            assertEquals(key, listOf(MeshCoreBackup.AclEntry(pk, 2)), plan.acl)
+            assertTrue(key, "setperm $pk 2" in plan.commands(false, false))
+        }
+        // beide vorhanden: "perms" gewinnt, unabhängig von der Reihenfolge
+        assertEquals(2, import("\"perms\":2,\"permissions\":3").acl.single().permissions)
+        assertEquals(2, import("\"permissions\":3,\"perms\":2").acl.single().permissions)
     }
 }

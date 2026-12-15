@@ -112,6 +112,8 @@ interface MeshBackend {
     suspend fun setCompanionConfig(change: CompanionConfigChange): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
     /** Eigenes Advert des Companions senden (Flood oder Zero-Hop). */
     suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
+    /** Kanal- oder Direktnachricht senden; Ziel und Text sind bereits mit [CompanionSendRules] geprüft. */
+    suspend fun sendCompanionMessage(target: com.meshcore.repeater.model.CompanionSendRules.Target, text: String): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
     /** Pfad eines Kontakts zurücksetzen (nächste Nachricht per Flood). */
     suspend fun resetContactPath(pubKeyHex: String): CompanionWriteResult = CompanionWriteResult("nicht unterstützt")
     /** Kontakt im Companion löschen. */

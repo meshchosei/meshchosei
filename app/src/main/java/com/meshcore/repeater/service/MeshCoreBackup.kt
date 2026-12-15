@@ -76,14 +76,16 @@ object MeshCoreBackup {
         if (perm == 0) null else AclEntry(t[1].lowercase(), perm)
     }.distinctBy { it.pubkey }
 
-    private fun aclToJson(acl: List<AclEntry>) = JSONArray().also { a -> acl.forEach { a.put(JSONObject().put("pubkey", it.pubkey).put("permissions", it.permissions)) } }
+    /** "acl" schreiben wie config.meshcore.io: {"pubkey": "...", "perms": 2}. */
+    private fun aclToJson(acl: List<AclEntry>) = JSONArray().also { a -> acl.forEach { a.put(JSONObject().put("pubkey", it.pubkey).put("perms", it.permissions)) } }
 
-    /** "acl" lesen; akzeptiert pubkey/public_key/key und permissions/perms/perm/role (Zahl oder Zahl-String). */
+    /** "acl" lesen; akzeptiert pubkey/public_key/key und perms/permissions/perm/role (Zahl oder Zahl-String).
+     *  "perms" hat Vorrang; "permissions" schrieben ältere meshchōsei-Versionen (bis 2.0.4). */
     private fun parseAclJson(a: JSONArray?): List<AclEntry> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val key = listOf("pubkey", "public_key", "key").firstNotNullOfOrNull { k -> o.optString(k, "").trim().takeIf { it.isNotEmpty() } } ?: return@mapNotNull null
         if (!PUBKEY_HEX.matches(key) || key.length % 2 != 0) return@mapNotNull null
-        val perm = listOf("permissions", "perms", "perm", "role").firstNotNullOfOrNull { k ->
+        val perm = listOf("perms", "permissions", "perm", "role").firstNotNullOfOrNull { k ->
             if (!o.has(k) || o.isNull(k)) null else when (val v = o.get(k)) { is Number -> v.toInt(); is String -> v.trim().toIntOrNull(); else -> null }
         } ?: return@mapNotNull null
         if (perm !in 1..255) null else AclEntry(key.lowercase(), perm)

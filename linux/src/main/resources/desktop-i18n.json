@@ -2474,10 +2474,10 @@
   "Doorgaan met flashen",
   "Continuer le flashage"
  ],
- "Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device und set_companion_config werden abgelehnt.": [
-  "The AI may only read. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device and set_companion_config are rejected.",
-  "De AI mag alleen lezen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device en set_companion_config worden geweigerd.",
-  "L’IA peut uniquement lire. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device et set_companion_config sont refusés."
+ "Die KI darf nur lesen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device, set_companion_config und send_companion_message werden abgelehnt.": [
+  "The AI may only read. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device, set_companion_config and send_companion_message are rejected.",
+  "De AI mag alleen lezen. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device, set_companion_config en send_companion_message worden geweigerd.",
+  "L’IA peut uniquement lire. connect_device, login_repeater, set_repeater_param, send_advert, reboot_device, set_companion_config et send_companion_message sont refusés."
  ],
  "Node-Konfiguration": [
   "Node configuration",

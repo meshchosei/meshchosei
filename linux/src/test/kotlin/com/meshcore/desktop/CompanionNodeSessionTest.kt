@@ -1,6 +1,7 @@
 package com.meshcore.desktop
 
 import com.meshcore.repeater.model.CompanionConfigChange
+import com.meshcore.repeater.model.CompanionSendRules
 import com.meshcore.desktop.session.DeviceSession
 import com.meshcore.desktop.session.LogEntry
 import com.meshcore.repeater.model.RadioParams
@@ -44,14 +45,14 @@ class FakeCompanionNode : Transport {
     private fun ok() = emit(byteArrayOf(0x00))
     private fun err(code: Int) = emit(byteArrayOf(0x01, code.toByte()))
 
-    fun queueMessages() {
+    fun queueMessages(push: Boolean = true) {
         // Kanal 0 „Public“: „Anna: Guten Morgen“, 3 Hops, SNR +6.5 dB
         queue += byteArrayOf(0x11, 26, 0, 0, 0, 3, 0) + le32(1_764_400_000L) + "Anna: Guten Morgen".toByteArray()
         // Direktnachricht (Text) vom Kontakt, direkt geroutet
         queue += byteArrayOf(0x10, 40, 0, 0) + contactKey.copyOf(6) + byteArrayOf(0xFF.toByte(), 0) + le32(1L) + "Hallo direkt".toByteArray()
         // CLI-Antwort eines Repeaters (txt_type 1) – kein Chat, wird nicht gespeichert
         queue += byteArrayOf(0x10, 40, 0, 0) + contactKey.copyOf(6) + byteArrayOf(0xFF.toByte(), 1) + le32(1L) + "> 869.618".toByteArray()
-        emit(byteArrayOf(0x83.toByte()))
+        if (push) emit(byteArrayOf(0x83.toByte()))
     }
 
     override fun sendFrame(payload: ByteArray) {
@@ -74,6 +75,8 @@ class FakeCompanionNode : Transport {
             0x26 -> { manualAdd = payload[1].toInt(); telemetry = payload[2].toInt(); ok() }
             0x3D -> { phm = payload[2].toInt(); ok() }
             0x07 -> ok()
+            0x03 -> if (payload[2].toInt() < 2) ok() else err(2)
+            0x02 -> emit(byteArrayOf(0x06, 1, 0, 0, 0, 0, 0x10, 0x27, 0, 0))
             0x25 -> { pin = le(payload, 1).toInt(); ok() }
             0x17 -> emit(if (exportEnabled) byteArrayOf(0x0E) + privateKey else byteArrayOf(0x0F))
             0x18 -> { pubByte = payload[1]; ok() }
@@ -131,6 +134,28 @@ class CompanionNodeSessionTest {
         assertFalse(s.logs(500).any { it.text.contains("5a5a5a") || it.text.contains("ZZZZ") })
         s.clearCompanionMessages()
         assertTrue(s.state.value.messages.isEmpty())
+        s.close()
+    }
+
+    @Test fun fetchesMessagesBufferedBeforeConnecting() = runBlocking {
+        val node = FakeCompanionNode()
+        node.queueMessages(push = false)
+        val s = connected(node)
+        waitFor { s.state.value.messages.size == 2 }
+        // Die alte CLI-Antwort aus dem Puffer löst nichts aus
+        assertFalse(s.logs(500).any { it.text.contains("869.618") && it.category == LogEntry.Category.CLI })
+        s.close()
+    }
+
+    @Test fun sendsChannelAndDirectMessages() = runBlocking {
+        val node = FakeCompanionNode()
+        val s = connected(node)
+        val contact = s.state.value.contacts.single()
+        assertTrue(s.sendCompanionMessage(CompanionSendRules.Target.Channel(1, "Hamburg"), "Moin").ok)
+        assertTrue(s.sendCompanionMessage(CompanionSendRules.Target.Direct(contact), "Moin direkt").ok)
+        assertFalse(s.sendCompanionMessage(CompanionSendRules.Target.Channel(5, "weg"), "Moin").ok)
+        assertEquals(1, node.sent.first { it[0].toInt() == 0x03 }[2].toInt())
+        assertTrue(node.sent.first { it[0].toInt() == 0x02 }.copyOfRange(7, 13).contentEquals(node.contactKey.copyOf(6)))
         s.close()
     }
 

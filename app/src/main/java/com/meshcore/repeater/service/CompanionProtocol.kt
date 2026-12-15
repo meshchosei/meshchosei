@@ -363,6 +363,27 @@ object CompanionProtocol {
         return ByteArray(PRV_KEY_SIZE) { i -> h.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
     }
 
+    // ---- Nachrichten senden (Formate wie MeshCore companion_radio/MyMesh.cpp) ----
+    const val CMD_SEND_CHANNEL_TXT_MSG = 0x03.toByte()
+
+    /** `[0x03][txt_type=0][Kanal-Index][Zeit(4)][Text]` → RESP_OK bzw. RESP_ERR. */
+    fun buildChannelTextFrame(channelIdx: Int, text: String, timestampSecs: Long): ByteArray {
+        val head = ByteArray(7)
+        head[0] = CMD_SEND_CHANNEL_TXT_MSG
+        head[2] = channelIdx.toByte()
+        RepeaterProtocol.putLe32(head, 3, timestampSecs)
+        return head + text.toByteArray(StandardCharsets.UTF_8)
+    }
+
+    /** `[0x02][txt_type=0][Versuch=0][Zeit(4)][Key-Präfix(6)][Text]` → RESP_SENT bzw. RESP_ERR. */
+    fun buildDirectTextFrame(pubKey: ByteArray, text: String, timestampSecs: Long): ByteArray {
+        require(pubKey.size >= 6) { "Public Key zu kurz" }
+        val head = ByteArray(7)
+        head[0] = RepeaterProtocol.CMD_SEND_TXT_MSG
+        RepeaterProtocol.putLe32(head, 3, timestampSecs)
+        return head + pubKey.copyOfRange(0, 6) + text.toByteArray(StandardCharsets.UTF_8)
+    }
+
     // ---- Vom Companion entschlüsselte Nachrichten (Antworten auf CMD_SYNC_NEXT_MESSAGE) ----
     const val RESP_CONTACT_MSG = 0x07.toByte()
     const val RESP_CHANNEL_MSG = 0x08.toByte()
@@ -436,6 +457,7 @@ object CompanionProtocol {
         null -> "—"
         0x01.toByte() -> "APP_START"
         0x02.toByte() -> "SEND_TXT_MSG"
+        CMD_SEND_CHANNEL_TXT_MSG -> "SEND_CHANNEL_TXT_MSG"
         0x04.toByte() -> "GET_CONTACTS"
         CMD_ADD_UPDATE_CONTACT -> "ADD_UPDATE_CONTACT"
         0x0A.toByte() -> "SYNC_NEXT_MESSAGE"

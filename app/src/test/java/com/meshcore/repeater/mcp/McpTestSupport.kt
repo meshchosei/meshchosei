@@ -19,6 +19,11 @@ class FakeCompanionBackend(var snap: CompanionSnapshot = defaultSnapshot()) : Co
         return CompanionWriteResult(listOfNotNull(change.name?.let { "Name" to null }, change.radio?.let { "Funkprofil" to null }, change.txPowerDbm?.let { "Sendeleistung" to null }))
     }
     override suspend fun sendCompanionAdvert(flood: Boolean): CompanionWriteResult { adverts += flood; return CompanionWriteResult(listOf("Advert" to null)) }
+    val messagesSent = mutableListOf<Pair<com.meshcore.repeater.model.CompanionSendRules.Target, String>>()
+    override suspend fun sendCompanionMessage(target: com.meshcore.repeater.model.CompanionSendRules.Target, text: String): CompanionWriteResult {
+        messagesSent += target to text
+        return CompanionWriteResult(listOf("Nachricht" to null))
+    }
 
     companion object {
         fun contact(name: String, type: Int, hex: String, outPathLen: Int = 0) =
