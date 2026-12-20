@@ -135,6 +135,10 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
     val msgNotConnected = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_not_connected)
     val msgUnsupported = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_unsupported)
     val msgFilterActive = androidx.compose.ui.res.stringResource(com.meshcore.repeater.R.string.menu_blocked_filter_active)
+    // Ab 1.19.1 ohne erkannten Filter: Ursache und nächsten Schritt nennen
+    val msgFilterMissing = if (com.meshcore.repeater.model.FirmwareVersion.parse(capabilities.firmwareVersion)?.isAtLeast(1, 19, 1) == true)
+        tr("Kein DMC-Filter in dieser Firmware erkannt. Bitte eine Firmware mit DMC-Filter installieren oder mit ↻ neu einlesen.")
+    else msgUnsupported
     val msgNodeConfig = tr("Bitte zuerst einen Companion-Node per BLE oder USB verbinden.")
     // Menü-Sperre NUR während des initialen Start-Scans (isReading setzt ausschließlich startInitialScan) – nie wegen manueller CLI-Befehle
     val navigationAllowed = com.meshcore.repeater.model.NavigationRules.navigationAllowed(
@@ -237,8 +241,8 @@ fun MainAppContent(viewModel: RepeaterViewModel) {
                     item == NavDrawerItem.CONNECTION || item == NavDrawerItem.ABOUT -> null
                     item == NavDrawerItem.NODE_CONFIG -> if (nodeConfigEnabled) null else msgNodeConfig
                     !navigationAllowed -> msgNotConnected
-                    item == NavDrawerItem.BLACKLIST && !capabilities.supportsBlacklist -> msgUnsupported
-                    item == NavDrawerItem.WHITELIST && !capabilities.supportsWhitelist -> msgUnsupported
+                    item == NavDrawerItem.BLACKLIST && !capabilities.supportsBlacklist -> msgFilterMissing
+                    item == NavDrawerItem.WHITELIST && !capabilities.supportsWhitelist -> msgFilterMissing
                     item == NavDrawerItem.MESH_CARE && !meshCareAvailable -> msgUnsupported
                     item == NavDrawerItem.BLACKLIST && !blacklistMenuEnabled -> msgFilterActive   // Whitelist läuft gerade
                     item == NavDrawerItem.WHITELIST && !whitelistMenuEnabled -> msgFilterActive   // Blacklist läuft gerade

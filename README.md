@@ -20,7 +20,7 @@
 - **Hardware & antenna:** board detection, antenna and cable-loss presets, ERP/EIRP calculator, power source (battery/USB/solar), status LEDs.
 - **Identity & location:** node name, owner info, coordinates on an OpenStreetMap map, admin/guest passwords, keys.
 - **Routing & adverts:** forwarding, path hash mode, loop detection, advert intervals, multi-ACKs and full **region management** (`region home/default/put/remove/allowf/denyf`).
-- **Packet filters:** blacklist (Dutch MeshCore filter) and whitelist for channels, path prefixes, senders, text, hops and packet age, with dry-run.
+- **Packet filters:** blacklist (Dutch MeshCore filter) and whitelist for channels, path prefixes, senders, text, hops and packet age, with dry-run. Repeater firmware from **1.19.1** with the DMC filter (e.g. `1.19.1-bw2`) uses the `dmc …` commands.
 - **CLI console** with a complete, translated command reference and automatic retry over LoRa.
 - **Backup & restore** of all settings, regions and filter lists as JSON; restore only sends what differs.
 - **Firmware / OTA update** for nRF52 boards via the integrated official **Nordic BLE DFU** library: pick a DFU `.zip`, send `start ota` to the connected repeater or scan for a device in DFU mode, confirm by slider and follow the four phases with percentage and transfer rate.
@@ -35,7 +35,7 @@
 |---|---|
 | **MeshCore** (repeater, companion) | full: CLI variables, regions, remote admin via companion |
 | **ZephCore** (repeater, companion) | full, plus packet filters (blacklist/whitelist) and LED control |
-| **Dutch MeshCore** (filter) | blacklist filter commands (DMC) |
+| **Dutch MeshCore** (filter) | DMC filter: `filter …`, or `dmc …` on repeater firmware from 1.19.1 (e.g. `1.19.1-bw2`) |
 | **jhuebert/MeshCore** (community fork) | CLI reference & autocomplete: rule-based packet filter, battery guard, power/RX duty cycle, Radio2, ham mode, MeshClock, fleet scripts, bot, LoRa/online OTA, MQTT observer |
 | **Sweden-Mesh LOU** (community fork) | CLI reference & autocomplete: auto-reply (`ar`), signed remote command (`rc`), signed pull OTA |
 
@@ -55,9 +55,15 @@ Build from source: JDK 17, Android SDK 34 – `./gradlew assembleDebug`.
 
 Android and desktop share one version number since **2.0**: `2.0` = major version, `2.x` (e.g. `2.1`) = new features, `2.0.x` (e.g. `2.0.1`) = bug fixes only. Each release on GitHub contains the Android APK and the Linux packages; both apps check `releases/latest` on start (offline: silently nothing) and only show a hint when a newer version exists.
 
-## Linux desktop (v2.0.5)
+### New in 2.0.6
 
-A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download** from the **[v2.0.5 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.5)**: `meshchosei_2.0.5_amd64.deb` (PC, x86_64) or `meshchosei_2.0.5_arm64.deb` (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS / Debian `arm64`). The `arm64` package is built automatically by CI on a native ARM64 runner (tests + `--selftest` of the packaged app, `.github/workflows/linux-arm64.yml`).
+- **`dmc` filter commands:** repeater firmware from 1.19.1 with the DMC filter is detected (`dmc ver`); filter pages, backup/restore, CLI help and suggestions then use `dmc …`. Older firmware keeps `filter …`.
+- **Desktop:** the CLI suggestions and help switch to `dmc …` as well.
+- **Clearer errors:** rejected filter commands state the cause and the next step; `Filter: error …` no longer counts as confirmation.
+
+## Linux desktop (v2.0.6)
+
+A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle module `:desktop`) that shares the protocol, parser, hardware database, backup and translation code with the Android app. **Download** from the **[v2.0.6 release](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.6)**: `meshchosei_2.0.6_amd64.deb` (PC, x86_64) or `meshchosei_2.0.6_arm64.deb` (Raspberry Pi 4/5 with 64-bit Raspberry Pi OS / Debian `arm64`). The `arm64` package is built automatically by CI on a native ARM64 runner (tests + `--selftest` of the packaged app, `.github/workflows/linux-arm64.yml`).
 
 - **Connection:** USB serial (`/dev/ttyUSB*`, `/dev/ttyACM*`, jSerialComm) to a repeater or companion, or **Bluetooth LE** (BlueZ/D-Bus, PIN pairing in the app). Remote admin of repeaters over LoRa via a companion.
 - **Repeater:** configuration, neighbours, CLI console with help, backup (JSON), clock, passwords, **position & map** (OpenStreetMap), **antenna & EIRP calculator** (EU/DE sub-band limits).
@@ -68,14 +74,14 @@ A landscape desktop app for Linux (Compose for Desktop, folder `linux/`, Gradle 
 ```bash
 ./gradlew :desktop:run                 # start (needs a full JDK with AWT, e.g. openjdk-21-jdk – not *-headless)
 ./gradlew :desktop:test                # unit tests (MCP tools, write guard, HTTP bridge, serial decoder)
-./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0.5_amd64.deb
+./gradlew :desktop:packageDeb          # -> linux/build/compose/binaries/main/deb/meshchosei_2.0.6_amd64.deb
 ```
 
 **Install** (Debian/Ubuntu, without `sudo`):
 
 ```bash
 su -                                   # root shell
-dpkg -i meshchosei_2.0.5_amd64.deb     # installs to /opt/meshchosei/
+dpkg -i meshchosei_2.0.6_amd64.deb     # installs to /opt/meshchosei/
 usermod -aG dialout <user>             # USB access to /dev/ttyUSB*, /dev/ttyACM*
 exit                                   # then log out and back in
 ```
@@ -113,7 +119,7 @@ Oberfläche in **Deutsch, Englisch, Niederländisch und Französisch**, umschalt
 | **Funk & Region** | LoRa-Parameter (Frequenz, Bandbreite, SF, CR), TX-Leistung und Duty-Cycle mit Länder-Presets und Compliance-Grenzen. |
 | **Identität & Standort** | Name, Besitzer-Info, Koordinaten auf OpenStreetMap-Karte, Admin-/Gast-Passwort, Schlüssel. |
 | **Routing & Adverts** | Weiterleitung, Pfad-Hash-Modus, Schleifen-Erkennung, Advert-Intervalle, Multi-ACKs sowie die komplette **Regionen-Verwaltung** (`region home/default/put/remove/allowf/denyf`). |
-| **Paket-Filter** | Blacklist (Dutch-MeshCore-Filter) und Whitelist: Kanäle, Pfad-Präfixe, Absender, Texte, Hops, Paketalter, Dry-Run. `filter RESET` ist durch Slide-to-Confirm geschützt. |
+| **Paket-Filter** | Blacklist (Dutch-MeshCore-Filter) und Whitelist: Kanäle, Pfad-Präfixe, Absender, Texte, Hops, Paketalter, Dry-Run. `filter RESET` ist durch Slide-to-Confirm geschützt. Repeater-Firmware ab **1.19.1** mit DMC-Filter (z. B. `1.19.1-bw2`) wird mit den `dmc …`-Befehlen bedient. |
 | **CLI-Konsole** | Freie Befehlseingabe mit vollständiger, übersetzter Befehlsübersicht; über LoRa ein automatischer Retry und klare Timeout-Meldung. |
 | **Backup & Wiederherstellung** | JSON-Backup aller Variablen, Regionen und Filterlisten; Wiederherstellung per Abgleich (nur Abweichungen werden gesendet). |
 | **Node-Konfiguration (2.0)** | Companion-Node: Name, Funkprofil mit Presets, Sendeleistung, Standort per Smartphone-GPS oder Karte, Pfad-Hash-Modus, Telemetrie teilen, Auto-Add, BLE-PIN, privaten Schlüssel importieren/exportieren sowie die vom Node entschlüsselten Kanal- und Direktnachrichten. |
@@ -126,6 +132,12 @@ Alle Änderungen gelten erst als gespeichert, wenn der Repeater sie **bestätigt
 
 Android und Desktop tragen seit **2.0** dieselbe Versionsnummer: `2.0` = Hauptversion, `2.x` (z. B. `2.1`) = neue Funktionen, `2.0.x` (z. B. `2.0.1`) = reine Fehlerkorrekturen. Jedes GitHub-Release enthält die Android-APK und die Linux-Pakete. Beide Apps prüfen beim Start `releases/latest` (offline: still nichts) und zeigen nur dann einen Hinweis, wenn eine neuere Version vorliegt.
 
+### Neu in 2.0.6
+
+- **`dmc`-Filterbefehle:** Repeater-Firmware ab 1.19.1 mit DMC-Filter wird erkannt (`dmc ver`); Filter-Seiten, Backup/Wiederherstellung, CLI-Hilfe und Vorschläge verwenden dann `dmc …`. Ältere Firmware bekommt weiter `filter …`.
+- **Desktop:** CLI-Vorschläge und Befehls-Hilfe wechseln ebenfalls auf `dmc …`.
+- **Klare Fehlermeldungen:** Abgelehnte Filter-Befehle nennen Ursache und nächsten Schritt; `Filter: error …` gilt nicht mehr als Bestätigung.
+
 ---
 
 ## Unterstützte Firmwares
@@ -134,7 +146,7 @@ Android und Desktop tragen seit **2.0** dieselbe Versionsnummer: `2.0` = Hauptve
 |---|---|
 | **MeshCore** (Repeater, Companion) | vollständig: CLI-Variablen, Regionen, Remote-Admin über Companion |
 | **ZephCore** (Repeater, Companion) | vollständig, zusätzlich Paket-Filter (Blacklist/Whitelist) und LED-Steuerung |
-| **Dutch MeshCore** (Filter) | Blacklist-Filterbefehle (DMC) |
+| **Dutch MeshCore** (Filter) | DMC-Filter: `filter …`, ab Repeater-Firmware 1.19.1 (z. B. `1.19.1-bw2`) `dmc …` |
 | **jhuebert/MeshCore** (Community-Fork) | CLI-Hilfe & Autovervollständigung: regelbasierter Paket-Filter, Akku-Schutz, Power/RX-Duty-Cycle, Radio2, Ham-Modus, MeshClock, Fleet-Skripte, Bot, LoRa-/Online-OTA, MQTT-Observer |
 | **Sweden-Mesh LOU** (Community-Fork) | CLI-Hilfe & Autovervollständigung: Auto-Reply (`ar`), signierte Fernbefehle (`rc`), signierter Pull-OTA |
 
@@ -181,9 +193,9 @@ Voraussetzungen: JDK 17, Android SDK 34 (minSdk 26 / Android 8.0).
 Weitere Dokumente: [`ROADMAP.md`](ROADMAP.md) (Versionen), [`STYLE_GUIDE.md`](STYLE_GUIDE.md) (Design- und Protokollregeln), [`PRIVACY.md`](PRIVACY.md) (Datenschutz).
 
 <a id="linux-desktop"></a>
-## Linux-Desktop (v2.0.5)
+## Linux-Desktop (v2.0.6)
 
-**Download** im **[Release v2.0.5](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.5)**: `meshchosei_2.0.5_amd64.deb` (PC, x86_64) oder `meshchosei_2.0.5_arm64.deb` (Raspberry Pi 4/5 mit 64-Bit-Raspberry-Pi-OS / Debian `arm64`). Das `arm64`-Paket baut die CI automatisch auf einem nativen ARM64-Runner (Tests + `--selftest` des fertigen Pakets, `.github/workflows/linux-arm64.yml`).
+**Download** im **[Release v2.0.6](https://github.com/meshchosei/meshchosei/releases/tag/v2.0.6)**: `meshchosei_2.0.6_amd64.deb` (PC, x86_64) oder `meshchosei_2.0.6_arm64.deb` (Raspberry Pi 4/5 mit 64-Bit-Raspberry-Pi-OS / Debian `arm64`). Das `arm64`-Paket baut die CI automatisch auf einem nativen ARM64-Runner (Tests + `--selftest` des fertigen Pakets, `.github/workflows/linux-arm64.yml`).
 
 **Funktionen:**
 - **Verbindung:** USB-Seriell (`/dev/ttyUSB*`, `/dev/ttyACM*`) zu Repeater oder Companion, oder **Bluetooth LE** (BlueZ, PIN-Kopplung in der App). Remote-Admin von Repeatern über LoRa per Companion.
@@ -201,14 +213,14 @@ Eigenständige Desktop-App im Querformat (Compose for Desktop) im Ordner `linux/
 ./gradlew :desktop:runDistributable    # Alternative: startet das gebündelte Runtime-Image (läuft auch mit headless-JDK)
 ./gradlew :desktop:test                # Unit-Tests: MCP-Tools, Schreibschutz, HTTP-Brücke, Seriell-Decoder
 ./gradlew :desktop:createDistributable # lauffähiges Bundle: linux/build/compose/binaries/main/app/meshchosei/bin/meshchosei
-./gradlew :desktop:packageDeb          # Paket: linux/build/compose/binaries/main/deb/meshchosei_2.0.5_amd64.deb
+./gradlew :desktop:packageDeb          # Paket: linux/build/compose/binaries/main/deb/meshchosei_2.0.6_amd64.deb
 ```
 
 ### Installation (Debian-Paket, ohne `sudo`)
 
 ```bash
 su -                                            # Root-Shell (Root-Passwort)
-dpkg -i /pfad/zu/meshchosei_2.0.5_amd64.deb     # installiert nach /opt/meshchosei/
+dpkg -i /pfad/zu/meshchosei_2.0.6_amd64.deb     # installiert nach /opt/meshchosei/
 apt-get -f install                              # nur falls dpkg fehlende Abhängigkeiten meldet
 usermod -aG dialout <benutzer>                  # USB-Zugriff auf /dev/ttyUSB*, /dev/ttyACM* (Arch: Gruppe uucp)
 exit

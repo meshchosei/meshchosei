@@ -54,6 +54,7 @@ import com.meshcore.desktop.session.CliSource
 import com.meshcore.desktop.session.DeviceRole
 import com.meshcore.desktop.session.LogEntry
 import com.meshcore.repeater.i18n.tr
+import com.meshcore.repeater.model.FilterDialect
 import com.meshcore.repeater.service.CliAutocomplete
 import com.meshcore.repeater.ui.components.BusyButton
 import com.meshcore.repeater.ui.components.SegmentButton
@@ -92,8 +93,8 @@ fun CliScreen(app: AppController) {
         if (CliConsoleRules.isDangerous(cmd)) confirm = cmd else doSend(cmd)
     }
 
-    val suggestions = remember(input.text, usbDirect) { CliConsoleRules.suggest(input.text, usbDirect) }
-    val explained = remember(input.text, usbDirect) { CliConsoleRules.explain(input.text, usbDirect) }
+    val suggestions = remember(input.text, usbDirect, s.filterDialect) { CliConsoleRules.suggest(input.text, usbDirect, dialect = s.filterDialect) }
+    val explained = remember(input.text, usbDirect, s.filterDialect) { CliConsoleRules.explain(input.text, usbDirect, s.filterDialect) }
     // Nur eigene Konsolen-Befehle; Abfragen der App/KI stehen im System-Protokoll („Alles inkl. CLI“)
     val shown = transcript.filter { it.source == CliSource.CONSOLE }
 
@@ -152,7 +153,7 @@ fun CliScreen(app: AppController) {
                 SegmentButton(tr("System & Funk daneben"), rightPane == "radio", { rightPane = "radio" }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
-            if (rightPane == "help") CliHelpPanel(usbDirect, Modifier.fillMaxWidth().weight(1f)) { setInput(it) }
+            if (rightPane == "help") CliHelpPanel(usbDirect, Modifier.fillMaxWidth().weight(1f), s.filterDialect) { setInput(it) }
             else LogScreen(app, filter = { it.category != LogEntry.Category.CLI }, modifier = Modifier.fillMaxWidth().weight(1f), showCategoryFilter = false)
         }
     }
@@ -213,10 +214,10 @@ fun CliTranscriptList(items: List<CliExchange>, modifier: Modifier = Modifier) {
 
 /** Befehls-Hilfe: Suchfeld und darunter eine ruhige Liste (Befehl fett + einzeilige Beschreibung), Klick = ins Eingabefeld. */
 @Composable
-fun CliHelpPanel(usbDirect: Boolean, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+fun CliHelpPanel(usbDirect: Boolean, modifier: Modifier = Modifier, dialect: FilterDialect = FilterDialect.LEGACY, onPick: (String) -> Unit) {
     val bc = LocalBauhausColors.current
     var filter by remember { mutableStateOf("") }
-    val entries = remember(filter, usbDirect) { CliConsoleRules.helpList(filter, usbDirect) { tr(it) } }
+    val entries = remember(filter, usbDirect, dialect) { CliConsoleRules.helpList(filter, usbDirect, dialect) { tr(it) } }
     BauhausCard(modifier, title = tr("Befehls-Hilfe"), edge = bc.successGreen) {
         CompactTextField(filter, { filter = it }, label = { Text(tr("Befehl oder Stichwort suchen")) }, singleLine = true, shape = BauhausCornerShape, modifier = Modifier.fillMaxWidth())
         Gap(6)

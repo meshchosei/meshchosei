@@ -5423,5 +5423,35 @@
   "New MCP token created – clients must enter it again.",
   "Nieuwe MCP-token aangemaakt – clients moeten hem opnieuw invoeren.",
   "Nouveau jeton MCP créé – les clients doivent le saisir à nouveau."
+ ],
+ "Ab 1.19.1 mit DMC-Filter steuert \"filter\" den Request-Filter. Für den DMC-Filter \"dmc …\" eingeben.": [
+  "From 1.19.1 with DMC filter, \"filter\" controls the request filter. For the DMC filter, enter \"dmc …\".",
+  "Vanaf 1.19.1 met DMC-filter bedient \"filter\" het requestfilter. Typ \"dmc …\" voor het DMC-filter.",
+  "Depuis la 1.19.1 avec filtre DMC, « filter » pilote le filtre de requêtes. Pour le filtre DMC, saisir « dmc … »."
+ ],
+ "Die Firmware kennt \"{0}\" nicht. Bitte mit ↻ neu einlesen.": [
+  "The firmware does not know \"{0}\". Please read again with ↻.",
+  "De firmware kent \"{0}\" niet. Lees opnieuw in met ↻.",
+  "Le firmware ne connaît pas « {0} ». Veuillez relire avec ↻."
+ ],
+ "Repeater lehnt \"{0}\" ab: {1}. Bitte Eingabe prüfen oder mit ↻ neu einlesen.": [
+  "The repeater rejects \"{0}\": {1}. Please check the input or read again with ↻.",
+  "De repeater weigert \"{0}\": {1}. Controleer de invoer of lees opnieuw in met ↻.",
+  "Le répéteur refuse « {0} » : {1}. Veuillez vérifier la saisie ou relire avec ↻."
+ ],
+ "Kein DMC-Filter in dieser Firmware erkannt. Bitte eine Firmware mit DMC-Filter installieren oder mit ↻ neu einlesen.": [
+  "No DMC filter detected in this firmware. Please install firmware with the DMC filter or read again with ↻.",
+  "Geen DMC-filter gevonden in deze firmware. Installeer firmware met DMC-filter of lees opnieuw in met ↻.",
+  "Aucun filtre DMC détecté dans ce firmware. Veuillez installer un firmware avec filtre DMC ou relire avec ↻."
+ ],
+ "Listet die Nummern der Pakettypen (0–11) auf.": [
+  "Lists the packet type numbers (0–11).",
+  "Toont de nummers van de pakkettypes (0–11).",
+  "Affiche les numéros des types de paquets (0–11)."
+ ],
+ "Verwirft Pakete mit kürzerem Pfad-Hash (1–3 Byte); ohne Wert wird die Grenze angezeigt.": [
+  "Drops packets with a shorter path hash (1–3 bytes); without a value it shows the limit.",
+  "Verwerpt pakketten met een kortere padhash (1–3 bytes); zonder waarde wordt de grens getoond.",
+  "Rejette les paquets avec un hachage de chemin plus court (1–3 octets) ; sans valeur, affiche la limite."
  ]
 }

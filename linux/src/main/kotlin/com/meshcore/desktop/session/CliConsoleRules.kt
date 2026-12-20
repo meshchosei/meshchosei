@@ -1,5 +1,6 @@
 package com.meshcore.desktop.session
 
+import com.meshcore.repeater.model.FilterDialect
 import com.meshcore.repeater.service.CliAutocomplete
 import com.meshcore.repeater.ui.screens.cliAutocompleteEntries
 import java.util.Locale
@@ -20,21 +21,22 @@ object CliConsoleRules {
     private fun keyOf(e: CliAutocomplete.Entry) = e.insertText.trim().lowercase(Locale.ROOT)
 
     /** Befehle, die auf diesem Gerät sinnvoll sind (USB-only-Befehle nur bei USB direkt). Filter-Befehle bleiben sichtbar. */
-    fun available(usbDirect: Boolean): List<CliAutocomplete.Entry> =
+    fun available(usbDirect: Boolean, dialect: FilterDialect = FilterDialect.LEGACY): List<CliAutocomplete.Entry> =
         GENERIC + cliAutocompleteEntries.filter { CliAutocomplete.isAvailable(it, supportsBlacklist = true, supportsWhitelist = true, usbDirect = usbDirect) }
+            .map { CliAutocomplete.forDialect(it, dialect) }
 
     /** Vorschläge beim Tippen (Präfix-Treffer zuerst). */
-    fun suggest(input: String, usbDirect: Boolean, limit: Int = 8): List<CliAutocomplete.Entry> =
-        CliAutocomplete.suggest(input, available(usbDirect), limit)
+    fun suggest(input: String, usbDirect: Boolean, limit: Int = 8, dialect: FilterDialect = FilterDialect.LEGACY): List<CliAutocomplete.Entry> =
+        CliAutocomplete.suggest(input, available(usbDirect, dialect), limit)
 
     /**
      * Erklärung zum gerade getippten Befehl: der längste bekannte Befehl, mit dem die Eingabe beginnt
      * (`set advert.interval 120` → `set advert.interval <min>`). null = unbekannt.
      */
-    fun explain(input: String, usbDirect: Boolean = true): CliAutocomplete.Entry? {
+    fun explain(input: String, usbDirect: Boolean = true, dialect: FilterDialect = FilterDialect.LEGACY): CliAutocomplete.Entry? {
         val q = input.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
         if (q.isEmpty()) return null
-        return available(usbDirect).filter { e -> val k = keyOf(e); k.isNotEmpty() && (q == k || q.startsWith("$k ")) }
+        return available(usbDirect, dialect).filter { e -> val k = keyOf(e); k.isNotEmpty() && (q == k || q.startsWith("$k ")) }
             .maxByOrNull { keyOf(it).length }
     }
 
@@ -42,16 +44,18 @@ object CliConsoleRules {
     fun isDangerous(command: String): Boolean {
         val q = command.trim().lowercase(Locale.ROOT)
         if (q.startsWith("set prv.key")) return true
-        return cliAutocompleteEntries.any { it.dangerous && keyOf(it).let { k -> q == k || q.startsWith("$k ") } }
+        // beide Schreibweisen prüfen, damit auch "dmc RESET" nachfragt
+        return cliAutocompleteEntries.filter { it.dangerous }.flatMap { listOf(it, CliAutocomplete.forDialect(it, FilterDialect.DMC)) }
+            .any { keyOf(it).let { k -> q == k || q.startsWith("$k ") } }
     }
 
     /**
      * Ruhige Befehlsliste der Hilfe-Spalte: alle auf dem Gerät sinnvollen Befehle in Hilfe-Reihenfolge, jede Syntax nur
      * einmal, gefiltert nach Befehl oder (übersetzter) Beschreibung.
      */
-    fun helpList(filter: String, usbDirect: Boolean, translate: (String) -> String = { it }): List<CliAutocomplete.Entry> {
+    fun helpList(filter: String, usbDirect: Boolean, dialect: FilterDialect = FilterDialect.LEGACY, translate: (String) -> String = { it }): List<CliAutocomplete.Entry> {
         val f = filter.trim().lowercase(Locale.ROOT)
-        return available(usbDirect).distinctBy { it.syntax }
+        return available(usbDirect, dialect).distinctBy { it.syntax }
             .filter { f.isEmpty() || it.syntax.lowercase(Locale.ROOT).contains(f) || translate(it.description).lowercase(Locale.ROOT).contains(f) }
     }
 

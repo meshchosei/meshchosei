@@ -60,6 +60,18 @@ class CliConsoleTest {
         for (c in listOf("ver", "get name", "clock sync", "neighbors")) assertFalse(c, CliConsoleRules.isDangerous(c))
     }
 
+    @Test fun dmcFirmwareSuggestsDmcCommands() {
+        val dmc = com.meshcore.repeater.model.FilterDialect.DMC
+        val list = CliConsoleRules.helpList("", usbDirect = true, dialect = dmc).map { it.syntax }
+        assertTrue("dmc hash <1-3>" in list)
+        assertTrue("dmc types" in list)
+        assertTrue("filter add <bed>=<wert> …" in list)   // jhuebert-Regeln bleiben "filter"
+        assertFalse("filter on" in list)
+        assertTrue(CliConsoleRules.suggest("dmc wl", usbDirect = true, dialect = dmc).isNotEmpty())
+        assertTrue(CliConsoleRules.suggest("dmc wl", usbDirect = true).isEmpty())
+        assertTrue(CliConsoleRules.isDangerous("dmc RESET"))
+    }
+
     @Test fun helpListIsSearchable() {
         assertTrue("neighbors" in CliConsoleRules.helpList("neighbors", true).map { it.syntax })
         // Suche auch in der (übersetzten) Beschreibung

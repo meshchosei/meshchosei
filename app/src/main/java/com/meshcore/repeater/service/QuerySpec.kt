@@ -1,6 +1,7 @@
 package com.meshcore.repeater.service
 
 import com.meshcore.repeater.i18n.tr
+import com.meshcore.repeater.model.FilterDialects
 import com.meshcore.repeater.model.FilterStatusRules
 
 /**
@@ -31,13 +32,17 @@ object QuerySpec {
     /** Antwort bedeutet "Befehl verstanden, aber kein Wert" (Fehler/unbekannt). */
     fun isErrorReply(v: String): Boolean {
         val lo = v.lowercase()
-        return lo.startsWith("unknown") || lo.startsWith("err") || lo.startsWith("error") || v.startsWith("??") || lo.startsWith("not available")
+        return lo.startsWith("unknown") || lo.startsWith("err") || lo.startsWith("error") || v.startsWith("??") || lo.startsWith("not available") ||
+            FILTER_ERROR.containsMatchIn(v)
     }
+
+    /** "DMC: error …", "DMC: syntax error …", "Filter: command error …" */
+    private val FILTER_ERROR = Regex("""^(filter|dmc):\s*(syntax |command )?error\b""", RegexOption.IGNORE_CASE)
 
     /** Befehle, deren Antwort aus mehreren Zeilen bestehen kann (danach kurze Nachlaufzeit). */
     fun isMultiLine(cmd: String): Boolean {
         val c = cmd.trim().lowercase()
-        return c.startsWith("filter") || c == "region" || c.startsWith("region def") || c == "help" || c == "clock" || c == "stats" || c.startsWith("neighbors")
+        return c.startsWith("filter") || c == "dmc" || c.startsWith("dmc ") || c == "region" || c.startsWith("region def") || c == "help" || c == "clock" || c == "stats" || c.startsWith("neighbors")
     }
 
     /**
@@ -67,7 +72,8 @@ object QuerySpec {
     fun parseDutyCyclePercent(v: String): String? = DUTY_CYCLE.matchEntire(v.trim())?.groupValues?.get(1)
 
     fun validatorFor(cmd: String): (String) -> Boolean = regionActionValidator(cmd) ?: when (cmd.trim().lowercase()) {
-        "board" -> { v -> v.length in 2..64 && v.any { it.isLetter() } && !isForeignFormat(v) && !v.startsWith("filter", true) }
+        "board" -> { v -> v.length in 2..64 && v.any { it.isLetter() } && !isForeignFormat(v) && !v.startsWith("filter", true) && !v.startsWith("dmc", true) }
+        FilterDialects.CMD_PROBE -> { v -> v.startsWith("DMC: cli", true) }
         "ver" -> { v -> VERSION_ANY.containsMatchIn(v) && v.any { it.isLetter() } && !RADIO.matches(v) && !COORD.matches(v) }
         "get radio" -> { v -> RADIO.matches(v) }
         "get tx" -> { v -> INT.matches(v) && (v.toIntOrNull() ?: 99) in -9..37 }
@@ -146,7 +152,7 @@ object QuerySpec {
         "get flood.max", "get flood.max.unscoped", "get flood.max.advert" -> "Routing & Adverts werden abgefragt…"
         "get radio.rxgain", "get radio.fem.rxgain", RepeaterProtocol.CMD_GET_RXDUTY -> "Funkparameter werden abgefragt…"
         "get gps" -> "GPS-Status wird abgefragt…"
-        "filter", "filter help" -> "Prüfe Geräte- & Filter-Funktionen…"
+        "filter", "filter help", FilterDialects.CMD_PROBE -> "Prüfe Geräte- & Filter-Funktionen…"
         FilterStatusRules.CMD_STATS_AIR -> "Filter-Statistiken werden abgefragt…"
         "power" -> "Versorgung wird abgefragt…"
         "clock" -> "Telemetrie wird abgefragt…"

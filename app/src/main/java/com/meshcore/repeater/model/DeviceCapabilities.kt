@@ -21,5 +21,7 @@ data class DeviceCapabilities(
     /** Firmware-Version als String (aus 'ver'-Antwort) */
     val firmwareVersion: String = "",
     /** Letzter Rohtext der 'filter help'-Antwort, für weitere Erkennung */
-    val rawFilterHelp: String = ""
+    val rawFilterHelp: String = "",
+    /** Befehlsnamensraum des DMC-Filters (`filter …` oder ab 1.19.1-bw2 `dmc …`) */
+    val filterDialect: FilterDialect = FilterDialect.LEGACY
 )

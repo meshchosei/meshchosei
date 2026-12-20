@@ -16,6 +16,8 @@ import com.meshcore.repeater.service.FilterListParser
 import com.meshcore.repeater.service.InputValidator
 import com.meshcore.repeater.service.MeshCoreBackup
 import com.meshcore.repeater.model.FilterStatusRules
+import com.meshcore.repeater.model.FilterDialect
+import com.meshcore.repeater.model.FilterDialects
 import com.meshcore.repeater.model.FilterCounters
 import com.meshcore.repeater.model.ChannelNameRules
 import com.meshcore.repeater.service.CliReplyTag
@@ -1147,12 +1149,20 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     private suspend fun runQuery(cmd: String, isAuto: Boolean = true, timeoutMs: Long = queryTimeoutMs(), capture: MutableList<String>? = null, trailingMs: Long? = null, fixedTag: String? = null): QueryReply? {
         if (cmd.isBlank() || !isLinkUp()) return null
         val c = cmd.trim()
-        val key = c.lowercase()
+        val caps = _deviceCapabilities.value
+        val isFilter = FilterDialects.isFilterCommand(c)
+        // App-Befehle werden in den Dialekt der Firmware übersetzt, Konsolen-Eingaben nie
+        val dmc = isAuto && isFilter && caps.filterDialect == FilterDialect.DMC
+        val wireCmd = if (dmc) FilterDialects.wire(c, FilterDialect.DMC) else c
+        // Getipptes "filter …" ist ab 1.19.1 der Request-Filter: nicht als DMC-Antwort prüfen oder auswerten
+        val requestFilter = !isAuto && isFilter && (caps.filterDialect == FilterDialect.DMC || !caps.supportsBlacklist)
+        val key = if (requestFilter) "request-${c.lowercase()}" else c.lowercase()
         // Sauberer Start: kein Rest eines früheren Befehls im Sammelpuffer
         capture?.clear()
         // LoRa-Remote: eindeutiges Tag, das die Firmware an den Antwortanfang spiegelt (verspätete Antworten erkennbar)
         // fixedTag: Wiederholung desselben Befehls mit demselben Tag (manueller CLI-Retry)
-        val tag = if (_remoteAdminSession.value.targetRepeater != null) (fixedTag ?: CliReplyTag.tagFor(cliTagSeq++)).takeIf { CliReplyTag.wrap(it, c) != null } else null
+        val tag = if (_remoteAdminSession.value.targetRepeater != null) (fixedTag ?: CliReplyTag.tagFor(cliTagSeq++)).takeIf { CliReplyTag.wrap(it, wireCmd) != null } else null
+        activeQueryDmc = dmc
         val waiter = CompletableDeferred<QueryReply>()
         activeQueryTag = tag
         activeQueryValidator = QuerySpec.validatorFor(key)
@@ -1162,8 +1172,11 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         lastFilterQuery = if (key.startsWith("filter")) key else ""
         activeCapture = capture
         try {
-            sendCommandInternal(c, isAuto, tag)
+            sendCommandInternal(wireCmd, isAuto, tag)
             val reply = withTimeoutOrNull(timeoutMs) { waiter.await() }
+            if (isAuto && isFilter) lastFilterRejection = reply?.error?.let { key to it }
+            if (requestFilter && caps.filterDialect == FilterDialect.DMC && reply?.error?.startsWith("Err - filter", true) == true)
+                logCli(tr("Ab 1.19.1 mit DMC-Filter steuert \"filter\" den Request-Filter. Für den DMC-Filter \"dmc …\" eingeben."))
             if (reply == null) {
                 // Timeout: Zuordnung SOFORT aufheben – eine später eintreffende Antwort gehört zu keinem Befehl mehr
                 activeQueryCommand = null; activeQueryValidator = null; activeQueryWaiter = null; activeCapture = null; activeQueryTag = null
@@ -1391,7 +1404,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
             val noAnswer = mutableListOf<Int>()
             for ((i, c) in cmds.withIndex()) {
                 if (!isLinkUp()) { failed += cmds.drop(i).map { it.substringAfter(' ').substringBefore(' ') }; break }
-                val label = c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')
+                val sent = FilterDialects.wire(c, _deviceCapabilities.value.filterDialect)
+                val label = sent.substringBefore(' ', sent) + " " + sent.substringAfter(' ').substringBefore(' ')
                 _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
                 _readProgress.value = (i + 1) to cmds.size
                 when (send(c)) {
@@ -1406,7 +1420,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
                 delay(1000L)
                 for (i in noAnswer) {
                     val c = cmds[i]
-                    val label = (c.substringBefore(' ', c) + " " + c.substringAfter(' ').substringBefore(' ')).trim()
+                    val sent = FilterDialects.wire(c, _deviceCapabilities.value.filterDialect)
+                    val label = (sent.substringBefore(' ', sent) + " " + sent.substringAfter(' ').substringBefore(' ')).trim()
                     if (!isLinkUp() || !ManualCliRetry.isRetrySafe(c)) { failed += label; continue }
                     _activeReadStatusText.value = tr("Backup wird installiert: {0}…", label)
                     when (send(c)) {
@@ -1542,10 +1557,11 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
                 if (isWireless) delay(900L)
                 // Ein durchgehender Ablauf in klaren Phasen; Menü/Setup werden erst nach dem LETZTEN Schritt freigegeben
                 // 1) Hardware & Firmware ZUERST (board/ver = schnelles Lebenszeichen, u. a. für den USB-Timeout)
-                val detectSteps = 2 // "filter help" + "filter wl help"
+                val detectSteps = 2 // "filter help" + "filter wl help" ("dmc ver" läuft im selben Schritt)
                 val maxScanSteps = HARDWARE_QUERIES.size + detectSteps + BL_STATUS_QUERIES.size + BL_LIST_QUERIES.size + WL_STATUS_QUERIES.size + WL_LIST_QUERIES.size + BASIC_SETUP_QUERIES.size + REGION_STEPS
                 // Bootloader-Version gehört zum aktuellen Gerät: alten Wert verwerfen, falls die Firmware sie nicht liefert
-                _hardwareInfo.value = _hardwareInfo.value.copy(bootloaderVersion = "")
+                _hardwareInfo.value = _hardwareInfo.value.copy(bootloaderVersion = "", firmwareVersion = "")
+                _deviceCapabilities.value = _deviceCapabilities.value.copy(filterDialect = FilterDialect.LEGACY)
                 var ok = runReadSequence(HARDWARE_QUERIES, phaseText = "Lese Hardware & Firmware…", progressTotal = maxScanSteps)
                 var done = HARDWARE_QUERIES.size
                 // 2) Blacklist / Whitelist getrennt und strikt anhand der Firmware-Antworten erkennen
@@ -1553,6 +1569,16 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
                 if (ok) {
                     _activeReadStatusText.value = "Prüfe Geräte- & Filter-Funktionen…"
                     _readProgress.value = ++done to maxScanSteps
+                    // Zuerst den Namensraum klären: ab 1.19.1-bw2 heißt der DMC-Filter "dmc" statt "filter"
+                    val ver = _hardwareInfo.value.firmwareVersion
+                    if (FilterDialects.shouldProbe(ver)) {
+                        val probe = queryWithRetries(FilterDialects.CMD_PROBE)
+                        ok = probe.first
+                        _deviceCapabilities.value = _deviceCapabilities.value.copy(
+                            filterDialect = FilterDialects.detect(ver, probe.second?.value, timedOut = probe.second == null))
+                    }
+                }
+                if (ok) {
                     val bl = queryWithRetries("filter help")
                     ok = bl.first
                     supportsBl = QuerySpec.isBlacklistHelp(bl.second?.value)
@@ -1987,11 +2013,13 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         // solange die Firmware dieses Format nachweislich verwendet.
         val acceptAsReply = !usbDirect || isArrowReply || raw.startsWith(">") || !usbArrowRepliesSeen
         // Antwort ausschließlich dem aktiven Befehl zuordnen – und nur, wenn sie dessen Format erfüllt.
+        // Antworten auf übersetzte "dmc …"-Befehle für die Filter-Parser auf "Filter …" zurückführen
+        val answer = if (activeQueryDmc && activeQueryCommand != null) FilterDialects.canonical(body) else body
         if (acceptAsReply) activeQueryWaiter?.let { w ->
             when {
                 w.isCompleted -> {}
-                QuerySpec.isErrorReply(body) -> { usbReplySeen = true; w.complete(QueryReply(null, body)) }
-                activeQueryValidator?.invoke(body) == true -> { usbReplySeen = true; w.complete(QueryReply(body)) }
+                QuerySpec.isErrorReply(answer) -> { usbReplySeen = true; w.complete(QueryReply(null, answer)) }
+                activeQueryValidator?.invoke(answer) == true -> { usbReplySeen = true; w.complete(QueryReply(answer)) }
                 else -> logTerminal(tr("[ignoriert: passt nicht zu \"{0}\"] {1}", activeQueryCommand, body), false, systemOnly = true)
             }
         }
@@ -1999,7 +2027,7 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         // Solange ein Ein/Aus-Befehl läuft, eingehende Status-Updates für Modus und Ein/Aus ignorieren (kein Zurückspringen)
         // Nur Antworten auf "filter…"-Befehle auswerten (keine Verwechslung durch fremde Zeilen)
         // Nur Status-/Schaltantworten – nie Hilfetexte ("filter on|off" in "filter help") oder Listen
-        val parsedStats = if (FilterStatusRules.shouldParseStatus(activeQueryCommand)) RepeaterProtocol.parseFilterStats(body, _filterStats.value) else _filterStats.value
+        val parsedStats = if (FilterStatusRules.shouldParseStatus(activeQueryCommand)) RepeaterProtocol.parseFilterStats(answer, _filterStats.value) else _filterStats.value
         _filterStats.value = if (_filterSwitchPending.value) parsedStats.copy(mode = _filterStats.value.mode, filterEnabled = _filterStats.value.filterEnabled) else parsedStats
 
         // 1. Telemetrie ("power") wird ausschließlich in applyQueryResult() übernommen.
@@ -2248,6 +2276,8 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
         return sendBusy(BusyKey.FILTER_AGE, cmd) { ok -> if (ok) _filterStats.value = _filterStats.value.copy(ageMinutes = mins.coerceAtLeast(0)) else notConfirmed(cmd) }
     }
     private var lastFilterQuery = ""
+    private var activeQueryDmc = false
+    private var lastFilterRejection: Pair<String, String>? = null
     fun updateBasicSetupDraft(updated: BasicSetupState) { _basicSetup.value = updated }
     /** Expliziter Klick auf "Neu einlesen": kompletten Start-Scan erneut ausführen. */
     fun readBasicSetupFromNode() {
@@ -2304,7 +2334,16 @@ class RepeaterViewModel(application: Application) : AndroidViewModel(application
     }
     // Hinzufügen/Löschen: Button arbeitet (Spinner), bis der Repeater bestätigt; erst dann wird die Liste geändert.
     // Rückgabe false = nicht gesendet (z. B. Doppelklick während der Übertragung).
-    private fun notConfirmed(what: String) = notifyUser(tr("\"{0}\" vom Repeater nicht bestätigt.", what))
+    /** Nennt bei einer Ablehnung durch die Firmware Ursache und nächsten Schritt, sonst "nicht bestätigt". */
+    private fun notConfirmed(what: String) {
+        val shown = FilterDialects.wire(what, _deviceCapabilities.value.filterDialect)
+        val error = lastFilterRejection?.takeIf { it.first == what.trim().lowercase() }?.second
+        notifyUser(when {
+            error == null -> tr("\"{0}\" vom Repeater nicht bestätigt.", shown)
+            error.startsWith("unknown", true) -> tr("Die Firmware kennt \"{0}\" nicht. Bitte mit ↻ neu einlesen.", shown)
+            else -> tr("Repeater lehnt \"{0}\" ab: {1}. Bitte Eingabe prüfen oder mit ↻ neu einlesen.", shown, error.substringAfter(": ").removePrefix("error "))
+        })
+    }
 
     fun addWhitelistChannel(name: String, isPreset: Boolean = false): Boolean {
         val n = ChannelNameRules.normalize(name, whitelist = true); if (n.isEmpty()) return false   // v1.23: #-Präfix, „Public“

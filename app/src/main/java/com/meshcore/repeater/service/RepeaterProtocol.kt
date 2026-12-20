@@ -1,6 +1,8 @@
 package com.meshcore.repeater.service
 
 import com.meshcore.repeater.model.FilterMode
+import com.meshcore.repeater.model.FilterDialect
+import com.meshcore.repeater.model.FilterDialects
 import com.meshcore.repeater.model.FilterCounters
 import com.meshcore.repeater.model.FilterStats
 import com.meshcore.repeater.model.MeshContact
@@ -406,7 +408,7 @@ object CliAutocomplete {
      */
     data class Entry(val syntax: String, val insertText: String, val dangerous: Boolean = false, val description: String = "")
 
-    private val DANGEROUS = setOf("reboot", "poweroff", "shutdown", "clkreboot", "erase", "start ota", "start dfu", "filter reset", "set prv.key",
+    private val DANGEROUS = setOf("reboot", "poweroff", "shutdown", "clkreboot", "erase", "start ota", "start dfu", "filter reset", "dmc reset", "set prv.key",
         // Forks (v1.21): Firmware wechseln/zurückrollen, ganze Regelwerke löschen
         "ota apply", "ota rollback", "ota update", "filter clear", "set cmd.pubkey")
 
@@ -435,6 +437,25 @@ object CliAutocomplete {
         val ins = insertTextFor(syntax)
         val key = ins.trim().lowercase(Locale.ROOT)
         return Entry(syntax, ins, dangerousOta || key in DANGEROUS, description)
+    }
+
+    /** Befehle, deren Parameter sich bei DMC unterscheiden (Referenz: zephcore-bw2/DMC_FILTER.md §3.4). */
+    private val DMC_SIGNATURES = mapOf(
+        "filter types" to Entry("dmc types", "dmc types", description = "Listet die Nummern der Pakettypen (0–11) auf."),
+        "filter hash" to Entry("dmc hash <1-3>", "dmc hash ", description = "Verwirft Pakete mit kürzerem Pfad-Hash (1–3 Byte); ohne Wert wird die Grenze angezeigt.")
+    )
+
+    /**
+     * Filter-Vorschlag in der Schreibweise der Firmware (ab 1.19.1-bw2 `dmc …`). Die jhuebert-Regelbefehle
+     * bleiben `filter …`. Erst nach [isAvailable] anwenden (dort wird die `filter`-Schreibweise geprüft).
+     */
+    fun forDialect(e: Entry, dialect: FilterDialect): Entry {
+        val key = e.insertText.trim().lowercase(Locale.ROOT)
+        if (dialect != FilterDialect.DMC || key in JHUEBERT_FILTER) return e
+        DMC_SIGNATURES[key]?.let { return it.copy(dangerous = e.dangerous) }
+        // wire() trimmt – das Leerzeichen vor dem Parameter wieder anhängen
+        val insert = FilterDialects.wire(e.insertText, dialect)
+        return e.copy(syntax = FilterDialects.wire(e.syntax, dialect), insertText = if (e.insertText.endsWith(" ")) "${insert.trimEnd()} " else insert)
     }
 
     /**

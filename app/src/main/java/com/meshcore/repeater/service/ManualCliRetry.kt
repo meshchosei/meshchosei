@@ -15,7 +15,7 @@ object ManualCliRetry {
 
     private val NEVER_RETRY_EXACT = setOf(
         "reboot", "poweroff", "shutdown", "erase", "start ota", "stop ota", "start dfu",
-        "advert", "advert.zerohop", "discover.neighbors", "clear stats", "filter reset", "region load",
+        "advert", "advert.zerohop", "discover.neighbors", "clear stats", "filter reset", "dmc reset", "region load",
         "clkreboot", "log erase", "set adc.multiplier full", "gps guard accept", "set cad.reset",
         // jhuebert-Fork (v1.21): OTA-Sitzung, Filter-Regelwerk, Fleet, MQTT-Observer
         "ota apply", "ota abort", "ota rollback", "ota stage", "ota fetch start", "filter clear", "filter stats reset",
@@ -23,7 +23,7 @@ object ManualCliRetry {
         // Sweden-Mesh LOU (v1.21): signierter Pull-OTA, Ende-zu-Ende-Ping
         "ota update", "cmd ping"
     )
-    private val NEVER_RETRY_PREFIX = listOf("password ", "set prv.key ", "region remove ", "filter reset ", "time ",
+    private val NEVER_RETRY_PREFIX = listOf("password ", "set prv.key ", "region remove ", "filter reset ", "dmc reset ", "time ",
         "set adc.multiplier target ", "region def ",
         // Forks (v1.21): Regeln anlegen/verschieben/löschen sind nicht idempotent, trigger sendet, Schlüssel nie doppelt
         "filter add ", "filter del ", "filter move ", "filter chan del ", "fleet forget ", "fleet chan set ",

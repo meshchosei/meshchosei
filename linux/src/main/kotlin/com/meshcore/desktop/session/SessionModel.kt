@@ -62,6 +62,8 @@ data class SessionState(
     val loginStatus: String = "",
     val firmware: String = "",
     val board: String = "",
+    /** Befehlsnamensraum des DMC-Filters des aktiven Repeaters (`filter …` oder ab 1.19.1-bw2 `dmc …`). */
+    val filterDialect: com.meshcore.repeater.model.FilterDialect = com.meshcore.repeater.model.FilterDialect.LEGACY,
     val repeaterConfig: Map<String, String> = emptyMap(),
     val configReadAtMs: Long = 0L,
     val neighbors: List<Neighbor> = emptyList(),

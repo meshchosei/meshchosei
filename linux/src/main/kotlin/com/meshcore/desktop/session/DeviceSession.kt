@@ -17,6 +17,8 @@ import com.meshcore.repeater.model.LiveRepeater
 import com.meshcore.repeater.model.LiveScanRules
 import com.meshcore.repeater.model.LiveScanState
 import com.meshcore.repeater.model.MeshContact
+import com.meshcore.repeater.model.FilterDialect
+import com.meshcore.repeater.model.FilterDialects
 import com.meshcore.repeater.service.CliReplyTag
 import com.meshcore.repeater.service.CompanionProtocol
 import com.meshcore.repeater.service.MeshCoreBackup
@@ -140,6 +142,7 @@ class DeviceSession(
                 _state.update { it.copy(role = DeviceRole.DIRECT_REPEATER, firmware = r.reply ?: it.firmware, loginStatus = "USB direkt", connecting = false) }
                 log(LogEntry.Direction.SYSTEM, "Direkt per USB verbundener Repeater erkannt")
                 readBoard()
+                detectFilterDialect(r.reply.takeIf { r.ok })
                 return
             }
             if (_state.value.role == DeviceRole.COMPANION) break
@@ -156,6 +159,16 @@ class DeviceSession(
     private suspend fun readBoard() {
         val b = runCli("board", 3000L)
         if (b.ok) _state.update { it.copy(board = b.reply!!) }
+    }
+
+    /** Wie Android: ab 1.19.1 (oder bei unbekannter Version) per `dmc ver` klären, ob der DMC-Filter `dmc` heißt. */
+    private suspend fun detectFilterDialect(ver: String?) {
+        if (!FilterDialects.shouldProbe(ver)) return
+        val target = _state.value.target
+        val r = runCli(FilterDialects.CMD_PROBE)
+        val dialect = FilterDialects.detect(ver, r.reply, timedOut = r.reply == null)
+        // Inzwischen getrennt oder anderer Repeater gewählt: Ergebnis verwerfen
+        _state.update { if (it.repeaterActive && it.target == target) it.copy(filterDialect = dialect) else it }
     }
 
     private fun startCompanion() {
@@ -804,7 +817,7 @@ class DeviceSession(
     }
 
     fun selectTarget(contact: MeshContact?) {
-        _state.update { it.copy(target = contact, loggedIn = false, loggingIn = false, loginStatus = if (contact == null) "Companion verbunden" else "Repeater gewählt", repeaterConfig = emptyMap(), neighbors = emptyList()) }
+        _state.update { it.copy(target = contact, filterDialect = FilterDialect.LEGACY, loggedIn = false, loggingIn = false, loginStatus = if (contact == null) "Companion verbunden" else "Repeater gewählt", repeaterConfig = emptyMap(), neighbors = emptyList()) }
     }
 
     // ------------------------------------------------------------------ Repeater in der Nähe (Live-Suche)
@@ -928,7 +941,11 @@ class DeviceSession(
             true -> {
                 _state.update { it.copy(loggingIn = false, loggedIn = true, loginStatus = "Eingeloggt", lastError = null) }
                 log(LogEntry.Direction.SYSTEM, "Admin-Login bestätigt: ${c.name}")
-                scope.launch { runCli("ver").takeIf { it.ok }?.let { r -> _state.update { it.copy(firmware = r.reply!!) } } }
+                scope.launch {
+                    val r = runCli("ver")
+                    if (r.ok) _state.update { it.copy(firmware = r.reply!!) }
+                    detectFilterDialect(r.reply.takeIf { r.ok })
+                }
                 _state.value
             }
             false -> {

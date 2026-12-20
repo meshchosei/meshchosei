@@ -3,6 +3,8 @@ package com.meshcore.repeater.ui.screens
 import com.meshcore.repeater.ui.components.hintedVerticalScroll
 
 import com.meshcore.repeater.i18n.tr
+import com.meshcore.repeater.model.FilterDialect
+import com.meshcore.repeater.service.CliAutocomplete
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -21,7 +23,7 @@ import com.meshcore.repeater.ui.theme.BauhausCornerShape
 import com.meshcore.repeater.ui.theme.LocalBauhausColors
 
 @Composable
-internal fun CliHelpDialog(onDismiss: () -> Unit, onSelectCommand: (CliHelpCommand) -> Unit) {
+internal fun CliHelpDialog(dialect: FilterDialect, onDismiss: () -> Unit, onSelectCommand: (CliHelpCommand) -> Unit) {
     val bColors = LocalBauhausColors.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -61,7 +63,10 @@ internal fun CliHelpDialog(onDismiss: () -> Unit, onSelectCommand: (CliHelpComma
                                 fontSize = 12.sp,
                                 color = if (cat.accentIsRed) bColors.signalRed else bColors.ochre
                             )
-                            cat.commands.forEach { item ->
+                            cat.commands.forEach { original ->
+                                // Filter-Befehle in der Schreibweise der verbundenen Firmware anzeigen und übernehmen
+                                val entry = CliAutocomplete.forDialect(CliAutocomplete.Entry(original.syntax, original.insertText, description = original.description), dialect)
+                                val item = original.copy(syntax = entry.syntax, insertText = entry.insertText, description = entry.description)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()

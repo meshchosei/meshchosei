@@ -13,7 +13,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
-val appVersion = "2.0.5"
+val appVersion = "2.0.6"
 
 /**
  * Zielarchitektur des Desktop-Builds: Standard = Architektur der Build-JVM (os.arch), überschreibbar mit

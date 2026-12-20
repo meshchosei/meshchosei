@@ -125,8 +125,9 @@ fun CliConsoleScreen(viewModel: RepeaterViewModel) {
                 }
                 // CLI-Autocomplete (v1.18): vertikales Klappmenü direkt über der Eingabezeile. Antippen übernimmt nur,
                 // gesendet wird ausschließlich per rotem Button (STYLE_GUIDE §2.10).
-                val available = remember(caps.supportsBlacklist, caps.supportsWhitelist, caps.isDirectRepeater) {
+                val available = remember(caps.supportsBlacklist, caps.supportsWhitelist, caps.isDirectRepeater, caps.filterDialect) {
                     cliAutocompleteEntries.filter { CliAutocomplete.isAvailable(it, caps.supportsBlacklist, caps.supportsWhitelist, caps.isDirectRepeater) }
+                        .map { CliAutocomplete.forDialect(it, caps.filterDialect) }
                 }
                 // öffnet nur ab dem 1. getippten Zeichen (leeres Feld → nie); Präfix-Treffer zuerst, je Gruppe alphabetisch
                 val suggestions = remember(input.text, available) { CliAutocomplete.suggest(input.text, available) }
@@ -203,6 +204,7 @@ fun CliConsoleScreen(viewModel: RepeaterViewModel) {
 
     if (showHelpDialog) {
         CliHelpDialog(
+            dialect = caps.filterDialect,
             onDismiss = { showHelpDialog = false },
             onSelectCommand = { item ->
                 setCmd(item.insertText)

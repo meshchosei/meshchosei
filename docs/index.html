@@ -158,7 +158,7 @@
       <div class="card b"><h3>Radio &amp; region</h3><p>Frequency, bandwidth, SF, CR, TX power and duty cycle with country presets and compliance limits.</p><p class="de">Funkparameter mit Länder-Presets und Grenzwerten.</p></div>
       <div class="card r"><h3>Hardware &amp; antenna</h3><p>Board detection, antenna and cable-loss presets, ERP/EIRP calculator, power source, LEDs.</p><p class="de">Board-Erkennung, Antennen-Presets, ERP/EIRP.</p></div>
       <div class="card o"><h3>Routing &amp; regions</h3><p>Forwarding, path hash mode, loop detection, adverts and full region management.</p><p class="de">Weiterleitung, Adverts, Regionen-Verwaltung.</p></div>
-      <div class="card b"><h3>Packet filters</h3><p>Blacklist (Dutch MeshCore) and whitelist for channels, prefixes, senders, text, hops, age.</p><p class="de">Paket-Filter: Blacklist und Whitelist.</p></div>
+      <div class="card b"><h3>Packet filters</h3><p>Blacklist (Dutch MeshCore) and whitelist for channels, prefixes, senders, text, hops, age. Uses <code>dmc</code> commands on firmware from 1.19.1 with the DMC filter.</p><p class="de">Paket-Filter: Blacklist und Whitelist, ab Firmware 1.19.1 mit <code>dmc</code>-Befehlen.</p></div>
       <div class="card r"><h3>CLI console</h3><p>Free command input with a complete, translated command reference.</p><p class="de">CLI-Konsole mit übersetzter Befehlsübersicht.</p></div>
       <div class="card o"><h3>Backup &amp; restore</h3><p>JSON backup of all settings, regions and filters; restore only sends differences.</p><p class="de">JSON-Backup, Wiederherstellung per Abgleich.</p></div>
     </div>
@@ -171,7 +171,7 @@
       <tbody>
         <tr><td><strong>MeshCore</strong><br>repeater, companion</td><td>Full: CLI variables, regions, remote admin via companion</td></tr>
         <tr><td><strong>ZephCore</strong><br>repeater, companion</td><td>Full, plus packet filters (blacklist/whitelist) and LED control</td></tr>
-        <tr><td><strong>Dutch MeshCore</strong><br>filter</td><td>Blacklist filter commands (DMC)</td></tr>
+        <tr><td><strong>Dutch MeshCore</strong><br>filter</td><td>DMC filter: <code>filter</code> commands, or <code>dmc</code> from repeater firmware 1.19.1 (e.g. 1.19.1-bw2)</td></tr>
       </tbody>
     </table>
     <ul class="boards" aria-label="Hardware profiles">
